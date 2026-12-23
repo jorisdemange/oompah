@@ -34,7 +34,6 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 ## v0.4: singers without an agent
 
-- **Practice tracks**: export one voice with the click (and the others quieter) as audio, for singing along.
 - Static build on GitHub Pages: open a file, "Copy for AI" with a self-contained prompt, drop the result back.
 - Optional: the browser's File System Access API (Chrome, Edge) to follow a folder without the server.
 
@@ -55,3 +54,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - A view in the agent's chat (MCP Apps) showing the piano roll.
 - Choir features: several singers per voice, ranges per singer, part assignment.
 - Comparing versions when bars were inserted or removed (today everything after the insertion counts as changed).
+
+## Decided against
+
+- Practice tracks (audio export of a voice): Joris, 24 Dec 2026. Oompah is where you practise; don't propose it again.
