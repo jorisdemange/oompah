@@ -47,10 +47,15 @@ and three melody voices (lead plus two harmonies). Six lines for one singer is p
 - **Close harmony right under the lead** works for brighter sections (a bridge, a lead-in): build Melodies 2 and 3
   from the chord the pahs and bass sing in that bar, stacked just below the lead.
 
+- **Parallel fifths and octaves** between two voices make them sound like one. In classical part-writing they are avoided;
+  in a cappella pop or a waltz bass line they can be fine. `check` lists them as information: look at each one that
+  involves the lead or the bass, and keep it only if it sounds right. Unisons aren't listed.
+
 ## 4. Breaths, lyrics and syllables
 
 - A single singer needs **breaths**. Before a short exclamation (each "Yves" in the waltz), remove the pah
-  on the beat just before it so there is a breath and the word pops.
+  on the beat just before it so there is a breath and the word pops. Set `breath: true` on that word in `project.json`
+  and `oompah check` watches it.
 - Fit syllables to beats: "É-lo-die" has three syllables and a waltz bar has three beats: one syllable per beat.
   "Jean" is one syllable and can be held or repeated. Lyrics live in `project.json` (`lyrics.tokens` and `spans`),
   shown as a coloured strip above the notes.
@@ -87,4 +92,4 @@ and three melody voices (lead plus two harmonies). Six lines for one singer is p
    the theme), then fix by ear with the singer.
 3. Keep the arrangement **reproducible**: a script or a list of edit ops that rebuilds the file, so later changes
    don't undo earlier ones. Version every output (`Song v12.mid`, `Song v13.mid`, …).
-4. After every change: `oompah check` (range, crossings, overlaps, leaps) and `oompah diff` (only intended changes).
+4. After every change: `oompah check` (range, crossings, overlaps, leaps, words against notes) and `oompah diff` (only intended changes).

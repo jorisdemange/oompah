@@ -11,7 +11,7 @@ Tools (Node 18+): `npx oompah <command>` (or `oompah` if installed globally). Ru
 | `oompah info` | voices, ranges, sections |
 | `oompah dump --bars 30-40` | the music as text, bar by bar, voice by voice |
 | `oompah apply ops.json --note "…"` | apply note edits, save as the next version, run checks |
-| `oompah check` | range, overlaps, voices crossing; must show no errors |
+| `oompah check` | range, overlaps, voices crossing, words against notes; must show no errors |
 | `oompah diff` | what changed between the last two versions |
 | `oompah feedback --done "…"` | file the feedback once handled |
 

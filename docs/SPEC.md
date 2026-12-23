@@ -55,5 +55,7 @@ All take a file or a folder (default: current folder; a folder means its newest 
 ## Checks (`lib/check.js`)
 
 Errors: below `lowest` / above `highest`, outside a voice's `range`, two notes at once in one voice (`monophonic`),
-a `keepBelow` pair crossing. Warnings: leaps over `maxLeap` with less than two beats to breathe.
-Information: seconds between voices sounding together. `skip` spans are ignored.
+a `keepBelow` pair crossing. Warnings: leaps over `maxLeap` with less than two beats to breathe; lyrics that don't line
+up with the notes (a word nobody sings or that starts before its first note, fewer notes than its `syllables`, no rest
+before a word with `breath`, an unknown word or a position that doesn't exist). Information: seconds between voices
+sounding together; parallel fifths and octaves (not unisons). `skip` spans are ignored.

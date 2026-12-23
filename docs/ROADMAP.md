@@ -15,8 +15,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - Done: **changed notes highlighted on the roll** when a new version opens, with a "compare with previous" switch.
 - Done: **version menu in the player**: one view per song, any version in the folder, with the agent's note.
-- **Smarter checks**, so the agent needs less explaining: lyrics that don't line up with notes; parallel fifths and
-  octaves (as information, not errors).
+- Done: **smarter checks**, so the agent needs less explaining: lyrics that don't line up with notes, a breath before
+  words that need one; parallel fifths and octaves (as information, not errors).
 - **Skill install in one command** for Claude Code and Codex, instead of copying a folder by hand.
 - **Fonts bundled locally** (no Google Fonts request), so the app works offline.
 - **README visuals**: a screenshot and a short clip of the loop.
@@ -43,6 +43,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 ## Later
 
+- **Refine `oompah check` with Joris.** The syllable and breath rules came from edge cases in the waltz and have real
+  exceptions: it isn't how people think and sing. Treat them as hints, not rules, until they are reworked.
 - Other people's theory skills (voice leading, harmony) next to our vocal-arranging guide.
 - A view in the agent's chat (MCP Apps) showing the piano roll.
 - Choir features: several singers per voice, ranges per singer, part assignment.

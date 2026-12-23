@@ -158,11 +158,14 @@
       },
       "E": {
         "name": "Elodie",
-        "color": "#4E9E78"
+        "color": "#4E9E78",
+        "syllables": 3
       },
       "Y": {
         "name": "Yves",
-        "color": "#C8604B"
+        "color": "#C8604B",
+        "syllables": 1,
+        "breath": true
       },
       "C": {
         "name": "CLAP",

@@ -39,6 +39,40 @@ test('a voice below the floor is an error', () => {
   assert.ok(issues.some((i) => i.level === 'error' && i.rule === 'lowest' && i.pos === '2.1'));
 });
 
+const issuesAfter = (ops, change = () => {}) => {
+  const m = loadMidi(V29), proj = readProject(EX);
+  applyOps(m, ops); change(proj);
+  return check(new Midi(m.toArray()), proj);
+};
+const lyricIssues = (...a) => issuesAfter(...a).filter((i) => i.rule === 'lyrics').map((i) => `${i.pos} ${i.msg}`);
+
+test("the example's lyrics line up with its notes", () => assert.deepEqual(lyricIssues([]), []));
+
+test('lyrics: a word nobody sings, a missing breath, too few notes, a wrong word or place', () => {
+  const five = ['Melody 1', 'Melody 2', 'Melody 3', 'Pah high', 'Pah low'];
+  assert.match(lyricIssues(five.map((voice) => ({ op: 'clear', voice, from: '36.3', to: '36.3' }))).join(), /^36\.3 "Yves" \(36\.3\) has no note/);
+  const [breath, ...rest] = lyricIssues([{ op: 'add', voice: 'Pah high', at: '36.2', pitch: 'F4', beats: 0.9 }]);
+  assert.match(breath, /^36\.3 no breath before "Yves" \(36\.3\) in 4\. Pah high:/);
+  assert.equal(rest.length, 0);
+  const span = (token, from, to) => (p) => p.lyrics.spans.push({ token, from, to });
+  assert.match(lyricIssues([], span('E', '36.3', '36.3')).join(), /3 syllables but no voice has more than 1 note/);
+  assert.match(lyricIssues([], span('Z', '5.1', '5.3')).join(), /"Z" is not in lyrics\.tokens/);
+  assert.match(lyricIssues([], span('E', '5.4', '6.1')).join(), /no beat 5\.4/);
+  assert.match(lyricIssues([], span('E', '400.1', '400.3')).join(), /no beat 400\.1/);
+  assert.match(lyricIssues([], span('E', '6.1', '5.1')).join(), /ends before it starts/);
+});
+
+test('parallel fifths and octaves are information; unisons are not reported', () => {
+  const m = new Midi();
+  m.header.timeSignatures = [{ ticks: 0, timeSignature: [4, 4], measures: 0 }];
+  const voice = (name, ps) => { const t = m.addTrack(); t.name = name; ps.forEach((p, i) => t.addNote({ midi: parseNote(p), ticks: i * 480, durationTicks: 440 })); };
+  voice('A', ['G4', 'A4', 'G4', 'G4']); voice('B', ['C4', 'D4', 'E4', 'E4']); voice('C', ['G3', 'A3', 'C4', 'C4']); voice('D', ['G4', 'A4', 'G4', 'G4']);
+  const found = check(new Midi(m.toArray()), {}).filter((i) => i.rule === 'parallels');
+  assert.ok(found.every((i) => i.level === 'info'));
+  assert.deepEqual(found.map((i) => i.msg.split(' (')[0]), ['2 parallel fifths', '2 parallel octaves']);
+  assert.match(found[0].msg, /1\.2 A G4→A4 \/ B C4→D4/);
+});
+
 test('apply + diff report exactly the change', () => {
   const m = loadMidi(V29);
   const log = applyOps(m, [{ op: 'set', voice: 'Melody 3', at: '129.1', from: 'B4', to: 'C5' }]);

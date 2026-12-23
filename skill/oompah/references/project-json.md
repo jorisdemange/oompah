@@ -29,7 +29,8 @@ Every field is optional.
   "lyrics": {
     "tokens": {
       "J": { "name": "Jean", "color": "#5E86C2" },
-      "E": { "name": "Elodie", "color": "#4E9E78" },
+      "E": { "name": "Elodie", "color": "#4E9E78", "syllables": 3 },
+      "Y": { "name": "Yves", "color": "#C8604B", "syllables": 1, "breath": true },
       "C": { "name": "CLAP", "color": "#6B655C", "pick": false }
     },
     "default": "J",
@@ -49,6 +50,8 @@ Every field is optional.
 - `sections`: bar ranges with names, shown in marks ("section: Chorus 1"). `sourceBars` optionally maps to the bars
   of a source score/MIDI.
 - `lyrics`: what is sung on each beat. `default` fills every beat; `spans` override (inclusive, `bar.beat`).
+  Optional per word: `syllables` (`oompah check` warns when no voice has that many notes for it) and `breath: true`
+  (it warns when a voice has less than half a beat of rest just before the word: for exclamations that must pop).
   `pick: false` hides a token from the player's lyric buttons. The player writes `spans` back when the singer edits
   lyrics.
 - `changelog`: `oompah apply --note` appends to it.
