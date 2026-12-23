@@ -58,6 +58,29 @@ An inspector: one row per setting, label column on the left, control on the righ
 - When settings are pinned, the play bar's quick toggles hide (no duplicates).
 - First-time users found the old "collection of buttons" confusing; more text or categories would only add bulk.
 
+## Versions (Dec 2026)
+
+One folder is one song, shown in **one view**. A new version replaces the one on screen at the same bar; mute, solo, focus,
+volume and octave carry over. No tab per version (Joris questioned it: ten rounds of feedback would mean ten tabs).
+- The title has its line to itself (it needs the room on phones). The details line under it starts with a **version tag**
+  (`v30 ▾`, Joris's placement) that opens a menu of every version in the folder, newest
+  first, with the time and the note from `oompah apply --note` (`changelog` in `project.json`).
+- The tag is inverted (dark in light mode) while an older version is on screen.
+- Tabs are only for other files opened by hand; the song's own tab has no close button.
+- Looking at an older version doesn't touch what is waiting for the agent: `feedback.json` keeps describing the newest
+  version unless the singer edits the old one. Waiting edits are never carried back into an old version.
+
+## Comparing versions (Dec 2026)
+
+When a new version opens, what changed since the version before it is shown on the roll: a changed, moved or added note
+is full colour with a ring in its voice's colour; a dashed outline shows where a note was; the rest is dimmed by half.
+No new colours. Small ticks on the progress bar show where the changes are in the song.
+- The toast has a "Show" button that goes to the next bar with a change.
+- Settings has a Compare row: ‹ count › to move between changed bars, and a switch. Shortcuts: D, N, Shift+N.
+- It turns on by itself for a new version; the choice is remembered across reloads.
+- `app/compare.js` does the matching for both the player and `oompah diff`, by beat (not seconds), so a tempo change
+  doesn't count as note changes.
+
 ## Info dialog
 
 The (i) button (shortcut `?`) opens a centred dialog: app name, a short paragraph on what it does, keyboard shortcuts,

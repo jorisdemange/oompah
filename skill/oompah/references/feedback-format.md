@@ -1,7 +1,8 @@
 # feedback.json
 
 Written by the player whenever the singer adds or removes a mark, edits notes or changes lyrics.
-It always describes the version currently open in the player.
+It describes the newest version, unless the singer is editing an older one: `version` says which. Each mark's text names
+the version it was made on.
 
 ```json
 {

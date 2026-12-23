@@ -18,7 +18,8 @@ This folder holds what that conversation learned, so it isn't lost.
 Built and tested end to end in a browser (Playwright) on the waltz example:
 - `oompah <folder>` serves the player for a project folder and opens it in the browser.
 - The player loads the newest `.mid` in the folder; no MIDI is built into the app any more.
-- A new version written by an agent (or saved from the player) opens by itself, with a "N changes since vX" toast.
+- A new version written by an agent (or saved from the player) opens by itself in the same view, with a "N changes since vX"
+  toast and the changes highlighted. A version menu under the title goes back to any version in the folder.
 - Marks, comments and player edits are mirrored into `feedback.json` (with ready-made edit ops).
 - Lyric edits in the player are written back to `project.json`.
 - "Save as new version" in edit mode writes the next version (or downloads a MIDI when there's no server).
@@ -27,13 +28,14 @@ Built and tested end to end in a browser (Playwright) on the waltz example:
 - The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).
 
 Not done yet (see the roadmap): MCP server, Joris's rebrand, broader unit tests for `lib/`, the static/browser-only build,
-practice-track export, highlighting changed notes on the roll, the app split into modules.
+practice-track export, the app split into modules.
 
 ## The code in one minute
 
 - `app/`: the player. `index.html`, `styles.css`, `main.js` (the original single-file player, wrapped in one block),
   `link.js` (project folder, live versions, feedback, save). `main.js` exposes a small bridge `window.P` with getters
   for its state; `link.js` only talks to the player through `P`. Keep that boundary.
+- `app/compare.js`: note matching between two versions, shared by the player and `lib/diff.js`.
 - `server/server.js`: Node `http`, no framework. Watches the folder and pushes server-sent events.
   Only accepts requests from localhost pages.
 - `lib/`: shared by CLI and server. `music.js` (note names, bar.beat grid), `project.js` (versions, project/feedback files),

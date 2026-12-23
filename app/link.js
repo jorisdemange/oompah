@@ -5,15 +5,24 @@
    - saves edits made in the player as the next version
    Without the server (the page opened as a file, or a static host) the player still works: open or drop a MIDI file. */
 window.OOMPAH = (() => {
-  let server = false, project = null, versions = [], fbTimer = null, lyrTimer = null, lastFeedbackJSON = '';
+  let server = false, project = null, versions = [], head = null, headFeedback = null, lyrRev = 0, fbTimer = null, lyrTimer = null, lastFeedbackJSON = '';
+  const loaded = new Map(); // file -> song
   const $ = (s) => document.querySelector(s);
-  const toast = (msg, ms = 6000) => {
+  const toast = (msg, ms = 6000, action = null) => {
     const el = $('#toast'); if (!el) return;
-    el.textContent = msg; el.hidden = false; el.classList.add('in');
-    clearTimeout(toast.t); toast.t = setTimeout(() => { el.classList.remove('in'); setTimeout(() => { el.hidden = true; }, 250); }, ms);
+    $('#toastMsg').textContent = msg; const b = $('#toastBtn'); b.hidden = !action;
+    if (action) { b.textContent = action.label; b.onclick = () => { action.run(); toast.hide(); }; }
+    el.hidden = false; void el.offsetWidth; el.classList.add('in');
+    clearTimeout(toast.t); clearTimeout(toast.h);
+    toast.hide = () => { clearTimeout(toast.t); el.classList.remove('in'); toast.h = setTimeout(() => { el.hidden = true; }, 250); };
+    toast.t = setTimeout(toast.hide, ms);
   };
   const ascii = (n) => String(n).replace('♭', 'b').replace('♯', '#');
   const title = (file) => file.replace(/\.midi?$/i, '');
+  // "Song v30.mid" -> { name: "Song", ver: "v30" }
+  const splitName = (file) => { const m = title(file).match(/^(.*?)[\s_-](v\d+)$/i); return m ? { name: m[1], ver: m[2] } : { name: title(file), ver: null }; };
+  // "Song v29" next to "Song v30" is just "v29"
+  const shortTitle = (file, next) => { const a = splitName(file), b = splitName(next); return a.ver && a.name === b.name ? a.ver : title(file); };
 
   /* project.json -> what the player understands */
   function applyProject(p) {
@@ -62,34 +71,49 @@ window.OOMPAH = (() => {
     const m = new Midi(buf);
     const s = P.fromMidi(m, title(file));
     s.file = file; s.bytes = buf;
+    const m2 = splitName(file); s.name = m2.name; s.ver = m2.ver;
     s.midiIdx = m.tracks.map((t, i) => (t.notes.length ? i : -1)).filter((i) => i >= 0);
     const spec = lyricSpec(); if (spec) s.lyrSpec = spec;
     s.map = sectionMap(s.bars.length);
     return s;
   }
-  // compare files as saved (orig), not as edited in memory
-function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t.notes).forEach((n) => k.add(t.name + '|' + n.p + '|' + n.t.toFixed(3)))); return k; }
-  function countChanges(a, b) {
-    const A = noteKeys(a), B = noteKeys(b); let n = 0;
-    A.forEach((k) => { if (!B.has(k)) n++; }); B.forEach((k) => { if (!A.has(k)) n++; });
-    return Math.ceil(n / 2) || (n ? 1 : 0);
+  /* the first version opened has nothing to compare with yet: read the one before it from the folder */
+  async function comparePrevious(s) {
+    const i = versions.findIndex((v) => v.file === s.file); if (i < 1) return;
+    const prev = await loadVersion(versions[i - 1].file);
+    if (!s.diff) P.setDiff(s, prev);
   }
+  const newest = () => (versions.length ? versions[versions.length - 1].file : null);
+  /* the folder is one song: every version is shown in the same place. `head` is the newest version opened so far,
+     `loaded` keeps the versions already read, so going back and forth is instant and keeps their undo history */
   async function openVersion(file, announce) {
-    const existing = P.songs.findIndex((s) => s.file === file);
-    if (existing >= 0) { P.switchTo(existing); return; }
-    const prev = P.song;
-    const s = await loadVersion(file);
-    P.songs.push(s); P.switchTo(P.songs.length - 1);
+    if (P.song && P.song.file === head) feedbackPayload(); // remember what is waiting on it before leaving it
+    const prev = announce && head !== file ? loaded.get(head) : null;
+    const isNewest = file === newest(), oldHead = head; if (isNewest) head = file;
+    let s = loaded.get(file);
+    if (!s) {
+      try { s = await loadVersion(file); } catch (e) { if (isNewest && head === file) head = oldHead; throw e; }
+      loaded.set(file, s); s.lyrRev = lyrRev;
+    } else if (s.lyrRev !== lyrRev) { s.lyrSpec = lyricSpec() || undefined; P.lyrInit(s); s.lyrRev = lyrRev; }
+    s.older = !isNewest; // edits still waiting are carried into a new version, never back into an old one
+    const live = !!prev; // compare files as saved, not as edited in memory
+    if (live) { P.setDiff(s, prev); if (s.diff.items.length) P.setCompare(true); }
+    const slot = P.songs.findIndex((x) => x.file);
+    if (slot >= 0) P.putSong(slot, s); else { P.songs.push(s); P.switchTo(P.songs.length - 1); }
     changed(); // feedback now refers to this version; edits baked into it are no longer pending
-    if (announce && prev && prev.tracks) {
-      const n = countChanges(prev, s);
-      toast(P.t('newVersion', { file: title(file), n, prev: title(prev.file || prev.title || '') }));
-    }
+    if (live) {
+      const n = s.diff.items.length, v = { file: title(file), n, prev: shortTitle(prev.file, file) };
+      if (n) toast(P.t('newVersion', v), 10000, { label: P.t('cmpShow'), run: () => P.cmpGo(1) }); else toast(P.t('sameNotes', v));
+    } else if (!s.diff) comparePrevious(s).catch(() => { /* the older file is unreadable: nothing to compare */ });
   }
 
   /* feedback.json: what the singer marked or changed, for the agent */
   function feedbackPayload() {
-    const s = P.song; if (!s || !s.file) return null;
+    const s = P.song; if (!s) return null;
+    const marks = P.marks.map((m, i) => ({ n: i + 1, text: m.text, comment: m.com || '' }));
+    // looking at an older version, or another file, must not hide the edits waiting on the newest one (marks name their version)
+    if (s.file !== head && headFeedback && (!s.file || !P.changes().length)) return { ...headFeedback, marks };
+    if (!s.file) return null;
     const lines = s.tracks ? P.changes() : [];
     const edits = lines.filter((l) => !/^\s*Lyrics:/.test(l)).map((l) => ({ text: l.trim() }));
     const lyrics = lines.filter((l) => /^\s*Lyrics:/.test(l)).map((l) => ({ text: l.trim() }));
@@ -102,11 +126,9 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
         else if (n.p !== o.p || Math.abs(n.t - o.t) > 1e-6) ops.push({ op: 'move', voice: tr.name, at: P.posOf(o.t), pitch: ascii(P.nn(o.p)), toAt: P.posOf(n.t), toPitch: ascii(P.nn(n.p)) });
       });
     });
-    return {
-      version: s.file,
-      marks: P.marks.map((m, i) => ({ n: i + 1, text: m.text, comment: m.com || '' })),
-      edits, lyrics, ops,
-    };
+    const fb = { version: s.file, marks, edits, lyrics, ops };
+    if (s.file === head) headFeedback = fb;
+    return fb;
   }
   function changed() {
     if (!server) return;
@@ -121,8 +143,9 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
     if (!server) return;
     changed();
     clearTimeout(lyrTimer);
+    const s = P.song; if (!s || !s.lyr) return;
+    s.lyrRev = ++lyrRev; // lyrics belong to the project: other versions pick them up when they are opened
     lyrTimer = setTimeout(() => {
-      const s = P.song; if (!s || !s.lyr) return;
       // the whole lyric line as spans that differ from the default token
       const spans = []; const B = s.beats; const d = project.lyrics && project.lyrics.default;
       for (let i = 0; i < B.length;) {
@@ -141,6 +164,7 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
     P.renderMarks();
     // edits filed away by the agent are baked into a version: stop carrying them forward
     if (!(fb.edits || []).length && !(fb.ops || []).length) {
+      [...loaded.keys()].forEach((f) => { if (f !== head && loaded.get(f) !== P.song) loaded.delete(f); });
       try { Object.keys(localStorage).filter((k) => k.startsWith('edits:') && (!P.song || k !== 'edits:' + P.song.title)).forEach((k) => localStorage.removeItem(k)); } catch (_) { /* ignore */ }
     }
     lastFeedbackJSON = JSON.stringify(feedbackPayload() || {});
@@ -168,9 +192,11 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
     const res = await fetch('/api/versions', { method: 'POST', body: bytes });
     const j = await res.json();
     if (!res.ok) { P.emsg(j.error || 'error'); return; }
+    versions = j.versions || versions;
     try { localStorage.removeItem('edits:' + s.title); } catch (_) { /* ignore */ }
     P.emsg(P.t('savedAs', { file: title(j.file) }));
     await openVersion(j.file, true);
+    loaded.delete(s.file); // its edits are in the new version now: opened again, it shows the file as saved
   }
 
   function listen() {
@@ -178,14 +204,55 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
     es.addEventListener('versions', async (e) => {
       const d = JSON.parse(e.data); versions = d.versions || versions;
       const last = versions[versions.length - 1];
-      if (last && !P.songs.some((s) => s.file === last.file)) { try { await openVersion(last.file, true); } catch (err) { toast(String(err.message || err)); } }
+      versionUI();
+      if (last && last.file !== head) { try { await openVersion(last.file, versions.some((v) => v.file === head)); } catch (err) { toast(String(err.message || err)); } }
     });
     es.addEventListener('feedback', (e) => { const d = JSON.parse(e.data); feedbackFromDisk(d.feedback); toast(P.t('feedbackUpdated'), 3500); });
     es.addEventListener('project', (e) => {
-      const d = JSON.parse(e.data); applyProject(d.project);
-      P.songs.forEach((s) => { if (!s.file) return; s.lyrSpec = lyricSpec() || undefined; s.map = sectionMap(s.bars.length); P.lyrInit(s); });
-      P.update();
+      const d = JSON.parse(e.data); applyProject(d.project); lyrRev++;
+      loaded.forEach((s) => { s.lyrSpec = lyricSpec() || undefined; s.map = sectionMap(s.bars.length); P.lyrInit(s); s.lyrRev = lyrRev; });
+      versionUI(); P.update();
     });
+  }
+
+  /* the version tag under the title, and its menu: every version in the folder, newest first, with the agent's note */
+  const menuOpen = () => !$('#verMenu').hidden;
+  function versionUI() {
+    const s = P.song, b = $('#verBtn'); b.hidden = !(s && s.file); if (b.hidden) { closeMenu(); return; }
+    const v = s.ver || P.t('verOrig'); $('#verTxt').textContent = v; b.setAttribute('aria-label', P.t('verAria', { v }));
+    b.classList.toggle('old', s.file !== newest());
+    if (menuOpen()) renderMenu();
+  }
+  function when(ms) {
+    const d = new Date(ms), today = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString(document.documentElement.lang, today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
+  }
+  function renderMenu() {
+    const m = $('#verMenu'), at = m.contains(document.activeElement) ? document.activeElement.dataset.file : null, base = splitName(newest() || '').name;
+    m.innerHTML = versions.slice().reverse().map((v) => {
+      const n = splitName(v.file), note = ((project && project.changelog) || []).filter((c) => c.version === v.file).map((c) => c.note).pop();
+      return `<button role="menuitemradio" aria-checked="${v.file === P.song.file}" data-file="${P.esc(v.file)}"><b>${P.esc(n.ver && n.name === base ? n.ver : title(v.file))}</b><time>${P.esc(when(v.mtime))}</time>${note ? `<span>${P.esc(note)}</span>` : ''}</button>`;
+    }).join('');
+    if (at) [...m.children].find((x) => x.dataset.file === at)?.focus();
+  }
+  function openMenu() {
+    const m = $('#verMenu'), b = $('#verBtn').getBoundingClientRect(); m.hidden = false; renderMenu();
+    m.style.top = b.bottom + 6 + 'px'; m.style.left = Math.max(12, Math.min(b.left, innerWidth - m.offsetWidth - 12)) + 'px';
+    $('#verBtn').setAttribute('aria-expanded', 'true');
+    (m.querySelector('[aria-checked=true]') || m.firstElementChild)?.focus();
+  }
+  function closeMenu(refocus) { const m = $('#verMenu'); if (m.hidden) return; m.hidden = true; $('#verBtn').setAttribute('aria-expanded', 'false'); if (refocus) $('#verBtn').focus(); }
+  function menuEvents() {
+    $('#verBtn').onclick = () => (menuOpen() ? closeMenu() : openMenu());
+    const m = $('#verMenu');
+    m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; closeMenu(e.detail === 0); if (b.dataset.file !== P.song.file) openVersion(b.dataset.file, false).catch((err) => toast(String(err.message || err))); };
+    m.onkeydown = (e) => { // the player's own shortcuts (space, arrows, letters) stay out of the menu
+      e.stopPropagation();
+      const L = [...m.children], i = L.indexOf(document.activeElement), go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: L.length - 1 }[e.key];
+      if (go !== undefined) { e.preventDefault(); L[(go + L.length) % L.length].focus(); } else if (e.key === 'Escape') closeMenu(true); else if (e.key === 'Tab') closeMenu();
+    };
+    document.addEventListener('pointerdown', (e) => { if (menuOpen() && !e.target.closest('#verMenu,#verBtn')) closeMenu(); }, true);
+    addEventListener('resize', () => closeMenu());
   }
 
   function demoSong() { const s = P.demo(); s.title = P.t('demoTitle'); return s; }
@@ -201,7 +268,7 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
       P.songs.push(demoSong()); P.switchTo(0); renderLyricButtons(); return;
     }
     server = true; document.body.classList.add('linked');
-    applyProject(st.project); versions = st.versions || [];
+    menuEvents(); applyProject(st.project); versions = st.versions || [];
     if (versions.length) {
       try { await openVersion(versions[versions.length - 1].file, false); }
       catch (e) { P.songs.push(demoSong()); P.switchTo(0); toast(String(e.message || e)); }
@@ -210,5 +277,5 @@ function noteKeys(s) { const k = new Set(); s.tracks.forEach((t) => (t.orig || t
     listen();
   }
 
-  return { boot, changed, lyricsChanged, saveVersion, currentMidi, get linked() { return server; }, get project() { return project; } };
+  return { boot, versionUI, changed, lyricsChanged, saveVersion, currentMidi, get linked() { return server; }, get project() { return project; } };
 })();

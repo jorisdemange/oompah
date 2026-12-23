@@ -59,4 +59,5 @@ Start with `CLAUDE.md` / `AGENTS.md` and `knowledge/HANDOFF.md`.
 
 ## Licence
 
-MIT
+MIT, for the code, the skill and the docs. The example arrangement in `examples/` is not covered by it: it adapts
+music by Shostakovich, which may still be under copyright where you live.

@@ -47,6 +47,22 @@ test('apply + diff report exactly the change', () => {
   assert.deepEqual(d, [{ voice: '3. Melody 3', kind: 'changed', pos: '129.1', from: 'B4', to: 'C5' }]);
 });
 
+test('diff compares by beat: a tempo change is not a note change, a moved note is one change', () => {
+  const m = loadMidi(V29);
+  applyOps(m, [
+    { op: 'tempo', at: '5.1', bpm: 160 },
+    { op: 'move', voice: 'Oom bass', at: '13.1', toAt: '13.2' },
+    { op: 'delete', voice: 'Pah low', at: '12.3' },
+    { op: 'length', voice: 'Oom bass', at: '14.1', beats: 2 },
+  ]);
+  const d = diff(loadMidi(V29), new Midi(m.toArray()));
+  assert.deepEqual(d.map((c) => [c.kind, c.voice, c.pos, c.toPos]), [
+    ['removed', '5. Pah low', '12.3', undefined],
+    ['moved', '6. Oom bass', '13.1', '13.2'],
+    ['length', '6. Oom bass', '14.1', undefined],
+  ]);
+});
+
 test('apply refuses an op that does not match', () => {
   const m = loadMidi(V29);
   assert.throws(() => applyOps(m, [{ op: 'set', voice: 'Melody 3', at: '129.1', from: 'G4', to: 'C5' }]), /no note G4/);

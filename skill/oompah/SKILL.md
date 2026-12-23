@@ -31,6 +31,7 @@ my-song/
 4. **Apply player edits exactly**: they were heard and approved. `feedback.json` `ops` is ready for `oompah apply`.
 5. **Make the change** with edit ops (preferred) in a JSON file, then
    `oompah apply ops.json --note "bar 35: pahs under the lead"`. It writes the next version and runs the checks.
+   Always give `--note`: the singer sees it next to the version in the player's version menu.
    For large rewrites, write a script with `@tonejs/midi` that reads the latest version and writes
    `oompah next` (the next file name). Keep it reproducible.
 6. **Check**: `oompah check` must show no errors (range, overlaps, voices crossing a `keepBelow` rule).
