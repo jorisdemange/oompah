@@ -57,12 +57,16 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  const outside = []; page.on('request', (r) => { if (/^http/.test(r.url()) && !r.url().startsWith(base)) outside.push(r.url()); });
   await page.addInitScript(() => localStorage.setItem('lang', 'en'));
   await page.goto(base);
 
   // 1. the newest version is loaded
   const shown = (name) => page.waitForFunction((n) => `${document.querySelector('#ftitle').textContent} ${document.querySelector('#verTxt').textContent}` === n, name, { timeout: 8000 });
   await shown(`${SONG} v29`);
+
+  // it works offline: the fonts load from the server, and nothing is asked of any other site
+  assert.deepEqual(await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort(); }), ['Archivo', 'Inter']);
 
   // 2. a mark made on the roll reaches feedback.json
   await page.click('#markBtn');
@@ -109,6 +113,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   assert.equal(await page.locator('#mlist li').count(), 0);
   assert.equal(fs.readdirSync(path.join(dir, 'feedback-history')).length, 1);
 
+  assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
 });
 

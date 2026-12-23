@@ -21,7 +21,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(here, '..', 'app');
 const require = createRequire(import.meta.url);
 const MIDI_LIB = require.resolve('@tonejs/midi/build/Midi.js');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mid': 'audio/midi' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.mid': 'audio/midi' };
 
 export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = false } = {}) {
   dir = path.resolve(dir);
