@@ -26,7 +26,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 ## v0.3: structure, then Joris's branding
 
-- Split `app/main.js` into modules first (still no build step), so the redesign doesn't happen in one dense file.
+- Done: `app/main.js` split into one file per part (`app/player/`, still no build step), so the redesign doesn't happen
+  in one dense file.
 - Redesign with his personal brand (purple gradient, his logo as the info button). A deliberate redesign:
   update `knowledge/player-design-history.md` with the new rules.
 

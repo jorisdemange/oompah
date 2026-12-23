@@ -21,7 +21,9 @@ who use Claude Code or Codex.
 ## Rules
 
 - Don't change the colour palette or the visual direction without being asked (see `knowledge/player-design-history.md`).
-- Keep `app/link.js` talking to the player only through `window.P` (defined at the end of `app/main.js`).
+- Keep `app/link.js` talking to the player only through `window.P` (defined in `app/main.js`).
+- `app/player/*.js` are plain scripts sharing one scope, loaded in order by `index.html`. A new file goes in that list;
+  never declare the same top-level name twice.
 - No build step and no new runtime dependency without a reason Joris agrees with.
 - Bars and beats from 1; positions `bar.beat`; English note names in files and agent-facing text.
 - Never overwrite MIDI versions in project folders; always write the next version.

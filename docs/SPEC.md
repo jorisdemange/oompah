@@ -44,8 +44,8 @@ Requests with an `Origin` other than localhost are refused.
 
 ## Player (`app/`)
 
-The original single-file player, split into `index.html`, `styles.css`, `main.js`, plus `link.js` for the project
-folder. Without the server it runs standalone: a demo, and Open/drop a MIDI file; "Save as new version" downloads.
+`index.html`, `styles.css`, `player/` (one file per part: song, audio, transport, roll, marking, editing, lyrics...),
+`main.js` (starts it), plus `link.js` for the project folder. Without the server it runs standalone: a demo, and Open/drop a MIDI file; "Save as new version" downloads.
 
 ## CLI (`bin/oompah.js`)
 

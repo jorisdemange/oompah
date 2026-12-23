@@ -35,9 +35,13 @@ practice-track export, the app split into modules.
 
 ## The code in one minute
 
-- `app/`: the player. `index.html`, `styles.css`, `main.js` (the original single-file player, wrapped in one block),
+- `app/`: the player. `index.html`, `styles.css`, `player/` (one file per part; the first line of each says what it holds),
+  `main.js` (starts it),
   `link.js` (project folder, live versions, feedback, save). `main.js` exposes a small bridge `window.P` with getters
   for its state; `link.js` only talks to the player through `P`. Keep that boundary.
+- `app/player/` files are plain scripts sharing one scope, not ES modules: the player must also open as a file
+  (`file://`), where browsers block modules. Order matters only for code that runs while loading, and for the order of
+  keyboard and pointer listeners.
 - `app/compare.js`: note matching between two versions, shared by the player and `lib/diff.js`.
 - `server/server.js`: Node `http`, no framework. Watches the folder and pushes server-sent events.
   Only accepts requests from localhost pages.
