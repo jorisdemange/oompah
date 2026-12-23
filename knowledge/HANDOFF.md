@@ -1,0 +1,57 @@
+# Handoff: read this first
+
+You are picking up **Oompah** (it had another working name until 23 Dec 2026), Joris Demange's open-source rehearsal player for a cappella and choir arrangements,
+built to work with the singer's AI agent. It was started in a long claude.ai conversation (December 2026) where Claude
+arranged Joris's six-voice cover of Shostakovich's Waltz No. 2 over 29 versions and built the player alongside.
+This folder holds what that conversation learned, so it isn't lost.
+
+## Read in this order
+
+1. `working-with-joris.md`: how Joris works and what he expects (short; read it fully).
+2. `player-design-history.md`: every UI decision and the mistakes not to repeat.
+3. `../skill/oompah/references/vocal-arranging.md`: how to write voices people can sing.
+4. `waltz-arrangement-history.md`: the example arrangement, decision by decision, with bar numbers.
+5. `../docs/SPEC.md` and `../docs/ROADMAP.md`: what is built and what comes next.
+
+## Where things stand (v0.1.0, 23 Dec 2026)
+
+Built and tested end to end in a browser (Playwright) on the waltz example:
+- `oompah <folder>` serves the player for a project folder and opens it in the browser.
+- The player loads the newest `.mid` in the folder; no MIDI is built into the app any more.
+- A new version written by an agent (or saved from the player) opens by itself, with a "N changes since vX" toast.
+- Marks, comments and player edits are mirrored into `feedback.json` (with ready-made edit ops).
+- Lyric edits in the player are written back to `project.json`.
+- "Save as new version" in edit mode writes the next version (or downloads a MIDI when there's no server).
+- CLI for agents: `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `init`, `skill`.
+- The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).
+
+Not done yet (see the roadmap): MCP server, Joris's rebrand, broader unit tests for `lib/`, the static/browser-only build,
+practice-track export, highlighting changed notes on the roll, the app split into modules.
+
+## The code in one minute
+
+- `app/`: the player. `index.html`, `styles.css`, `main.js` (the original single-file player, wrapped in one block),
+  `link.js` (project folder, live versions, feedback, save). `main.js` exposes a small bridge `window.P` with getters
+  for its state; `link.js` only talks to the player through `P`. Keep that boundary.
+- `server/server.js`: Node `http`, no framework. Watches the folder and pushes server-sent events.
+  Only accepts requests from localhost pages.
+- `lib/`: shared by CLI and server. `music.js` (note names, bar.beat grid), `project.js` (versions, project/feedback files),
+  `dump.js`, `check.js`, `diff.js`, `apply.js`.
+- `bin/oompah.js`: the CLI.
+- `examples/symphonie-en-jean-majeur/`: v29 + `project.json` (sections, lyrics, constraints).
+- `knowledge/legacy/`: the last single-file player and the generator scripts, for reference only.
+- `private/` (git-ignored, only on Joris's machine if he copied it): the orchestral source MIDI and versions v4–v28.
+
+## Conventions
+
+- Vanilla JS, no build step, one runtime dependency (`@tonejs/midi`). Node 18+.
+- Bars and beats count from 1. Positions are `bar.beat`; fractions as `35.2.5`. English note names in files and
+  agent-facing text (`Eb4`, middle C = C4). The UI shows French solfège in French (do3 = C4).
+- Never overwrite a version; always add the next one.
+- Test UI changes at 375, 390, 820, 1100, 1512 and 2560 px wide, light and dark, FR and EN. Look at the screenshots.
+- `npm start` runs the player on the example. Copy the example to a temp folder for experiments so it stays clean.
+
+## Open questions for Joris
+
+- When to create the public GitHub repository and publish to npm (ask him before either). The name is settled: Oompah.
+- When to do the rebrand (his purple gradient) relative to the MCP server.

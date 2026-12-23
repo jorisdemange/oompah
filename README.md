@@ -1,0 +1,62 @@
+# Oompah
+
+A rehearsal player for a cappella and choir arrangements that works with your AI agent.
+
+Open a folder of MIDI versions and practise: every voice on a scrolling piano roll with its own colour, solo, mute,
+focus and volume, a metronome and count-in, loops, tempo and key, and a lyrics strip above the notes.
+Mark the bars that don't work and say why. Your agent (Claude Code, Codex) reads your marks, rewrites the voices,
+checks they're singable and saves the next version. It opens in the player by itself.
+
+> By Joris Demange.
+
+## Quick start
+
+```bash
+npx oompah examples/symphonie-en-jean-majeur   # try it on the bundled arrangement
+npx oompah init my-song --from song.mid --lowest G3    # start your own
+npx oompah my-song
+```
+
+Requires Node 18 or newer. Everything runs on your machine; nothing is uploaded.
+
+## Working with your agent
+
+1. Rehearse in the player. In **Mark** mode (C), select notes or bars, add a comment, add the mark.
+   In **Edit** mode (P), drag notes to try changes by ear.
+2. In your agent, in the project folder: *"Apply my feedback."*
+3. The agent runs `oompah feedback`, edits with `oompah apply`, checks with `oompah check`, and saves
+   `Song v13.mid`. The player opens it and tells you how many notes changed.
+
+Install the skill so your agent knows the method:
+
+```bash
+cp -r "$(npx oompah skill)" ~/.claude/skills/       # Claude Code
+```
+
+Codex and other agents read the `AGENTS.md` that `init` puts in the project folder.
+
+## For agents: the CLI
+
+```
+oompah info                         voices, ranges, sections
+oompah dump --bars 30-40            the music as text, bar by bar
+oompah check                        range, overlaps, crossings (exit code 1 on errors)
+oompah apply ops.json --note ""     note edits → next version
+oompah diff                         what changed between the last two versions
+oompah feedback [--done ""]         the singer's marks; file them when handled
+```
+
+Formats and the method: `skill/oompah/`. Specification: `docs/SPEC.md`. Roadmap: `docs/ROADMAP.md`.
+
+## The example
+
+`examples/symphonie-en-jean-majeur` is "Symphonie en Jean majeur", an a cappella cover of Shostakovich's Waltz No. 2 for six voices,
+sung by one person, written as a wedding gift. Its story is in `knowledge/waltz-arrangement-history.md`.
+
+## Contributing
+
+Start with `CLAUDE.md` / `AGENTS.md` and `knowledge/HANDOFF.md`.
+
+## Licence
+
+MIT

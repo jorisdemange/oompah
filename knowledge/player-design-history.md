@@ -1,0 +1,82 @@
+# The player: design decisions and feedback
+
+The player started as a quick rehearsal tool (play each voice alone, a metronome) and grew, with Joris's feedback,
+into a full-screen practice app. This is what was decided and why. Keep these unless Joris says otherwise.
+The last single-file version is `knowledge/legacy/player-single-file.html` (it embeds v29 as base64).
+
+## Design direction
+
+- Inspirations: **Teenage Engineering** (core), **Braun 1970s** devices and clocks. Joris described the player as
+  a "SaaS audio interface".
+- **Neumorphism, never skeuomorphism.** Subtle inner/drop shadows on the display and lamps. No gloss, no textures,
+  no thick frames. He said "skeuomorphism" twice when it went too far.
+- **Colours: don't change them unasked.** A full Teenage Engineering restyle with his violet was called
+  "a disaster" and reverted entirely. The palette below is his choice:
+  - background `#e7e4dd` (light) / `#141312` (dark), panel `#f6f4ef`, muted text `#6b665e`, accent `#D97757`
+  - voice colours, in order: `#D97757`, `#E0AE3A`, `#55B07A`, `#4E92D8`, `#A27DE0`, `#E06D9A`
+  - lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity)
+  - He plans his own rebrand later (purple gradient from his personal brand). Do it as a deliberate redesign, not drift.
+- Fonts: Archivo (display numbers, titles) and Inter (interface).
+
+## Layout
+
+- **Full screen, never scrolls**, from a small iPhone to a 32" monitor. Priorities, in order: piano roll, play bar,
+  voice controls, settings, title.
+- Header: file name and details on the left, actions on the right (edit/mark switch, info, Open MIDI).
+  **No app name in the header**: the name lives in the browser tab and the info dialog, like any tool.
+- The **display strip** (dark LCD) shows bar.beat, the beat lights and the tempo. Its empty-looking middle is not empty:
+  it holds the **beat indicator** (one lamp per beat; the first is the downbeat, orange). Respect it.
+  - Lamps: physical-looking, translucent tinted plastic with an LED behind (Braun x Beams travel clock):
+    tint visible when off, no inner glow, a soft light spill onto the black board when on ("bit less glow").
+- Lyrics strip and piano roll share **one frame and one time axis**.
+- Play bar: home, play, a progress bar with the time centred under it (dimmed), quick toggles for Click /
+  Count-in / Loop (shown from 700 px wide), and a Settings button on the right.
+
+## Side panels
+
+- **Voices** panel: docked beside the roll by default (≥ 900 px wide) and **pinnable** with a pin button.
+  Rows have no boxes: a coloured bar, name and current note, volume slider and value, then M / S / F and
+  octave −/+ on one line.
+- **Settings** can also be pinned into the same column (voices on top and scrolling, settings below).
+  The side column keeps **the voices' width** (`clamp(244px, 15vw, 300px)`) whether or not settings are pinned:
+  "as small as allows, while keeping great UX".
+- **Unpinned panels are drawers**, like shadcn's Drawer (vaul): from the **bottom on phones** (< 768 px),
+  from the **right on wider screens**. Swipe anywhere on the drawer to close (down / right), not only the handle;
+  if the content is scrolled, the first swipe scrolls back to the top. **No grab handle with a mouse.**
+  Plain dim behind drawers, **no blur** (the info dialog keeps a light blur).
+
+## Settings panel
+
+An inspector: one row per setting, label column on the left, control on the right, all rows the same height.
+- One control type per kind: **switches** for on/off (Click, Count-in, Loop), **segmented** controls for a few
+  choices (Sound: Soft / Reedy / Pure; Language FR / EN), **steppers** for numbers.
+- **Tempo**: stepper `[− 170 bpm +]` (tap the number to type), with the % under the label.
+- **Key**: stepper with "½ ton" / "st" unit.
+- Dependent controls sit on their parent's row and dim when it is off (click volume on the Click row,
+  loop range on the Loop row) but stay usable.
+- No section headings: thin dividers between playback / click and loop / view and language.
+- When settings are pinned, the play bar's quick toggles hide (no duplicates).
+- First-time users found the old "collection of buttons" confusing; more text or categories would only add bulk.
+
+## Info dialog
+
+The (i) button (shortcut `?`) opens a centred dialog: app name, a short paragraph on what it does, keyboard shortcuts,
+tips. It replaced a "keyboard shortcuts" sheet.
+
+## Interaction details Joris asked for
+
+- Arrow keys skip a bar; pausing cancels the count-in clicks; Space plays; Enter goes home.
+- P = edit mode, C = mark mode, Esc leaves a mode.
+- Touch: momentum glide after a drag (with scrub sound), a tap stops the glide without seeking, pinch changes the
+  number of bars shown (2–64), trackpad pinch too.
+- Edits carry over between versions (matched by pitch and time), with a banner to copy the ones that didn't fit.
+- FR / EN everywhere. Note names follow the language (do ré mi in French, with French octave numbers: do3 = middle C = C4). Text copied for the agent always uses English note names.
+
+## Things that went wrong (don't repeat)
+
+- Restyling colours without being asked.
+- Neumorphism pushed into skeuomorphism (textures, gloss, glowing spheres).
+- Floating panels that "float randomly towards the bottom of the screen": use proper drawers.
+- A settings popover that opened off-screen and a broken dropdown; lyrics misaligned with the roll when the side
+  panel was pinned (fixed by putting both in one frame).
+- Help text duplicated in two places.

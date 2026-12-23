@@ -1,0 +1,233 @@
+{
+  "title": "Symphonie en Jean majeur",
+  "subtitle": "Shostakovich, Waltz No. 2, for six voices, one singer",
+  "versionPrefix": "Symphonie en Jean majeur",
+  "voices": [],
+  "constraints": {
+    "lowest": "G3",
+    "highest": null,
+    "maxLeap": 9,
+    "monophonic": true,
+    "keepBelow": [
+      [
+        "6. Oom bass",
+        "5. Pah low"
+      ]
+    ],
+    "skip": [
+      {
+        "from": "1.1",
+        "to": "1.3",
+        "why": "the opening clap: every voice sings a short three-note cluster on purpose"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "name": "Clap",
+      "from": 1,
+      "to": 1,
+      "sourceBars": [
+        3,
+        3
+      ]
+    },
+    {
+      "name": "Intro",
+      "from": 2,
+      "to": 9,
+      "sourceBars": [
+        4,
+        7
+      ]
+    },
+    {
+      "name": "Melody 1",
+      "from": 10,
+      "to": 32,
+      "sourceBars": [
+        8,
+        30
+      ]
+    },
+    {
+      "name": "Chorus 1",
+      "from": 33,
+      "to": 45,
+      "sourceBars": [
+        31,
+        43
+      ]
+    },
+    {
+      "name": "Vamp",
+      "from": 46,
+      "to": 47,
+      "sourceBars": [
+        44,
+        45
+      ]
+    },
+    {
+      "name": "Melody 2",
+      "from": 48,
+      "to": 70,
+      "sourceBars": [
+        46,
+        68
+      ]
+    },
+    {
+      "name": "Chorus 2",
+      "from": 71,
+      "to": 82,
+      "sourceBars": [
+        69,
+        80
+      ]
+    },
+    {
+      "name": "Lead-in",
+      "from": 83,
+      "to": 85,
+      "sourceBars": [
+        81,
+        83
+      ]
+    },
+    {
+      "name": "Bridge A",
+      "from": 86,
+      "to": 97,
+      "sourceBars": [
+        100,
+        111
+      ]
+    },
+    {
+      "name": "Bridge B",
+      "from": 98,
+      "to": 115,
+      "sourceBars": [
+        112,
+        129
+      ]
+    },
+    {
+      "name": "Transition",
+      "from": 116,
+      "to": 117,
+      "sourceBars": [
+        145,
+        146
+      ]
+    },
+    {
+      "name": "Lead-in",
+      "from": 118,
+      "to": 121,
+      "sourceBars": [
+        183,
+        186
+      ]
+    },
+    {
+      "name": "Melody 3",
+      "from": 122,
+      "to": 144,
+      "sourceBars": [
+        187,
+        209
+      ]
+    },
+    {
+      "name": "Chorus 3 + ending",
+      "from": 145,
+      "to": 159,
+      "sourceBars": [
+        210,
+        222
+      ]
+    }
+  ],
+  "lyrics": {
+    "tokens": {
+      "J": {
+        "name": "Jean",
+        "color": "#5E86C2"
+      },
+      "E": {
+        "name": "Elodie",
+        "color": "#4E9E78"
+      },
+      "Y": {
+        "name": "Yves",
+        "color": "#C8604B"
+      },
+      "C": {
+        "name": "CLAP",
+        "color": "#6B655C"
+      }
+    },
+    "default": "J",
+    "spans": [
+      {
+        "token": "E",
+        "from": "26.1",
+        "to": "32.3"
+      },
+      {
+        "token": "E",
+        "from": "64.1",
+        "to": "70.3"
+      },
+      {
+        "token": "E",
+        "from": "138.1",
+        "to": "144.3"
+      },
+      {
+        "token": "Y",
+        "from": "36.3",
+        "to": "36.3"
+      },
+      {
+        "token": "Y",
+        "from": "40.3",
+        "to": "40.3"
+      },
+      {
+        "token": "Y",
+        "from": "74.3",
+        "to": "74.3"
+      },
+      {
+        "token": "Y",
+        "from": "78.3",
+        "to": "78.3"
+      },
+      {
+        "token": "Y",
+        "from": "148.3",
+        "to": "148.3"
+      },
+      {
+        "token": "Y",
+        "from": "152.3",
+        "to": "152.3"
+      },
+      {
+        "token": "E",
+        "from": "83.1",
+        "to": "117.3"
+      },
+      {
+        "token": "C",
+        "from": "1.1",
+        "to": "1.3"
+      }
+    ]
+  },
+  "notes": "One singer records all six parts on video. Lowest singable note G3; strongest range C4 to D5. Melody 1 is the lead and should stand out; Melodies 2 and 3 harmonise; Pah high, Pah low and Oom bass are the waltz accompaniment (oom on beat 1, pah-pah on beats 2 and 3). Lyrics are only names: Jean (default), Elodie (three syllables, one per beat), Yves (single beats, with a breath before). See knowledge/ in the repo for the full history.",
+  "sourceBarsNote": "sourceBars = bar numbers in the orchestral MIDI the arrangement was derived from (not included)."
+}

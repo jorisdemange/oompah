@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oompah</title>
+<meta name="description" content="A rehearsal player for multi-voice a cappella arrangements, built to work with your AI agent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+<header class="top">
+  <div class="ttl"><h1 id="ftitle"></h1><p class="sub" id="sub" data-i18n="loading">Loading the six-voice arrangement…</p></div>
+  <div class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsAria" aria-label="Open MIDI files"></div>
+  <div class="hright"><div class="modesw"><button id="editBtn" class="iconbtn" aria-keyshortcuts="P" aria-pressed="false" data-i18n-title="editTitle" data-i18n-aria="editBtn" title="Move and delete notes" aria-label="Edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button id="markBtn" class="iconbtn" aria-keyshortcuts="C" aria-pressed="false" data-i18n-title="markTitle" data-i18n-aria="markBtn" title="Mark notes to send to Claude" aria-label="Mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg></button></div>
+  <button id="helpBtn" class="helpbtn" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keysheet" data-i18n-aria="helpAria" aria-label="Keyboard shortcuts" data-i18n-title="helpTitle" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01" stroke-width="2.4"/></svg></button><label class="load"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-6l-2-2.5H6a2 2 0 0 0-2 2z"/></svg><span data-i18n="open">Open MIDI</span><input type="file" id="file" accept=".mid,.midi,audio/midi"></label></div>
+</header>
+<main class="stage">
+<section class="deck" data-i18n-aria="playerAria" aria-label="Player">
+  <div class="lcd">
+    <div class="pos" id="pos">1.1<small>bar.beat</small></div>
+    <div class="lights" id="lights"></div>
+    <div class="tempo"><b id="bpm">170</b><span data-i18n="bpmAt">bpm at</span> <span id="rateTxt">100%</span></div>
+  </div>
+  <div class="rollunit"><div class="lyrbox" id="lyrbox" data-i18n-title="lyrTitle" title="Lyrics: which name is sung here"><canvas id="lyr"></canvas></div><div class="rollbox" id="rollbox"><canvas id="roll"></canvas></div></div>
+  <div class="editp" id="editp" hidden>
+    <span class="ehint" data-i18n="ehint">Drag a note up or down to change its pitch, sideways to move it in time (you hear it as you drag). Hold Shift (or Cmd) while clicking or dragging a box to add to the selection, even across distant bars (hold Space to move around). Arrow keys nudge, Delete removes, Cmd+Z undoes.</span>
+    <span class="lyrrow"><span data-i18n="lyrHint">Lyrics: drag across the lyrics strip above the notes, then pick</span> <button data-l="J" style="--lc:#5E86C2" disabled>Jean</button><button data-l="E" style="--lc:#4E9E78" disabled>Elodie</button><button data-l="Y" style="--lc:#C8604B" disabled>Yves</button><span data-i18n="lyrKeys">(or press J, E, Y)</span></span>
+    <span class="mrow"><button id="eundo" data-i18n="undo">Undo</button><button id="eredo" data-i18n="redo">Redo</button><button id="esave" class="esave" data-i18n="saveVer">Save as new version</button><button id="ecopy">Copy changes</button><button id="ereset" data-i18n="reset">Reset all</button><span id="emsg" class="mmsg"></span></span>
+    <textarea id="eout" class="mout eout" readonly hidden data-i18n-aria="changesAria" aria-label="Changes text"></textarea>
+  </div>
+  <div class="markp" id="markp" hidden>
+    <p id="selTxt" class="seltxt">Click a note or drag a box on the roll to select; hold Shift (or Cmd) to add more. Esc clears the selection.</p>
+    <div class="mrow"><input id="mcom" type="text" placeholder="What should change? e.g. should go down to E♭" data-i18n-ph="mcomPh" data-i18n-aria="mcomAria" aria-label="Comment for this mark"><button id="madd" disabled data-i18n="madd">Add mark</button></div>
+    <ol id="mlist" class="mlist"></ol>
+    <div class="mrow"><button id="mcopy" data-i18n="mcopy">Copy all marks</button><button id="mclear" data-i18n="mclear">Clear marks</button><span id="mmsg" class="mmsg"></span></div>
+    <textarea id="mout" class="mout" readonly hidden data-i18n-aria="marksAria" aria-label="Marks text"></textarea>
+  </div>
+</section>
+<aside class="vside drawer" id="vside" data-i18n-aria="voices" aria-label="Voices"><div id="vpanel"><div class="vhead"><h2 data-i18n="voices">Voices</h2><button id="pinBtn" class="pinbtn" aria-pressed="false"><svg class="pinicon" viewBox="0 0 24 24" aria-hidden="true"><path class="pinfill" d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="xicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+<div class="tracks" id="tracks"></div></div></aside>
+<div class="side" id="side" hidden></div>
+</main>
+<div class="dock" role="group" data-i18n-aria="dockAria" aria-label="Playback">
+  <button id="home" aria-keyshortcuts="Enter Home" data-i18n-aria="homeAria" aria-label="Back to start"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button class="play" id="play" aria-pressed="false" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4v16l13-8z"/></svg></button>
+  <div class="seekwrap"><input type="range" id="seek" min="0" max="1" step="0.01" value="0" data-i18n-aria="posAria" aria-label="Position"><span class="dtime" id="dockTime">0:00 / 0:00</span></div>
+  <div class="quick"><button data-for="metro" aria-pressed="true" data-i18n="metro">Click</button><button data-for="count" aria-pressed="true" data-i18n="count">Count-in</button><button data-for="loop" aria-pressed="false" data-i18n="loop">Loop</button></div>
+  <button id="moreBtn" class="morebtn" aria-expanded="false" aria-controls="morePanel" data-i18n-aria="more" aria-label="Settings" data-i18n-title="more" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</div>
+</div>
+<div id="carry" class="carry band" role="status" hidden><span id="carryMsg"></span><span class="carrybtns"><button id="carryCopy" data-i18n="carryCopy">Copy those</button><button id="carryOk">OK</button></span></div>
+<div id="keysheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ksTitle" aria-describedby="aboutTxt" hidden><div class="sheethead"><h2 id="ksTitle" data-i18n="h1">Oompah</h2><button id="ksClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p id="aboutTxt" class="about" data-i18n="about"></p><h3 class="ksec" data-i18n="ksTitle">Keyboard shortcuts</h3><dl id="ksList"></dl><h3 class="ksec" data-i18n="tipsTitle">Tips</h3><p class="kstips" data-i18n="voicesHint"></p><p class="kstips" data-i18n="note"></p></div>
+<button id="vfab" class="fab" aria-controls="vside" aria-expanded="false" data-i18n-aria="voices" aria-label="Voices" data-i18n-title="voices" title="Voices"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 18V9M10 18V5M15 18v-7M20 18V8"/></svg></button>
+<div class="scrim" id="scrim" hidden></div>
+<div id="morePanel" class="morep drawer" role="dialog" data-i18n-aria="more" aria-label="Settings" hidden>
+  <div class="vhead"><h2 data-i18n="more">Settings</h2><button id="spPin" class="pinbtn" aria-pressed="false"><svg class="pinicon" viewBox="0 0 24 24" aria-hidden="true"><path class="pinfill" d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="srow"><span class="slbl"><span data-i18n="tempo">Tempo</span><output id="rateOut" class="smini">100%</output></span><div class="sctl"><div class="step"><button id="bpmDn" data-i18n-aria="slower" aria-label="Slower">−</button><span class="sval"><input type="number" id="bpmIn" min="40" max="300" step="1" value="170" aria-label="BPM"><small>bpm</small></span><button id="bpmUp" data-i18n-aria="faster" aria-label="Faster">+</button></div></div></div>
+  <div class="srow"><span class="slbl" id="keyLbl" data-i18n="key">Key</span><div class="sctl"><div class="step" role="group" aria-labelledby="keyLbl"><button id="tdn" data-i18n-aria="tdn" aria-label="Transpose down">−</button><span class="sval"><output id="tOut">0</output><small data-i18n="semi">st</small></span><button id="tup" data-i18n-aria="tup" aria-label="Transpose up">+</button></div></div></div>
+  <div class="srow"><span class="slbl" id="timLbl" data-i18n="sound">Sound</span><div class="sctl"><div class="seg" id="timSeg" role="group" aria-labelledby="timLbl"><button data-tim="soft" aria-pressed="true" data-i18n="soft">Soft</button><button data-tim="bright" aria-pressed="false" data-i18n="bright">Reedy</button><button data-tim="pure" aria-pressed="false" data-i18n="pure">Pure</button></div></div></div>
+  <hr class="sdiv">
+  <div class="srow"><span class="slbl" data-i18n="metro">Click</span><div class="sctl"><input type="range" id="mvol" class="dep" min="0" max="1" step="0.05" value="0.6" data-i18n-aria="mvolAria" aria-label="Click volume"><button id="metro" class="sw" aria-pressed="true" data-i18n-aria="metro" aria-label="Click"></button></div></div>
+  <div class="srow"><span class="slbl" data-i18n="count">Count-in</span><div class="sctl"><button id="count" class="sw" aria-pressed="true" data-i18n-aria="count" aria-label="Count-in"></button></div></div>
+  <div class="srow"><span class="slbl" data-i18n="loop">Loop</span><div class="sctl"><span class="dep srange"><input type="number" id="la" min="1" value="1" data-i18n-aria="loopFrom" aria-label="Loop from bar"><span aria-hidden="true">→</span><input type="number" id="lb" min="1" value="4" data-i18n-aria="loopTo" aria-label="Loop to bar"></span><button id="loop" class="sw" aria-pressed="false" data-i18n-aria="loop" aria-label="Loop"></button></div></div>
+  <hr class="sdiv">
+  <div class="srow"><span class="slbl" data-i18n="zoomShort">Zoom</span><div class="sctl"><input type="range" id="zoomIn" min="2" max="64" step="1" value="6" data-i18n-aria="zoomLbl" aria-label="Bars shown"><output id="zoomOut" class="smini">6</output><button id="zoomAuto" class="achip" data-i18n="auto" aria-pressed="true">Auto</button></div></div>
+  <div class="srow"><span class="slbl" data-i18n="secLang">Language</span><div class="sctl"><div class="langsw seg" role="group" data-i18n-aria="langAria" aria-label="Language"><button data-lang="fr" aria-pressed="false">FR</button><button data-lang="en" aria-pressed="false">EN</button></div></div></div>
+  <div hidden><input type="range" id="rate" min="0.4" max="1.25" step="0.01" value="1" tabindex="-1" aria-hidden="true"><select id="tim" tabindex="-1" aria-hidden="true"><option value="soft">Soft</option><option value="bright">Reedy</option><option value="pure">Pure</option></select></div>
+  <div hidden><div class="grp">
+      <label for="rhIn" data-i18n="rollH">Roll height</label><input type="range" id="rhIn" min="180" max="1400" step="10" value="400"><button id="rhAuto" data-i18n="auto" aria-pressed="true">Auto</button>
+    </div></div>
+</div>
+<div class="drop" id="drop" hidden data-i18n="drop">Drop your MIDI file</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="vendor/Midi.js"></script>
+<script src="link.js"></script>
+<script src="main.js"></script>
+</body></html>
