@@ -81,6 +81,22 @@ No new colours. Small ticks on the progress bar show where the changes are in th
 - `app/compare.js` does the matching for both the player and `oompah diff`, by beat (not seconds), so a tempo change
   doesn't count as note changes.
 
+## One edit mode, and Send in the header (Dec 2026)
+
+- There were two modes, Edit (P) and Mark (C), and a first "Send to agent" button inside their panels. Joris: it is easy to
+  make a few changes, go back to listening, and forget they were never sent. Nothing showed it.
+- Now one mode (pencil, P): select notes, then **drag** them (an edit) or **type** what should change (a comment). C jumps
+  to the comment field. One list shows everything waiting: a row per comment, one row for all note edits.
+- **Send** took the Mark button's place in the header, so it costs no space. Lit with a count while anything isn't sent, in
+  playback too. No dot for "an agent is listening": Joris read it as something
+  waiting. The plane pulses while the agent works. Below 900 px: icon and count only.
+- A comment typed but not added is kept when leaving the mode or pressing Send, if notes are selected.
+- Send opens a **recap** in plain words, deleted notes in their own group: Joris had sent a note deleted by accident. ×
+  crosses a line out (it can be put back); on Send, what was removed is undone in the song. A fade says there is more below.
+- **Going back to an older version means the newer ones are rejected.** Joris went from v31 to v30, edited, sent, and the
+  agent built on v31. The feedback now says which version to build on, the recap shows it, and the CLI follows it.
+- The selection text has a fixed height: when it grew, the roll shrank under the note being grabbed.
+
 ## Info dialog
 
 The (i) button (shortcut `?`) opens a centred dialog: app name, a short paragraph on what it does, keyboard shortcuts,

@@ -20,11 +20,32 @@ my-song/
   AGENTS.md / CLAUDE.md          short instructions for you
 ```
 
+## Rehearsing together ("rehearse with me", "keep listening")
+
+The player has a **Send** button (top of the page, with a count of what is waiting). It reaches you while you run `oompah wait`:
+
+1. If the player isn't open, start `oompah <folder>` in the background (it opens the browser and keeps running).
+2. Run `oompah wait <folder>`. It ends when the singer presses Send, and prints their feedback. Run it in the background if
+   your tools tell you when a background command ends; otherwise run it with your longest timeout and keep checking on it.
+3. What `wait` printed is this round. Handle exactly that with the loop below, up to filing it. More marks may already be in
+   `feedback.json`: leave them, they come with the next Send. Then run `oompah wait` again.
+   **Build on the version the feedback names** (`Feedback on … vN`). Usually the newest; when the singer went back to an
+   older one, it's because the newer ones aren't what they want. `info`, `dump` and `apply` pick the right one by themselves
+   until you save; a script of yours must read that file. The new version still gets the next number.
+4. "Nothing sent in 25 minutes": run it again, at most three times in a row. Then stop, and tell the singer to say
+   "keep listening" when they're back.
+
+The singer is at the player, not reading your messages. What they see is the `--note`, in the version menu: put what you
+changed and why there, in one or two lines, and keep your own message as short. If something is unclear, make the most sensible change, say what you
+assumed in `--note`, and let them react to it by ear. Ask first only for what the rules below say to ask.
+
+If the singer just says "apply my feedback", do one round of the loop, then offer to keep listening.
+
 ## The loop
 
 1. **Read the feedback**: `oompah feedback` (readable) or `feedback.json` (also has `ops` for player edits).
 2. **Look at the music**, never at raw MIDI: `oompah dump --bars 30-40` prints bar by bar, voice by voice,
-   `beat:Note(duration in beats)`. `oompah info` lists voices and ranges. Read `project.json` `notes`.
+   `beat:Note(duration in beats)`; add `--voices 3,4` for some voices only. `oompah info` lists voices and ranges. Read `project.json` `notes`.
 3. **Find the cause** of each comment before changing notes (see `references/vocal-arranging.md`):
    out of range? a second against the lead? the bass above the pahs? no breath? Fix the cause **everywhere it
    recurs** (every repeat of that chorus bar), and say so.
@@ -32,14 +53,16 @@ my-song/
 5. **Make the change** with edit ops (preferred) in a JSON file, then
    `oompah apply ops.json --note "bar 35: pahs under the lead"`. It writes the next version and runs the checks.
    Always give `--note`: the singer sees it next to the version in the player's version menu.
-   For large rewrites, write a script with `@tonejs/midi` that reads the latest version and writes
+   Keep ops files in the song's `.oompah/` folder, not next to the versions.
+   For large rewrites, write a script with `@tonejs/midi` that reads the version to build on (see above) and writes
    `oompah next` (the next file name). Keep it reproducible.
 6. **Check**: `oompah check` must show no errors (range, overlaps, voices crossing a `keepBelow` rule).
    Warnings (big leaps, words that don't line up with notes, a missing breath) and notes (seconds, parallel fifths and
    octaves) need a reason if they stay. When the singer explains how a word is sung, record it in `project.json`
    (`syllables`, `breath`) so every later version is checked for it.
    `oompah diff` must show only what you intended.
-7. **File the feedback**: `oompah feedback --done "what you changed"`. The player then shows a clean slate.
+7. **File the feedback**: `oompah feedback --done "what you changed"`. The player then shows a clean slate; marks the
+   singer added while you worked stay open for the next round.
 8. **Report** in a short list, by bar and note name: what changed and why. The singer reads it next to the player.
 
 ## Edit ops (summary; details in `references/edit-ops.md`)
@@ -61,6 +84,7 @@ Positions are `bar.beat` (from 1); `35.2.5` is halfway through beat 2. Notes are
 ## Rules that are not negotiable
 
 - **Never overwrite a version.** Always add the next file.
+- **Never bring back** what the singer left behind by returning to an older version.
 - **Never regress** an earlier decision or a player edit. When in doubt, `oompah diff` older versions.
 - **Respect the singers' ranges** in `project.json`. If a request can't fit the range, say so and propose options.
 - Keep each voice **singable by one person**: one note at a time, breaths before exclamations.

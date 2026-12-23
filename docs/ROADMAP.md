@@ -22,7 +22,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Done: **README visuals** (`docs/media`): a screenshot and a short clip of the loop.
 - Done: more unit tests for `lib/` (`test/music.test.js`: grid, voices, apply, check, diff).
 - Done: other singers tried the player and liked it (Joris, 24 Dec 2026).
-- To do: test the whole loop with a real agent that only has the skill (Claude Code, then Codex).
+- Done: **"Send" button in the header**, one edit mode for changes and comments, and `oompah wait`: the singer stays in the player; a listening agent gets the marks.
+- Done: a fresh Claude agent with only the skill rehearsed two rounds with a scripted singer. To do: the same in Codex.
 
 ## v0.3: structure, then Joris's branding
 
@@ -47,6 +48,9 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - **Refine `oompah check` with Joris.** The syllable and breath rules came from edge cases in the waltz and have real
   exceptions: it isn't how people think and sing. Treat them as hints, not rules, until they are reworked.
+- From the agent's own report after that test: `check` repeats its long list of seconds every time (say what is new since
+  the last version instead); no op makes existing notes softer, and the guide says nothing about "make it lighter";
+  `dump` takes one range at a time, which makes comparing repeats slow.
 - Other people's theory skills (voice leading, harmony) next to our vocal-arranging guide.
 - A view in the agent's chat (MCP Apps) showing the piano roll.
 - Choir features: several singers per voice, ranges per singer, part assignment.

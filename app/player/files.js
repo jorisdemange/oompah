@@ -10,3 +10,5 @@ addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').hidden=true}});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').hidden=true;loadFile(e.dataTransfer.files[0])});
 const ro=new ResizeObserver(()=>draw());ro.observe($('#rollbox'));
+// the floating voices button sits above the edit panel, not on it
+new ResizeObserver(()=>{const h=$('#editp').offsetHeight;document.body.style.setProperty('--edit-h',h?h+10+'px':'0px')}).observe($('#editp'));

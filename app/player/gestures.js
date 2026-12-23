@@ -2,12 +2,9 @@
 /* marking */
 const rb=$('#rollbox'),ptT=x=>view.x0+x/view.W*view.win,ptQ=y=>view.hi-Math.floor((y-view.top)/view.rh);
 rb.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const b=rb.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
-  if(spaceHeld&&(editOn||markOn)){spaceUsed=true;scrub={x0:x,p0:curPos(),t:ptT(x),moved:false,was:glideWas,stopped:glideStop,touch:e.pointerType!=='mouse'};glideWas=false;glideStop=false;try{rb.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+  if(spaceHeld&&editOn){spaceUsed=true;scrub={x0:x,p0:curPos(),t:ptT(x),moved:false,was:glideWas,stopped:glideStop,touch:e.pointerType!=='mouse'};glideWas=false;glideStop=false;try{rb.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
   if(editOn){editDown(e,x,y);return}
-  if(!markOn){scrub={x0:x,p0:curPos(),t:ptT(x),moved:false,was:glideWas,stopped:glideStop,touch:e.pointerType!=='mouse'};glideWas=false;glideStop=false;try{rb.setPointerCapture(e.pointerId)}catch(_){}return}drag={x0:x,y0:y,x1:x,y1:y,moved:false,add:e.shiftKey||e.metaKey||e.ctrlKey};try{rb.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-rb.addEventListener('pointermove',e=>{if(!drag)return;const b=rb.getBoundingClientRect();drag.x1=e.clientX-b.left;drag.y1=e.clientY-b.top;if(Math.abs(drag.x1-drag.x0)+Math.abs(drag.y1-drag.y0)>6)drag.moved=true;draw()});
-rb.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;select(d);draw()});
-rb.addEventListener('pointercancel',()=>{drag=null;draw()});
+  scrub={x0:x,p0:curPos(),t:ptT(x),moved:false,was:glideWas,stopped:glideStop,touch:e.pointerType!=='mouse'};glideWas=false;glideStop=false;try{rb.setPointerCapture(e.pointerId)}catch(_){}});
 let scrub=null;
 rb.addEventListener('pointermove',e=>{if(!scrub)return;const b=rb.getBoundingClientRect(),dx=e.clientX-b.left-scrub.x0;
   if(!scrub.moved){if(Math.abs(dx)<5)return;scrub.moved=true;rb.classList.add('scrubbing');if(playing){scrub.was=true;stop()}}
@@ -31,7 +28,7 @@ function setBars(n){n=Math.max(2,Math.min(64,Math.round(n)));if(n===zoomBars)ret
 rb.addEventListener('pointerdown',e=>{
   if(glide){glideWas=glide.was;glideStop=true;cancelAnimationFrame(glide.raf);glide=null}
   if(e.pointerType!=='touch')return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2&&!editOn){if(scrub){pos=scrub.p0;glideWas=scrub.was;scrub=null;rb.classList.remove('scrubbing');update()}drag=null;
+  if(touches.size===2){if(edrag)cancelEdit();if(scrub){pos=scrub.p0;glideWas=scrub.was;scrub=null;rb.classList.remove('scrubbing');update()}
     const [a,b]=[...touches.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:barsShown()};e.stopImmediatePropagation();e.preventDefault()}},{capture:true});
 rb.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;t.x=e.clientX;t.y=e.clientY;
   if(pinch){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;setBars(pinch.z0*pinch.d0/d);e.stopImmediatePropagation()}},{capture:true});

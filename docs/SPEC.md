@@ -50,7 +50,26 @@ Requests with an `Origin` other than localhost are refused.
 ## CLI (`bin/oompah.js`)
 
 `demo`, `init`, `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `skill`, and the default (serve).
-All take a file or a folder (default: current folder; a folder means its newest version).
+All take a file or a folder (default: current folder; a folder means the version to build on, see below).
+
+## Send to agent (`lib/agent.js`)
+
+The **Send** button is in the header, always visible, with a count of the comments and edits not sent yet.
+It opens a recap (`app/player/recap.js`) of what will go; lines can be removed, which also undoes them in the song on Send.
+
+Which version to build on: `feedback.json` `version` (where the edits were made, or the older version a comment was written
+on) with `newest` (the newest at that time). `versionToEdit` in `lib/agent.js` uses it for `info`, `dump`, `check` and
+`apply` until a newer version is saved. The `changelog` in `project.json` keeps `from`, used by `diff` and the comparison.
+
+`oompah wait [folder] [--minutes 25]` listens until the singer presses **Send**, prints the feedback and ends.
+The player and the CLI meet through two files in `<project>/.oompah/`, not a connection, because agents often run commands
+in a sandbox without network:
+
+- `agent.json`: `listening` (renewed every few seconds) or `working` (with what was sent), each valid until a given time.
+- `sent.json`: written by `POST /api/send`, taken by the next `oompah wait`; sent while the agent works, it waits.
+
+`feedback --done` files only what the agent was sent; marks added since stay open. With no agent listening, the button
+copies a message that starts one. 25 minutes, because Claude Code stops background commands after 30 by default.
 
 ## Skill install (`lib/skill.js`)
 

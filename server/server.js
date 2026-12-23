@@ -2,10 +2,11 @@
 //
 //   GET  /api/project            project.json + versions + feedback
 //   GET  /api/file/<name>        a MIDI version
-//   POST /api/versions           body = MIDI bytes; saved as the next version (header X-Note: optional)
+//   POST /api/versions           body = MIDI bytes; saved as the next version (?from=<the version it was edited from>)
 //   PUT  /api/feedback           body = feedback JSON from the app
+//   POST /api/send               body = feedback JSON; saved, and handed to the agent running `oompah wait`
 //   PUT  /api/lyrics             body = { spans: [...] } -> project.json lyrics.spans
-//   GET  /api/events             server-sent events: versions | project | feedback
+//   GET  /api/events             server-sent events: versions | project | feedback | agent
 //
 // No dependencies beyond Node. The folder is the source of truth: an agent writes a new version, the app shows it.
 import http from 'node:http';
@@ -14,8 +15,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
-  readProject, writeProject, listVersions, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
+  readProject, writeProject, versionsWithOrigin, logVersion, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
 } from '../lib/project.js';
+import { readAgent, sendToAgent } from '../lib/agent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(here, '..', 'app');
@@ -37,13 +39,20 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
   const sendFeedback = () => { markSeen(FEEDBACK_FILE); send('feedback', { feedback: readFeedback(dir) }); };
   markSeen(FEEDBACK_FILE);
 
+  const agentState = () => readAgent(dir)?.state || null;
   const state = () => ({
     dir, name: path.basename(dir),
     project: readProject(dir),
-    versions: listVersions(dir),
+    versions: versionsWithOrigin(dir),
     feedback: readFeedback(dir),
     next: nextVersionName(dir),
+    agent: agentState(),
   });
+
+  // is an agent listening (`oompah wait`), or working on what was sent? Asked each second, as it can also just stop
+  let agent = agentState();
+  const agentTimer = setInterval(() => { const a = agentState(); if (a !== agent) { agent = a; send('agent', { agent }); } }, 1000);
+  agentTimer.unref();
 
   // watch the folder (debounced per file)
   const timers = new Map();
@@ -53,7 +62,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
       if (!f) return;
       clearTimeout(timers.get(f));
       timers.set(f, setTimeout(() => {
-        if (/\.midi?$/i.test(f)) { if (!isSeen(f)) log(`  new or changed: ${f}`); send('versions', { versions: listVersions(dir), file: f }); }
+        if (/\.midi?$/i.test(f)) { if (!isSeen(f)) log(`  new or changed: ${f}`); send('versions', { versions: versionsWithOrigin(dir), file: f }); }
         else if (f === PROJECT_FILE && !isSeen(f)) { markSeen(f); send('project', { project: readProject(dir) }); }
         else if (f === FEEDBACK_FILE && !isSeen(f)) sendFeedback();
       }, 250));
@@ -85,16 +94,18 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
       if (p === '/api/versions' && req.method === 'POST') {
         const buf = await body(req);
         if (buf.slice(0, 4).toString() !== 'MThd') return json(res, 400, { error: 'not a MIDI file' });
-        const name = nextVersionName(dir);
+        const name = nextVersionName(dir), from = url.searchParams.get('from');
+        if (from) logVersion(dir, { version: name, from: path.basename(from) });
         fs.writeFileSync(path.join(dir, name), buf); markSeen(name);
         log(`  saved from the app: ${name}`);
-        return json(res, 200, { file: name, versions: listVersions(dir) });
+        return json(res, 200, { file: name, versions: versionsWithOrigin(dir) });
       }
-      if (p === '/api/feedback' && req.method === 'PUT') {
+      if ((p === '/api/feedback' && req.method === 'PUT') || (p === '/api/send' && req.method === 'POST')) {
         const fb = JSON.parse((await body(req, 2e6)).toString('utf8'));
         // the agent changed the file (e.g. filed the marks) and the app hasn't heard yet: the file wins
         if (!isSeen(FEEDBACK_FILE)) { sendFeedback(); return json(res, 409, { error: 'feedback changed on disk' }); }
         writeFeedback(dir, { ...fb, updated: new Date().toISOString() }); markSeen(FEEDBACK_FILE);
+        if (p === '/api/send') sendToAgent(dir);
         return json(res, 200, { ok: true });
       }
       if (p === '/api/lyrics' && req.method === 'PUT') {
@@ -126,7 +137,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
     server.on('error', reject);
     server.listen(port, host, () => {
       const url = `http://${host === '127.0.0.1' ? 'localhost' : host}:${server.address().port}`;
-      resolve({ url, server, close: () => { watcher && watcher.close(); clients.forEach((c) => c.end()); server.close(); } });
+      resolve({ url, server, close: () => { clearInterval(agentTimer); watcher && watcher.close(); clients.forEach((c) => c.end()); server.close(); } });
     });
   });
 }

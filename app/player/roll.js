@@ -22,7 +22,7 @@ function draw(pp){
   const D=cmpDiff();if(D)D.items.forEach(({i,ghost:g})=>{const tr=song.tracks[i];if(g&&tr.on!==false){lo=Math.min(lo,g.p+tr.oct*12);hi=Math.max(hi,g.p+tr.oct*12)}});lo+=transpose-1;hi+=transpose+1;
   const top=24,rh=(H-top-4)/(hi-lo+1),Y=q=>top+(hi-q)*rh;view={x0,win,lo,hi,top,rh,W};
   for(let q=lo;q<=hi;q++){if([1,3,6,8,10].includes(((q%12)+12)%12)){c.fillStyle=line;c.globalAlpha=.13;c.fillRect(0,Y(q),W,rh)}}
-  const hov=hoverQ!=null&&(markOn||editOn)&&hoverQ>=lo&&hoverQ<=hi;if(hov){c.fillStyle=ink;c.globalAlpha=.07;c.fillRect(0,Y(hoverQ),W,rh)}
+  const hov=hoverQ!=null&&editOn&&hoverQ>=lo&&hoverQ<=hi;if(hov){c.fillStyle=ink;c.globalAlpha=.07;c.fillRect(0,Y(hoverQ),W,rh)}
   c.globalAlpha=1;
   if(loopOn){const[A,B]=loopRange();c.fillStyle='#D97757';c.globalAlpha=.1;c.fillRect(X(A),0,X(B)-X(A),H);c.globalAlpha=1}
   c.font='600 12px Inter,sans-serif';c.textBaseline='middle';
@@ -44,13 +44,11 @@ function draw(pp){
   if(D)items.forEach(it=>{if(!it.on||!isNew(it))return;const b=it.b;path({x:b.x-3,y:b.y-3,w:b.w+6,h:b.h+6});c.globalAlpha=1;c.strokeStyle=paper;c.lineWidth=5;c.stroke();c.strokeStyle=song.tracks[it.i].color;c.lineWidth=2;c.stroke();path(b);c.fillStyle=song.tracks[it.i].color;c.fill()});
   items.forEach(it=>{path(it.b);
       if(it.act&&it.on&&playing){c.globalAlpha=.9;c.strokeStyle=ink;c.lineWidth=1.5;c.stroke()}
-      if(sel.has(it.i+':'+it.j)){c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=2.5;c.stroke()}
       if(esel.has(it.n)){c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=3;c.stroke()}});
   c.globalAlpha=1;c.lineWidth=3;c.strokeStyle=cs.backgroundColor||'#fff';if(rh>=10){c.font=`600 ${Math.min(13,Math.max(10,rh*.7))}px Inter,sans-serif`;for(let q=lo;q<=hi;q++){if(hov&&q===hoverQ)continue;const t=nnD(q),y=Y(q)+rh/2;c.strokeText(t,4,y);c.fillStyle=ink;c.fillText(t,4,y)}}
   if(hov){c.font='800 14px Inter,sans-serif';const t=nnD(hoverQ),y=Y(hoverQ)+rh/2;c.strokeText(t,4,y);c.fillStyle='#D97757';c.fillText(t,4,y)}
   if(selBox){const y1=Y(selBox.qb),y2=Y(selBox.qa)+rh;c.fillStyle=ink;c.globalAlpha=.07;c.fillRect(X(selBox.ta),y1,X(selBox.tb)-X(selBox.ta),y2-y1);c.globalAlpha=1}
   if(edrag&&edrag.mode==='box'&&edrag.moved){c.setLineDash([5,4]);c.strokeStyle=ink;c.lineWidth=1.5;c.strokeRect(Math.min(edrag.x0,edrag.x1),Math.min(edrag.y0,edrag.y1),Math.abs(edrag.x1-edrag.x0),Math.abs(edrag.y1-edrag.y0));c.setLineDash([])}
-  if(drag&&drag.moved){c.setLineDash([5,4]);c.strokeStyle=ink;c.lineWidth=1.5;c.strokeRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));c.setLineDash([])}
   const px=X(p);c.fillStyle='#D97757';c.fillRect(px-1,0,2,H);
   c.beginPath();c.moveTo(px-6,0);c.lineTo(px+6,0);c.lineTo(px,8);c.fill();
   drawLyr(p);

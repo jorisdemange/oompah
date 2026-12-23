@@ -1,6 +1,7 @@
 # Edit ops
 
-`oompah apply ops.json [folder] [--note "…"]` applies a list of ops to the latest version and saves the result
+`oompah apply ops.json [folder] [--note "…"]` applies a list of ops to the newest version (or the older one
+the singer gave their feedback on; or name a file instead of the folder) and saves the result
 as the next version, then runs `oompah check`. Ops apply in order. If an op can't find its note, nothing is saved
 and the error says which op failed.
 

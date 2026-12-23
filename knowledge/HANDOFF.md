@@ -26,6 +26,10 @@ Built and tested end to end in a browser (Playwright) on the waltz example:
 - `oompah demo` copies the example into `./oompah-demo` and opens it, for people trying it through npx.
 - CLI for agents: `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `init`, `skill`.
 - Nothing in the app may load from another site: it must work offline, and `test/e2e.test.js` fails on any outside request.
+- One edit mode (P) for changes and comments, and **Send** in the header with a count (Dec 2026): see "One edit mode" in
+  `player-design-history.md`.
+- "Send to agent" (Dec 2026): Joris asked for the friendliest way to hand over feedback. Chosen: an agent that listens
+  (`oompah wait`), over a copy button (window switching) and over starting an agent from the player (unattended, invisible).
 - `oompah skill --install` copies the skill for Claude Code and Codex (`lib/skill.js`). It copies the folder as it is: Joris
   plans to rewrite the skill, and that needs no change to the installer.
 - The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).

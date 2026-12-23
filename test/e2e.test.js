@@ -69,7 +69,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   assert.deepEqual(await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort(); }), ['Archivo', 'Inter']);
 
   // 2. a mark made on the roll reaches feedback.json
-  await page.click('#markBtn');
+  await page.click('#editBtn');
   const box = await page.locator('#rollbox').boundingBox();
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.1);
   await page.mouse.down();
@@ -190,5 +190,177 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   await version('v32');
   await pick('v31');
   assert.equal(await page.evaluate(() => P.changes().length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('send to agent: a message to paste when none listens, then straight to `oompah wait`', { skip: chromium ? false : 'Playwright is not installed', timeout: 60000 }, async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-e2e-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'song');
+  fs.cpSync(EXAMPLE, dir, { recursive: true });
+  const { child, url } = serve(dir); t.after(() => child.kill());
+  const base = await url;
+  const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 1512, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  const listen = () => { const c = spawn(process.execPath, [BIN, 'wait', dir]); t.after(() => c.kill()); let out = ''; c.stdout.on('data', (d) => { out += d; }); return new Promise((r) => c.on('exit', () => r(out))); };
+  const agent = (s) => page.waitForFunction((x) => document.body.dataset.agent === x, s, { timeout: 8000 });
+  const due = () => page.evaluate(() => (document.querySelector('#sendBtn').classList.contains('due') ? +document.querySelector('.sn').textContent : 0)); // the count on the button
+  const mark = async (comment) => { const b = await page.locator('#rollbox').boundingBox(); await page.mouse.move(b.x + b.width * 0.3, b.y + 40); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.9, { steps: 4 }); await page.mouse.up(); await page.fill('#mcom', comment); };
+
+  await page.click('#editBtn');
+  await page.click('#sendBtn'); assert.match(await page.textContent('#toastMsg'), /Nothing to send yet/); assert.equal(await due(), 0);
+
+  // no agent: the message to paste names the folder and starts the listening
+  await mark('higher'); await page.click('#sendBtn'); // the typed comment is added on the way
+  assert.match(await page.textContent('#rcBody'), /higher/); assert.match(await page.textContent('#rcNote'), /No agent is listening/);
+  await page.click('#rcSend');
+  await page.waitForFunction(() => /Message copied/.test(document.querySelector('#toastMsg').textContent));
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(text.includes(fs.realpathSync(dir)) || text.includes(dir)); assert.match(text, /oompah wait/);
+
+  // listening: Send, then the recap, hands the marks over
+  const first = listen(); await agent('listening');
+  await page.click('#sendBtn'); await page.click('#rcSend'); assert.match(await first, /Comment: higher/);
+  await agent('working'); assert.equal(await page.textContent('.slbl'), 'Working…'); assert.equal(await due(), 0);
+
+  // a new mark while it works can be sent too, and outlives the filing of the first
+  await mark('softer'); await page.click('#madd');
+  assert.equal(await due(), 1); await page.click('#editBtn'); assert.equal(await due(), 1); // still there once back to listening
+  await page.click('#sendBtn'); assert.doesNotMatch(await page.textContent('#rcBody'), /higher/); // only what the agent doesn't have yet
+  await page.click('#rcSend');
+  await page.waitForFunction(() => /when it finishes this round/.test(document.querySelector('#toastMsg').textContent), null, { timeout: 8000 });
+  const ops = path.join(tmp, 'ops.json'); fs.writeFileSync(ops, JSON.stringify([{ op: 'set', voice: 'Melody 3', at: '129.1', to: 'C5' }]));
+  cli('apply', ops, dir, '--note', 'x'); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30');
+  assert.equal(await due(), 0); // the new version alone is nothing new to send
+  cli('feedback', dir, '--done', 'x');
+  await page.waitForFunction(() => document.querySelectorAll('#mlist li').length === 1, null, { timeout: 8000 });
+  assert.match(await page.textContent('#mlist'), /softer/);
+  const second = await listen(); assert.match(second, /softer/); assert.doesNotMatch(second, /higher/);
+  cli('feedback', dir, '--done', 'x'); await agent('');
+  assert.deepEqual(errors, []);
+});
+
+test('one edit mode: drag to change, type to comment, and everything unsent is counted in the header', { skip: chromium ? false : 'Playwright is not installed', timeout: 60000 }, async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-e2e-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true });
+  const { child, url } = serve(dir); t.after(() => child.kill());
+  const base = await url;
+  const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  const count = () => page.evaluate(() => +(document.querySelector('.sn').hidden ? 0 : document.querySelector('.sn').textContent));
+  const at = (bar, voice) => page.evaluate(([bar, voice]) => { // where a note is on screen
+    const n = P.song.tracks[voice].notes.find((x) => P.posOf(x.t) === bar), r = document.querySelector('#roll').getBoundingClientRect();
+    return { x: r.left + (n.t + n.d / 2 - view.x0) / view.win * view.W, y: r.top + view.top + (view.hi - n.p + 0.5) * view.rh, rh: view.rh, p: n.p };
+  }, [bar, voice]);
+  const pitch = (bar, voice) => page.evaluate(([bar, voice]) => P.song.tracks[voice].notes.find((x) => P.posOf(x.t) === bar).p, [bar, voice]);
+
+  // drag a note: an edit; the note stays selected, so a comment can go with it
+  await page.keyboard.press('p');
+  const n = await at('2.1', 5);
+  await page.mouse.move(n.x, n.y); await page.mouse.down(); await page.mouse.move(n.x, n.y - n.rh * 2, { steps: 5 }); await page.mouse.up();
+  assert.equal(await pitch('2.1', 5), n.p + 2); assert.equal(await count(), 1);
+  await page.keyboard.press('c'); await page.keyboard.type('like this, and everywhere it comes back');
+  await page.keyboard.press('Enter');
+  assert.equal(await count(), 2);
+  assert.equal(await page.locator('#mlist li').count(), 2); // the comment, and the edits
+
+  // a click selects without changing anything; leaving the mode keeps a comment typed and not added
+  const m = await at('3.1', 5); await page.mouse.click(m.x, m.y);
+  assert.equal(await pitch('3.1', 5), m.p); assert.match(await page.textContent('#selTxt'), /bar 3/);
+  await page.fill('#mcom', 'and this one lower'); await page.click('#editBtn');
+  assert.equal(await page.isVisible('#editp'), false); assert.equal(await count(), 3); assert.equal(await page.isVisible('#sendBtn'), true);
+  await until('all of it in feedback.json', () => { try { const f = JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'), 'utf8')); return f.marks.length === 2 && f.ops.length === 1; } catch { return false; } });
+  await page.reload(); await page.waitForFunction(() => !document.querySelector('.sn').hidden); assert.equal(await count(), 3);
+
+  // Esc drops the selection first, then leaves; each row can be removed, and edits come back with undo
+  await page.keyboard.press('p'); const again = await at('3.1', 5); const tall = () => page.evaluate(() => document.querySelector('#rollbox').offsetHeight); const h0 = await tall();
+  await page.mouse.click(again.x, again.y); assert.equal(await tall(), h0); // selecting must not move the roll under the pointer
+  await page.keyboard.press('Escape'); assert.equal(await page.isVisible('#editp'), true);
+  await page.locator('#mlist button').last().click(); assert.equal(await pitch('2.1', 5), n.p); assert.equal(await count(), 2);
+  await page.click('#eundo'); assert.equal(await pitch('2.1', 5), n.p + 2); assert.equal(await count(), 3);
+  await page.locator('#mlist button').first().click(); assert.equal(await count(), 2);
+  await page.click('#eclear'); assert.equal(await count(), 2); await page.click('#eclear'); assert.equal(await count(), 0);
+  await page.keyboard.press('Escape'); assert.equal(await page.isVisible('#editp'), false);
+  assert.deepEqual(errors, []);
+});
+
+test('the recap: what was not meant is removed before sending, and going back to an older version builds on that one', { skip: chromium ? false : 'Playwright is not installed', timeout: 60000 }, async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-e2e-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true });
+  const ops = path.join(tmp, 'ops.json'); fs.writeFileSync(ops, JSON.stringify([{ op: 'delete', voice: 'Oom bass', at: '2.1' }]));
+  cli('apply', ops, dir, '--note', 'not wanted'); // v30, which the singer rejects
+  const { child, url } = serve(dir); t.after(() => child.kill());
+  const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.goto(await url);
+  const version = (v) => page.waitForFunction((x) => document.querySelector('#verTxt').textContent === x, v, { timeout: 8000 });
+  const pick = async (v) => { await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: v }).first().click(); await version(v); };
+  const feedback = () => JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'), 'utf8'));
+  await version('v30'); await pick('v29');
+
+  // on v29: one change that is meant, one note deleted by accident, two comments
+  await page.evaluate(() => {
+    const [a, b] = [P.song.tracks[3], P.song.tracks[5]], at = (tr, x) => tr.notes.find((n) => P.posOf(n.t) === x);
+    at(a, '2.2').p += 1; b.notes = b.notes.filter((n) => n !== at(b, '4.1'));
+    P.marks.push({ text: 'Symphonie en Jean majeur v29, bar 9', com: 'softer' }, { text: 'Symphonie en Jean majeur v29, bar 12', com: 'oops' }); saveEdits(); P.saveMarks(); P.renderMarks();
+  });
+  await until('the feedback', () => { try { return feedback().ops.length === 2; } catch { return false; } });
+  await page.reload(); await version('v29'); // a reload comes back to the version being worked on
+  assert.equal(await page.evaluate(() => P.changes().length), 2);
+  await pick('v30'); // looking at the newest changes nothing about where the edits belong
+
+  const wait = spawn(process.execPath, [BIN, 'wait', dir]); t.after(() => wait.kill()); let out = ''; wait.stdout.on('data', (d) => { out += d; }); const done = new Promise((r) => wait.on('exit', r));
+  await page.waitForFunction(() => document.body.dataset.agent === 'listening', null, { timeout: 8000 });
+  await page.click('#sendBtn'); await version('v29');
+  assert.match(await page.textContent('#rcBase'), /Starting from v29, not from the newest/);
+  assert.deepEqual(await page.locator('#rcBody h3').allTextContents(), ['Comments (2)', 'Notes you deleted', 'Notes you changed']);
+
+  // the player's keys are off, Cancel sends and changes nothing
+  await page.keyboard.press('Space'); assert.equal(await page.getAttribute('#play', 'aria-pressed'), 'false');
+  await page.locator('#rcBody li button').nth(2).click(); assert.equal(await page.locator('#rcBody li.off').count(), 1);
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#recap').hidden);
+  assert.equal(await page.evaluate(() => P.changes().length), 2); assert.equal(fs.existsSync(path.join(dir, '.oompah', 'sent.json')), false);
+
+  // a long list says there is more below, until it is scrolled to the end
+  await page.setViewportSize({ width: 375, height: 480 }); await page.click('#sendBtn'); await page.waitForFunction(() => document.querySelector('#rcBody').classList.contains('more'));
+  await page.evaluate(() => { const b = document.querySelector('#rcBody'); b.scrollTop = b.scrollHeight; }); await page.waitForFunction(() => !document.querySelector('#rcBody').classList.contains('more'));
+  await page.click('#rcCancel'); await page.setViewportSize({ width: 1512, height: 900 });
+
+  // remove the accident and a comment, put one back and remove it again, send
+  await page.click('#sendBtn');
+  await page.locator('#rcBody li button').nth(1).click(); await page.locator('#rcBody li button').nth(2).click();
+  await page.getByRole('button', { name: /Put back.*C4/ }).click(); assert.equal(await page.textContent('#rcSend'), 'Send (3)');
+  await page.locator('#rcBody li button').nth(2).click(); assert.equal(await page.textContent('#rcSend'), 'Send (2)');
+  await page.click('#rcSend'); await done;
+  assert.match(out, /went back to this version[^]*softer[^]*4\. Pah high: 2\.2/); assert.doesNotMatch(out, /oops|deleted/);
+  assert.equal(await page.evaluate(() => P.changes().length), 1); // the deleted note is back in the song too
+
+  // the agent's version is made from v29, not from the rejected v30; later ones follow on from it
+  const f = path.join(tmp, 'edits.json'); fs.writeFileSync(f, JSON.stringify(feedback().ops));
+  assert.match(cli('apply', f, dir, '--note', 'as you did'), /v29\.mid → .*v31\.mid/);
+  await version('v31'); await page.waitForFunction(() => /v31 opened · 1 change\(s\) since v29/.test(document.querySelector('#toastMsg').textContent));
+  assert.match(cli('diff', dir), /v29\.mid → .*v31\.mid\n1 change/);
+  assert.match(cli('dump', dir, '--bars', '2'), /v31\.mid[^]*Oom bass +1:C4/);
+  cli('feedback', dir, '--done', 'ok'); await page.waitForFunction(() => document.querySelector('.sn').hidden, null, { timeout: 8000 });
+  await page.click('#verBtn'); assert.match(await page.locator('#verMenu button').first().textContent(), /from v29 · as you did/); await page.keyboard.press('Escape');
+  fs.writeFileSync(ops, JSON.stringify([{ op: 'delete', voice: 'Oom bass', at: '3.1' }]));
+  assert.match(cli('apply', ops, dir), /v31\.mid → .*v32\.mid/); await version('v32');
+
+  // a comment alone, written on an older version, builds on it too; saving from the player keeps the origin
+  await pick('v31'); await page.keyboard.press('p'); const b = await page.locator('#rollbox').boundingBox();
+  await page.mouse.move(b.x + b.width * 0.3, b.y + 40); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.9, { steps: 4 }); await page.mouse.up();
+  await page.fill('#mcom', 'from here'); await page.keyboard.press('Enter');
+  await until('v31 as the base', () => /v31/.test(feedback().version)); assert.match(cli('info', dir), /v31\.mid/);
+  await page.evaluate(() => { P.song.tracks[0].notes[20].p += 1; return OOMPAH.saveVersion(); }); await version('v33');
+  assert.match(cli('diff', dir), /v31\.mid → .*v33\.mid/);
+  assert.match(feedback().version, /v33|v31/); await until('the newest again', () => /v33/.test(feedback().version));
   assert.deepEqual(errors, []);
 });

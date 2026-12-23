@@ -8,7 +8,7 @@ function lyrRuns(a,b){const r=[];for(let i=a;i<=b;i++){const k=song.lyr[i];if(r.
 function lyrDefault(s){const a=Array(s.beats.length).fill(s.lyrDefaultKey||LYR_DEFAULT);(s.lyrSpec||[]).forEach(([k,b1,t1,b2,t2])=>s.beats.forEach((x,i)=>{const v=x.bar*10+x.b;if(v>=b1*10+t1&&v<=b2*10+t2)a[i]=k}));return a.join('')}
 function lyrInit(s){if(!s.lyrSpec){s.lyr=null;s.lyrDef='';return}s.lyrDef=lyrDefault(s);s.lyr=s.lyrDef.split('');let v=null;if(s.title&&!(window.OOMPAH&&OOMPAH.linked))try{v=JSON.parse(localStorage.getItem('lyrd:'+s.title)||'null')}catch(_){}if(v&&typeof v==='object')for(const i in v)if(s.lyr[i]&&LYR[v[i]])s.lyr[i]=v[i]}
 function saveLyr(){if(window.OOMPAH)OOMPAH.lyricsChanged();if(!song||!song.title||!song.lyr||(window.OOMPAH&&OOMPAH.linked))return;const d={};song.lyr.forEach((k,i)=>{if(k!==song.lyrDef[i])d[i]=k});try{localStorage.setItem('lyrd:'+song.title,JSON.stringify(d))}catch(_){}}
-function lyrBtns(){document.querySelectorAll('.lyrrow button').forEach(b=>b.disabled=!lsel)}
+function lyrBtns(){document.querySelectorAll('.lyrrow button').forEach(b=>b.disabled=!lsel);const r=$('.lyrrow');if(r)r.hidden=!lsel}
 function setLyr(k){if(!lsel||!LYR[k])return;pushUndo();for(let i=lsel.a;i<=lsel.b;i++)song.lyr[i]=k;saveLyr();editInfo();emsg(t('lyrSet',{name:LYR[k].name,r:bb(lsel.a)+(lsel.b>lsel.a?'–'+bb(lsel.b):'')}));update()}
 function drawLyr(p){const cv=$('#lyr'),W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;if(!W||!song.lyr)return;
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}

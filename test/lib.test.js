@@ -8,6 +8,7 @@ import { parseNote, noteName, loadMidi, grid, Midi } from '../lib/music.js';
 import { check } from '../lib/check.js';
 import { diff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
+import { sendToAgent, readAgent } from '../lib/agent.js';
 import { installSkill } from '../lib/skill.js';
 import { listVersions, nextVersionName, readProject, versionNumber } from '../lib/project.js';
 
@@ -176,4 +177,40 @@ test('skill --install: installs, updates an untouched copy, never overwrites an 
   fs.rmSync(claude, { recursive: true }); fs.symlinkSync(next, claude, 'junction');
   assert.match(run('--install', 'claude', '--force').out, /link to another folder/);
   assert.equal(fs.readFileSync(path.join(next, 'SKILL.md'), 'utf8'), 'rewritten');
+});
+
+test('wait: listens, hands over the feedback on Send, and filing it keeps marks added since', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-wait-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(EX, dir, { recursive: true });
+  const mark = (n, comment) => ({ n, text: `v29, bar ${n}`, comment });
+  const save = (...marks) => fs.writeFileSync(path.join(dir, 'feedback.json'), JSON.stringify({ version: 'Symphonie en Jean majeur v29.mid', marks, edits: [], lyrics: [], ops: [] }));
+  const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { encoding: 'utf8' }).stdout;
+  const wait = (...a) => { const c = spawn(process.execPath, [BIN, 'wait', dir, ...a]); let out = ''; c.stdout.on('data', (d) => { out += d; }); return { c, done: new Promise((r) => c.on('exit', (code) => r({ code, out }))) }; };
+  const state = async (want) => { for (let i = 0; i < 100; i++) { if ((readAgent(dir)?.state || null) === want) return; await new Promise((r) => setTimeout(r, 50)); } assert.fail(`agent never became ${want}`); };
+
+  save(mark(1, 'higher'));
+  const first = wait(); await state('listening');
+  sendToAgent(dir);
+  const { code, out } = await first.done;
+  assert.equal(code, 0); assert.match(out, /Comment: higher[^]*oompah wait/);
+  await state('working');
+
+  // while it works, the singer adds a mark and sends again
+  save(mark(1, 'higher'), mark(2, 'softer')); sendToAgent(dir);
+  assert.match(cli('feedback', dir, '--done', 'ok'), /1 mark\(s\) added since stay open/);
+  assert.equal(readAgent(dir), null);
+  const left = JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'), 'utf8'));
+  assert.deepEqual(left.marks.map((m) => m.comment), ['softer']);
+  const second = (await wait().done).out; // it was already sent: no waiting
+  assert.match(second, /softer/); assert.doesNotMatch(second, /higher/);
+  assert.match(cli('feedback', dir, '--done', 'ok'), /no open feedback/);
+
+  // nothing sent: it ends by itself; stopped: the player stops showing an agent; a second agent takes over
+  assert.match((await wait('--minutes', '0.01').done).out, /Nothing sent in 0\.01 minutes/);
+  assert.equal(readAgent(dir).state, 'listening');
+  const a = wait(); await new Promise((r) => a.c.stdout.once('data', r));
+  const b = wait(); assert.match((await a.done).out, /Another agent is listening/);
+  await state('listening'); b.c.kill('SIGTERM'); await b.done;
+  assert.equal(readAgent(dir), null);
 });

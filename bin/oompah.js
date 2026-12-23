@@ -9,9 +9,10 @@ import { dump, summary } from '../lib/dump.js';
 import { check, formatIssues } from '../lib/check.js';
 import { diff, formatDiff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
+import { waitForFeedback, clearAgent, takenFeedback, versionToEdit } from '../lib/agent.js';
 import { agents, installSkill } from '../lib/skill.js';
 import {
-  resolveTarget, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
+  resolveTarget, logVersion, versionsWithOrigin, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
 } from '../lib/project.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,8 @@ const HELP = `oompah: a rehearsal player for a cappella arrangements, built to w
                                      apply note edits and save them as the next version
   oompah feedback [folder] [--done "what you did"]
                                      show the singer's marks and edits; --done files them away
+  oompah wait [folder] [--minutes 25]
+                                     for agents: listen until the singer presses "Send", then show the feedback
   oompah next [folder]               the file name the next version should have
   oompah skill --install [claude|codex] [--force]
                                      teach your agent Oompah: install or update its skill (default: every agent found)
@@ -54,11 +57,28 @@ function parseArgs(argv) {
   return { pos, opt };
 }
 
+// a folder means its newest version, or the older one the singer gave their feedback on
+function target(arg) {
+  const r = resolveTarget(arg);
+  if (arg && fs.statSync(path.resolve(arg)).isFile()) return r;
+  return { ...r, file: path.join(r.dir, versionToEdit(r.dir)) };
+}
+
+function printFeedback(fb) {
+  if (!fb || (!fb.marks?.length && !fb.edits?.length && !fb.lyrics?.length)) { console.log('No open feedback.'); return; }
+  console.log(`Feedback on ${fb.version || '?'} (updated ${fb.updated || '?'})`);
+  if (fb.newest && fb.version && fb.newest !== fb.version) console.log(`The singer went back to this version: build on it, not on the newest (${fb.newest}).\n"oompah info", "dump" and "apply" use it by themselves until the next version is saved.`);
+  if (fb.marks?.length) { console.log(`\nMarks (${fb.marks.length}):`); fb.marks.forEach((m, i) => console.log(`#${i + 1} ${m.text}${m.comment ? '\n  Comment: ' + m.comment : ''}`)); }
+  if (fb.edits?.length) { console.log(`\nEdits made in the player (${fb.edits.length}), already heard by the singer; bake them in exactly:`); fb.edits.forEach((e) => console.log('  ' + e.text)); }
+  if (fb.lyrics?.length) { console.log(`\nLyrics changes:`); fb.lyrics.forEach((e) => console.log('  ' + e.text)); }
+  if (fb.ops?.length) console.log(`\nThe edits as ops for "oompah apply" are in feedback.json under "ops".`);
+}
+
 const range = (s) => { const [a, b] = String(s).split(/[-–]/).map(Number); return [a || 1, b || a || Infinity]; };
 
 async function main() {
   const [cmd0, ...rest] = process.argv.slice(2);
-  const known = ['demo', 'init', 'info', 'dump', 'check', 'diff', 'apply', 'feedback', 'next', 'skill', 'serve', 'help'];
+  const known = ['demo', 'init', 'info', 'dump', 'check', 'diff', 'apply', 'feedback', 'wait', 'next', 'skill', 'serve', 'help'];
   const cmd = known.includes(cmd0) ? cmd0 : 'serve';
   const { pos, opt } = parseArgs(known.includes(cmd0) ? rest : process.argv.slice(2));
   if (opt.help || cmd === 'help' || opt.h) { console.log(HELP); return; }
@@ -141,7 +161,7 @@ async function main() {
   if (cmd === 'next') { console.log(nextVersionName(path.resolve(pos[0] || '.'))); return; }
 
   if (cmd === 'info' || cmd === 'dump' || cmd === 'check') {
-    const { dir, file } = resolveTarget(pos[0]);
+    const { dir, file } = target(pos[0]);
     const midi = loadMidi(file), proj = readProject(dir) || {};
     if (cmd === 'info') { console.log(summary(midi, { file, proj })); return; }
     if (cmd === 'dump') {
@@ -159,9 +179,10 @@ async function main() {
     let a, b;
     if (pos.length >= 2) { a = path.resolve(pos[0]); b = path.resolve(pos[1]); }
     else {
-      const dir = path.resolve(pos[0] || '.'); const v = listVersions(dir);
+      const dir = path.resolve(pos[0] || '.'); const v = versionsWithOrigin(dir), last = v[v.length - 1];
       if (v.length < 2) throw new Error('Need two versions to compare');
-      a = path.join(dir, v[v.length - 2].file); b = path.join(dir, v[v.length - 1].file);
+      const from = last.from && v.some((x) => x.file === last.from) ? last.from : v[v.length - 2].file; // what it was made from
+      a = path.join(dir, from); b = path.join(dir, last.file);
     }
     console.log(`${path.basename(a)} → ${path.basename(b)}\n${formatDiff(diff(loadMidi(a), loadMidi(b)))}`);
     return;
@@ -170,32 +191,42 @@ async function main() {
   if (cmd === 'apply') {
     if (!pos[0]) throw new Error('apply needs a JSON file of ops (see skill/oompah/references/edit-ops.md)');
     const ops = JSON.parse(fs.readFileSync(path.resolve(pos[0]), 'utf8'));
-    const { dir, file } = resolveTarget(pos[1]);
+    const { dir, file } = target(pos[1]);
     const midi = loadMidi(file);
     const log = applyOps(midi, Array.isArray(ops) ? ops : ops.ops);
     const out = path.join(dir, opt.out || nextVersionName(dir));
+    logVersion(dir, { version: path.basename(out), from: path.basename(file), note: opt.note });
     fs.writeFileSync(out, Buffer.from(midi.toArray()));
     console.log(`${path.basename(file)} → ${path.basename(out)}\n${log.map((l) => '  ' + l).join('\n')}`);
     const issues = check(new Midi(fs.readFileSync(out)), readProject(dir) || {});
     console.log(`Check: ${formatIssues(issues)}`);
-    if (opt.note) {
-      const proj = readProject(dir) || {};
-      (proj.changelog = proj.changelog || []).push({ version: path.basename(out), at: new Date().toISOString().slice(0, 10), note: opt.note });
-      writeProject(dir, proj);
-    }
+    return;
+  }
+
+  if (cmd === 'wait') {
+    const dir = path.resolve(pos[0] || '.');
+    if (!fs.existsSync(dir) || !(readProject(dir) || listVersions(dir).length)) throw new Error(`Not a song folder: ${dir}`);
+    const minutes = +(opt.minutes || 25);
+    if (!(minutes > 0)) throw new Error('--minutes needs a number, e.g. --minutes 25');
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { clearAgent(dir); process.exit(130); });
+    console.log(`Listening for the singer in ${dir}. This ends when they press "Send" in the player.`);
+    const got = await waitForFeedback(dir, { minutes });
+    if (got === 'timeout') { console.log(`Nothing sent in ${minutes} minutes. Run "oompah wait" again to keep listening.`); return; }
+    if (got === 'replaced') { console.log('Another agent is listening to this song now, so this one stopped.'); return; }
+    printFeedback(got);
+    console.log(`\nNext: make the change (oompah apply … --note "…"), then oompah feedback --done "…", tell the singer briefly what changed,\nand run "oompah wait" again for the next round.`);
     return;
   }
 
   if (cmd === 'feedback') {
     const dir = path.resolve(pos[0] || '.');
-    if (opt.done) { const f = archiveFeedback(dir, opt.done === true ? '' : opt.done); console.log(f ? `Filed in ${f}; the player now shows no open feedback.` : 'No feedback to file.'); return; }
-    const fb = readFeedback(dir);
-    if (!fb || (!fb.marks?.length && !fb.edits?.length && !fb.lyrics?.length)) { console.log('No open feedback.'); return; }
-    console.log(`Feedback on ${fb.version || '?'} (updated ${fb.updated || '?'})`);
-    if (fb.marks?.length) { console.log(`\nMarks (${fb.marks.length}):`); fb.marks.forEach((m, i) => console.log(`#${i + 1} ${m.text}${m.comment ? '\n  Comment: ' + m.comment : ''}`)); }
-    if (fb.edits?.length) { console.log(`\nEdits made in the player (${fb.edits.length}), already heard by the singer; bake them in exactly:`); fb.edits.forEach((e) => console.log('  ' + e.text)); }
-    if (fb.lyrics?.length) { console.log(`\nLyrics changes:`); fb.lyrics.forEach((e) => console.log('  ' + e.text)); }
-    if (fb.ops?.length) console.log(`\nThe edits as ops for "oompah apply" are in feedback.json under "ops".`);
+    if (opt.done) {
+      const f = archiveFeedback(dir, opt.done === true ? '' : opt.done, takenFeedback(dir)); clearAgent(dir);
+      const more = readFeedback(dir)?.marks?.length;
+      console.log(!f ? 'No feedback to file.' : `Filed in ${f}; ${more ? `${more} mark(s) added since stay open.` : 'the player now shows no open feedback.'}`);
+      return;
+    }
+    printFeedback(readFeedback(dir));
     return;
   }
 }

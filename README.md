@@ -25,10 +25,12 @@ Requires Node 18 or newer. Everything runs on your machine and works offline; no
 
 ![Marking two bars, asking the agent to apply the feedback, and the next version opening with the changed notes highlighted](docs/media/loop.gif)
 
-1. Rehearse in the player. In **Mark** mode (C), select notes or bars, add a comment, add the mark.
-   In **Edit** mode (P), drag notes to try changes by ear.
-2. In your agent, in the project folder: *"Apply my feedback."*
-3. The agent runs `oompah feedback`, edits with `oompah apply`, checks with `oompah check`, and saves
+1. Rehearse in the player. When something doesn't work, press the pencil (P) and select the notes: drag them to try a
+   change by ear, or write what should change.
+2. Press **Send**, at the top: it counts what your agent hasn't seen yet, and shows a recap where you can still remove
+   things. The first time, it copies a message: paste it into Claude Code or Codex. From then on your
+   agent listens, and the button sends your marks straight to it. (Or just tell your agent: *"Rehearse with me."*)
+3. The agent reads your marks, edits with `oompah apply`, checks with `oompah check`, and saves
    `Song v13.mid`. The player opens it and tells you how many notes changed.
 
 Install the skill so your agent knows the method:
@@ -48,6 +50,7 @@ oompah dump --bars 30-40            the music as text, bar by bar
 oompah check                        range, overlaps, crossings (exit code 1 on errors)
 oompah apply ops.json --note ""     note edits → next version
 oompah diff                         what changed between the last two versions
+oompah wait                         listen until the singer presses "Send"
 oompah feedback [--done ""]         the singer's marks; file them when handled
 ```
 

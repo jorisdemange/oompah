@@ -1,12 +1,13 @@
 # feedback.json
 
 Written by the player whenever the singer adds or removes a mark, edits notes or changes lyrics.
-It describes the newest version, unless the singer is editing an older one: `version` says which. Each mark's text names
-the version it was made on.
+`version` is the one to build on: the newest, or an older one if the singer went back to it and changed or commented on
+that. `newest` is the newest version at that time. Each mark's text names the version it was made on.
 
 ```json
 {
   "version": "Symphonie en Jean majeur v29.mid",
+  "newest": "Symphonie en Jean majeur v29.mid",
   "updated": "2026-12-23T20:04:23.744Z",
   "marks": [
     {
@@ -27,4 +28,5 @@ the version it was made on.
 - `edits`: note changes the singer made and heard in the player, as text. `ops`: the same as edit ops, ready for
   `oompah apply`. Apply them exactly.
 - `lyrics`: lyric changes, already written to `project.json` `lyrics.spans` by the player. Nothing to do unless asked.
+- `oompah wait` prints the same feedback as soon as the singer presses "Send".
 - When you're done: `oompah feedback --done "summary"` moves it to `feedback-history/` and empties it.
