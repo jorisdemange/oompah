@@ -49,7 +49,7 @@ folder. Without the server it runs standalone: a demo, and Open/drop a MIDI file
 
 ## CLI (`bin/oompah.js`)
 
-`init`, `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `skill`, and the default (serve).
+`demo`, `init`, `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `skill`, and the default (serve).
 All take a file or a folder (default: current folder; a folder means its newest version).
 
 ## Checks (`lib/check.js`)

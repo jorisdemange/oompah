@@ -15,10 +15,12 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, '..');
+const EXAMPLE = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur');
 
 const HELP = `oompah: a rehearsal player for a cappella arrangements, built to work with your AI agent.
 
   oompah [folder]                    open the player on a project folder (default: current folder)
+  oompah demo [folder]               try it: copy the example song (default: ./oompah-demo) and open it
   oompah init [folder] --from file.mid [--title "Name"] [--lowest G3] [--highest D5]
                                      make a project folder from a MIDI file
   oompah info [file|folder]          voices, ranges, sections
@@ -53,12 +55,21 @@ const range = (s) => { const [a, b] = String(s).split(/[-–]/).map(Number); ret
 
 async function main() {
   const [cmd0, ...rest] = process.argv.slice(2);
-  const known = ['init', 'info', 'dump', 'check', 'diff', 'apply', 'feedback', 'next', 'skill', 'serve', 'help'];
+  const known = ['demo', 'init', 'info', 'dump', 'check', 'diff', 'apply', 'feedback', 'next', 'skill', 'serve', 'help'];
   const cmd = known.includes(cmd0) ? cmd0 : 'serve';
   const { pos, opt } = parseArgs(known.includes(cmd0) ? rest : process.argv.slice(2));
   if (opt.help || cmd === 'help' || opt.h) { console.log(HELP); return; }
 
-  if (cmd === 'serve') {
+  if (cmd === 'demo') {
+    pos[0] = pos[0] || 'oompah-demo';
+    const dir = path.resolve(pos[0]);
+    const started = fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
+    if (started && !(readProject(dir) && listVersions(dir).length)) throw new Error(`${dir} already has other files in it. Give another folder: oompah demo my-demo`);
+    if (started) console.log(`Opening your existing copy in ${dir}`);
+    else { fs.cpSync(EXAMPLE, dir, { recursive: true }); console.log(`Example copied to ${dir}. It's yours to change.`); }
+  }
+
+  if (cmd === 'serve' || cmd === 'demo') {
     const dir = path.resolve(pos[0] || '.');
     if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${dir}`);
     if (!listVersions(dir).length) console.log(`No .mid file in ${dir} yet. Drop one in the player, or run: oompah init ${pos[0] || '.'} --from your-file.mid`);

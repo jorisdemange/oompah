@@ -17,7 +17,7 @@
 - **Tests**: more unit tests for `lib/` (grid, parse, apply, check, diff). The Playwright end-to-end test of the loop
   is done (`test/e2e.test.js`).
 - Fonts bundled locally (no Google Fonts request), so the app works offline.
-- Publish to npm; `npx oompah` works with no install.
+- Published to npm (0.1.0, 23 Dec 2026); `npx oompah` works with no install. `oompah demo` (0.1.1) opens a copy of the example.
 
 ## v0.3: Joris's branding
 

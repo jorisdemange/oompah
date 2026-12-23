@@ -12,7 +12,7 @@ checks they're singable and saves the next version. It opens in the player by it
 ## Quick start
 
 ```bash
-npx oompah examples/symphonie-en-jean-majeur   # try it on the bundled arrangement
+npx oompah demo                                       # try it: copies the example song into ./oompah-demo
 npx oompah init my-song --from song.mid --lowest G3    # start your own
 npx oompah my-song
 ```

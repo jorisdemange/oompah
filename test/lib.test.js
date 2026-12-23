@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
 import { parseNote, noteName, loadMidi, grid, Midi } from '../lib/music.js';
 import { check } from '../lib/check.js';
 import { diff } from '../lib/diff.js';
@@ -57,4 +58,29 @@ test('versions sort by number and the next name follows', () => {
   assert.deepEqual(listVersions(d).map((v) => v.file), ['Song v2.mid', 'Song v9.mid', 'Song v10.mid']);
   assert.equal(nextVersionName(d), 'Song v11.mid');
   assert.equal(versionNumber('Symphonie en Jean majeur v29.mid'), 29);
+});
+
+const BIN = new URL('../bin/oompah.js', import.meta.url).pathname;
+
+test('demo copies the example, reopens it later, and leaves other folders alone', async (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-demo-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  const demo = () => new Promise((resolve, reject) => {
+    const c = spawn(process.execPath, [BIN, 'demo', '--no-open', '--port', '0'], { cwd: d });
+    let out = '';
+    c.stdout.on('data', (x) => { out += x; if (/localhost:\d+/.test(out)) c.kill(); });
+    c.stderr.on('data', (x) => { out += x; });
+    c.on('error', reject); c.on('close', () => resolve(out));
+  });
+  assert.match(await demo(), /Example copied to .*oompah-demo/);
+  const mine = path.join(d, 'oompah-demo', 'Symphonie en Jean majeur v30.mid');
+  fs.copyFileSync(V29, mine);
+  assert.match(await demo(), /existing copy/);
+  assert.ok(fs.existsSync(mine));
+
+  fs.mkdirSync(path.join(d, 'other')); fs.writeFileSync(path.join(d, 'other', 'notes.txt'), 'x');
+  const r = spawnSync(process.execPath, [BIN, 'demo', 'other', '--no-open'], { cwd: d, encoding: 'utf8', timeout: 5000 });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /already has other files/);
+  assert.deepEqual(fs.readdirSync(path.join(d, 'other')), ['notes.txt']);
 });

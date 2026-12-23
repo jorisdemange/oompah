@@ -22,6 +22,7 @@ Built and tested end to end in a browser (Playwright) on the waltz example:
 - Marks, comments and player edits are mirrored into `feedback.json` (with ready-made edit ops).
 - Lyric edits in the player are written back to `project.json`.
 - "Save as new version" in edit mode writes the next version (or downloads a MIDI when there's no server).
+- `oompah demo` copies the example into `./oompah-demo` and opens it, for people trying it through npx.
 - CLI for agents: `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `init`, `skill`.
 - The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).
 
@@ -53,5 +54,6 @@ practice-track export, highlighting changed notes on the roll, the app split int
 
 ## Open questions for Joris
 
-- When to create the public GitHub repository and publish to npm (ask him before either). The name is settled: Oompah.
+- None on the name: it is Oompah, public at github.com/jorisdemange/oompah and on npm as `oompah`.
+  Ask him before each push or npm publish (publishing needs his one-time code).
 - When to do the rebrand (his purple gradient) relative to the MCP server.
