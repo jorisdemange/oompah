@@ -207,7 +207,9 @@ window.OOMPAH = (() => {
       versionUI();
       if (last && last.file !== head) { try { await openVersion(last.file, versions.some((v) => v.file === head)); } catch (err) { toast(String(err.message || err)); } }
     });
-    es.addEventListener('feedback', (e) => { const d = JSON.parse(e.data); feedbackFromDisk(d.feedback); toast(P.t('feedbackUpdated'), 3500); });
+    es.addEventListener('feedback', (e) => { const d = JSON.parse(e.data); feedbackFromDisk(d.feedback);
+      // agents file the feedback right after saving a version: keep "v30 opened · Show" on screen, it says more
+      if (!($('#toast').classList.contains('in') && !$('#toastBtn').hidden)) toast(P.t('feedbackUpdated'), 3500); });
     es.addEventListener('project', (e) => {
       const d = JSON.parse(e.data); applyProject(d.project); lyrRev++;
       loaded.forEach((s) => { s.lyrSpec = lyricSpec() || undefined; s.map = sectionMap(s.bars.length); P.lyrInit(s); s.lyrRev = lyrRev; });

@@ -2,6 +2,8 @@
 
 A rehearsal player for a cappella and choir arrangements that works with your AI agent.
 
+![The player: six voices on a piano roll, with lyrics above and a mixer on the right](docs/media/player.png)
+
 Open a folder of MIDI versions and practise: every voice on a scrolling piano roll with its own colour, solo, mute,
 focus and volume, a metronome and count-in, loops, tempo and key, and a lyrics strip above the notes.
 Mark the bars that don't work and say why. Your agent (Claude Code, Codex) reads your marks, rewrites the voices,
@@ -17,9 +19,11 @@ npx oompah init my-song --from song.mid --lowest G3    # start your own
 npx oompah my-song
 ```
 
-Requires Node 18 or newer. Everything runs on your machine; nothing is uploaded.
+Requires Node 18 or newer. Everything runs on your machine and works offline; nothing is uploaded.
 
 ## Working with your agent
+
+![Marking two bars, asking the agent to apply the feedback, and the next version opening with the changed notes highlighted](docs/media/loop.gif)
 
 1. Rehearse in the player. In **Mark** mode (C), select notes or bars, add a comment, add the mark.
    In **Edit** mode (P), drag notes to try changes by ear.
@@ -60,5 +64,5 @@ Start with `CLAUDE.md` / `AGENTS.md` and `knowledge/HANDOFF.md`.
 
 ## Licence
 
-MIT, for the code, the skill and the docs. The example arrangement in `examples/` is not covered by it: it adapts
+MIT, for the code, the skill and the docs. The bundled fonts (Archivo, Inter) are under the SIL Open Font License. The example arrangement in `examples/` is not covered by it: it adapts
 music by Shostakovich, which may still be under copyright where you live.

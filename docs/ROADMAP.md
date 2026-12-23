@@ -18,10 +18,11 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Done: **smarter checks**, so the agent needs less explaining: lyrics that don't line up with notes, a breath before
   words that need one; parallel fifths and octaves (as information, not errors).
 - Done: **skill install in one command** (`oompah skill --install`) for Claude Code and Codex.
-- **Fonts bundled locally** (no Google Fonts request), so the app works offline.
-- **README visuals**: a screenshot and a short clip of the loop.
-- More unit tests for `lib/` (grid, parse, apply, check, diff).
-- Then: one or two other singers try it, before the redesign.
+- Done: **fonts bundled locally** (`app/fonts`), so the app works offline.
+- Done: **README visuals** (`docs/media`): a screenshot and a short clip of the loop.
+- Done: more unit tests for `lib/` (`test/music.test.js`: grid, voices, apply, check, diff).
+- Done: other singers tried the player and liked it (Joris, 24 Dec 2026).
+- To do: test the whole loop with a real agent that only has the skill (Claude Code, then Codex).
 
 ## v0.3: structure, then Joris's branding
 

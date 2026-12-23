@@ -171,6 +171,11 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   await version('v31');
   assert.equal(await page.locator('#tabs .tab').count(), 0);
   assert.match(await page.textContent('#toastMsg'), /v31 opened · 1 change\(s\) since v30/);
+  // the agent files the feedback just after: the marks go, but the message with "Show" stays
+  cli('feedback', dir, '--done', 'higher still');
+  await page.waitForFunction(() => !document.querySelectorAll('#mlist li').length, null, { timeout: 8000 });
+  assert.match(await page.textContent('#toastMsg'), /v31 opened/);
+  assert.equal(await page.locator('#toastBtn').isVisible(), true);
   assert.equal(await page.getAttribute('.trk[data-i="0"] [data-a="s"]', 'aria-pressed'), 'true');
 
   // a file opened by hand gets its own tab; the song's tab can't be closed
