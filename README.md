@@ -23,7 +23,7 @@ Requires Node 18 or newer. Everything runs on your machine and works offline; no
 
 ## Working with your agent
 
-![Marking two bars, asking the agent to apply the feedback, and the next version opening with the changed notes highlighted](docs/media/loop.gif)
+![Commenting on two bars, sending it to the agent from the player, and the next version opening with the changed notes highlighted](docs/media/loop.gif)
 
 1. Rehearse in the player. When something doesn't work, press the pencil (P) and select the notes: drag them to try a
    change by ear, or write what should change.

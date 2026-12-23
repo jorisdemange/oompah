@@ -29,7 +29,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - Done: `app/main.js` split into one file per part (`app/player/`, still no build step), so the redesign doesn't happen
   in one dense file.
-- Redesign with his personal brand (purple gradient, his logo as the info button). A deliberate redesign:
+- On hold (Joris, 24 Dec 2026: later): redesign with his personal brand (purple gradient, his logo as the info button). A deliberate redesign:
   update `knowledge/player-design-history.md` with the new rules.
 
 ## v0.4: singers without an agent
