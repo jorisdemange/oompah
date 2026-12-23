@@ -17,7 +17,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Done: **version menu in the player**: one view per song, any version in the folder, with the agent's note.
 - Done: **smarter checks**, so the agent needs less explaining: lyrics that don't line up with notes, a breath before
   words that need one; parallel fifths and octaves (as information, not errors).
-- **Skill install in one command** for Claude Code and Codex, instead of copying a folder by hand.
+- Done: **skill install in one command** (`oompah skill --install`) for Claude Code and Codex.
 - **Fonts bundled locally** (no Google Fonts request), so the app works offline.
 - **README visuals**: a screenshot and a short clip of the loop.
 - More unit tests for `lib/` (grid, parse, apply, check, diff).

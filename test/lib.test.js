@@ -8,6 +8,7 @@ import { parseNote, noteName, loadMidi, grid, Midi } from '../lib/music.js';
 import { check } from '../lib/check.js';
 import { diff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
+import { installSkill } from '../lib/skill.js';
 import { listVersions, nextVersionName, readProject, versionNumber } from '../lib/project.js';
 
 const EX = new URL('../examples/symphonie-en-jean-majeur/', import.meta.url).pathname;
@@ -133,4 +134,46 @@ test('demo copies the example, reopens it later, and leaves other folders alone'
   assert.equal(r.status, 1);
   assert.match(r.stderr, /already has other files/);
   assert.deepEqual(fs.readdirSync(path.join(d, 'other')), ['notes.txt']);
+});
+
+test('skill --install: installs, updates an untouched copy, never overwrites an edited one', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-skill-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.CLAUDE_CONFIG_DIR; delete env.CODEX_HOME;
+  const run = (...a) => { const r = spawnSync(process.execPath, [BIN, 'skill', ...a], { env, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
+  const claude = path.join(home, '.claude', 'skills', 'oompah'), codex = path.join(home, '.agents', 'skills', 'oompah');
+
+  assert.match(run('--install').out, /Found neither/);
+  assert.match(run('--install', 'cursor').out, /Unknown agent "cursor"/);
+  fs.mkdirSync(path.join(home, '.claude'));
+  assert.match(run('--install').out, /Claude Code: skill installed/);
+  assert.ok(!fs.existsSync(codex)); // only the agents found
+  fs.mkdirSync(path.join(home, '.codex'));
+  assert.match(run('--install').out, /Claude Code: already up to date[^]*Codex: skill installed/);
+  assert.ok(fs.existsSync(path.join(codex, 'references', 'edit-ops.md')));
+
+  // a rewritten skill: the untouched copy follows it, files that are gone included
+  const next = path.join(home, 'next', 'oompah');
+  fs.cpSync(new URL('../skill/oompah', import.meta.url).pathname, next, { recursive: true });
+  fs.writeFileSync(path.join(next, 'SKILL.md'), 'rewritten'); fs.rmSync(path.join(next, 'references', 'edit-ops.md'));
+  assert.equal(installSkill(next, path.join(home, '.agents'), { version: '9' }).status, 'updated');
+  assert.equal(fs.readFileSync(path.join(codex, 'SKILL.md'), 'utf8'), 'rewritten');
+  assert.ok(!fs.existsSync(path.join(codex, 'references', 'edit-ops.md')));
+
+  // the user's own edits are kept, unless --force, which backs them up outside skills/
+  fs.appendFileSync(path.join(claude, 'SKILL.md'), 'my own rule');
+  const kept = run('--install', 'claude');
+  assert.equal(kept.code, 1); assert.match(kept.out, /has been edited/);
+  assert.match(fs.readFileSync(path.join(claude, 'SKILL.md'), 'utf8'), /my own rule/);
+  assert.match(run('--install', 'claude', '--force').out, /skill updated[^]*Your edited copy/);
+  assert.doesNotMatch(fs.readFileSync(path.join(claude, 'SKILL.md'), 'utf8'), /my own rule/);
+  const backup = fs.readdirSync(path.join(home, '.claude')).find((f) => f.startsWith('oompah-skill-backup'));
+  assert.match(fs.readFileSync(path.join(home, '.claude', backup, 'SKILL.md'), 'utf8'), /my own rule/);
+  assert.deepEqual(fs.readdirSync(path.join(home, '.claude', 'skills')), ['oompah']);
+
+  // a link (someone working on the skill itself) is never touched
+  fs.rmSync(claude, { recursive: true }); fs.symlinkSync(next, claude, 'junction');
+  assert.match(run('--install', 'claude', '--force').out, /link to another folder/);
+  assert.equal(fs.readFileSync(path.join(next, 'SKILL.md'), 'utf8'), 'rewritten');
 });

@@ -9,6 +9,7 @@ import { dump, summary } from '../lib/dump.js';
 import { check, formatIssues } from '../lib/check.js';
 import { diff, formatDiff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
+import { agents, installSkill } from '../lib/skill.js';
 import {
   resolveTarget, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
 } from '../lib/project.js';
@@ -33,7 +34,9 @@ const HELP = `oompah: a rehearsal player for a cappella arrangements, built to w
   oompah feedback [folder] [--done "what you did"]
                                      show the singer's marks and edits; --done files them away
   oompah next [folder]               the file name the next version should have
-  oompah skill                       where the agent skill lives (to copy into ~/.claude/skills)
+  oompah skill --install [claude|codex] [--force]
+                                     teach your agent Oompah: install or update its skill (default: every agent found)
+  oompah skill                       where the agent skill lives
 
 Options for the player: --port 4321, --no-open`;
 
@@ -110,7 +113,30 @@ async function main() {
     return;
   }
 
-  if (cmd === 'skill') { console.log(path.join(ROOT, 'skill', 'oompah')); return; }
+  if (cmd === 'skill') {
+    const source = path.join(ROOT, 'skill', 'oompah');
+    if (!opt.install) { console.log(source); return; }
+    const all = agents();
+    const wanted = opt.install === true ? Object.keys(all).filter((k) => all[k].found) : String(opt.install).toLowerCase().split(',');
+    const unknown = wanted.find((k) => !Object.hasOwn(all, k));
+    if (unknown !== undefined) throw new Error(`Unknown agent "${unknown}". Use: oompah skill --install claude, or codex`);
+    if (!wanted.length) throw new Error('Found neither Claude Code nor Codex on this computer. Name one to install anyway: oompah skill --install claude (or codex)');
+    const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    let changed = false;
+    wanted.forEach((k) => {
+      const { status, to, backup } = installSkill(source, all[k].home, { version, force: !!opt.force });
+      const say = {
+        installed: 'skill installed', updated: 'skill updated', current: 'already up to date',
+        linked: 'left alone: it is a link to another folder',
+        edited: 'left alone: this copy has been edited. To replace it (yours is kept as a backup), add --force',
+      }[status];
+      console.log(`${all[k].name}: ${say}\n  ${to}${backup ? `\n  Your edited copy: ${backup}` : ''}`);
+      if (status === 'edited') process.exitCode = 1;
+      if (status === 'installed' || status === 'updated') changed = true;
+    });
+    if (changed) console.log('Start a new session in your agent, in your song\'s folder, and say: "Apply my feedback."');
+    return;
+  }
 
   if (cmd === 'next') { console.log(nextVersionName(path.resolve(pos[0] || '.'))); return; }
 

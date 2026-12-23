@@ -21,5 +21,5 @@ Rules:
 - Stay inside the ranges and rules in `project.json`. Read its `notes`.
 - Find the musical cause of each comment and fix it everywhere it recurs. Report briefly, by bar and note.
 
-If the Oompah skill is installed (`oompah skill` prints its folder), follow it: it has the full method and
+If the Oompah skill is installed (`oompah skill --install` installs it for Claude Code and Codex), follow it: it has the full method and
 a guide to writing voices people can sing.

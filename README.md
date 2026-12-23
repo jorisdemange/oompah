@@ -30,10 +30,11 @@ Requires Node 18 or newer. Everything runs on your machine; nothing is uploaded.
 Install the skill so your agent knows the method:
 
 ```bash
-cp -r "$(npx oompah skill)" ~/.claude/skills/       # Claude Code
+npx oompah skill --install
 ```
 
-Codex and other agents read the `AGENTS.md` that `init` puts in the project folder.
+It finds Claude Code and Codex on your computer and installs the skill for each. Run it again after an update of Oompah;
+a copy you edited yourself is never overwritten. Other agents read the `AGENTS.md` that `init` puts in the project folder.
 
 ## For agents: the CLI
 

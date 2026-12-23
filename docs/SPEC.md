@@ -52,6 +52,12 @@ folder. Without the server it runs standalone: a demo, and Open/drop a MIDI file
 `demo`, `init`, `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `skill`, and the default (serve).
 All take a file or a folder (default: current folder; a folder means its newest version).
 
+## Skill install (`lib/skill.js`)
+
+`oompah skill --install` copies `skill/oompah` to `~/.claude/skills` (or `$CLAUDE_CONFIG_DIR/skills`) and, for Codex, to
+`~/.agents/skills`, its documented user folder. `.installed.json` in the copy records the version and file hashes: an
+untouched copy is updated, an edited one is left alone unless `--force` (which keeps a backup), a symlink is never touched.
+
 ## Checks (`lib/check.js`)
 
 Errors: below `lowest` / above `highest`, outside a voice's `range`, two notes at once in one voice (`monophonic`),

@@ -25,6 +25,8 @@ Built and tested end to end in a browser (Playwright) on the waltz example:
 - "Save as new version" in edit mode writes the next version (or downloads a MIDI when there's no server).
 - `oompah demo` copies the example into `./oompah-demo` and opens it, for people trying it through npx.
 - CLI for agents: `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `init`, `skill`.
+- `oompah skill --install` copies the skill for Claude Code and Codex (`lib/skill.js`). It copies the folder as it is: Joris
+  plans to rewrite the skill, and that needs no change to the installer.
 - The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).
 
 Not done yet (see the roadmap): MCP server, Joris's rebrand, broader unit tests for `lib/`, the static/browser-only build,
