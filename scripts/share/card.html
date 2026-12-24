@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The pictures shown when a link to Oompah is shared, 1200x630. make.js opens this page and calls card(). -->
+<html lang="fr"><meta charset="utf-8"><link rel="stylesheet" href="../../app/fonts/fonts.css">
+<style>html,body{margin:0}body{width:1200px;height:630px;overflow:hidden}svg{display:block}</style>
+<body><script>try{sessionStorage.setItem('splash','off')}catch(_){}</script><script src="../../app/splash.js"></script><script src="../../app/gaits.js"></script><script src="../../app/tune.js"></script>
+<script>
+const YELLOW='#FFC71F',INK='#141414',VOICE=['#FE767D','#8BE37C','#5181E6','#BD9CFF','#C457A7','#69DFEC']; // voices 1 to 6 on dark, as in styles.css
+const FONT="'Special Gothic Expanded One'",LEFT=116.8,WIDE=1043.2,TOP=466.7,n=x=>+x.toFixed(1); // where splash.js draws the name, in its own units
+const pen=p=>`<path d="M${p.map(a=>a.map(n).join(' ')).join('L')}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/* a line of wind from x0 to x1 with one loop at `at`, above it (up=1) or below (-1): the pen turns once around, slowly at both ends, leaning into the run */
+function loop(x0,x1,y,at,size,up){const N=90,p=[[0,0]];let a=0,b=0;
+  for(let i=0;i<N;i++){const u=(i+.5)/N,turn=2*Math.PI*u*u*(3-2*u);a+=Math.cos(turn)/N;b-=up*Math.sin(turn)/N;p.push([a,b])}
+  const k=size/Math.max(...p.map(q=>Math.abs(q[1]))),q=p.map(c=>[at-a*k/2+c[0]*k-c[1]*k*up*.22,y+c[1]*k]);
+  const soft=(l,r,d)=>Array.from({length:17},(_,i)=>[l+(r-l)*i/16,y+d*(1-Math.cos(Math.PI*i/8))/2]);
+  return pen([...soft(x0,q[0][0],up*7),...q,...soft(q.at(-1)[0],x1,up*5)])}
+const WIND=loop(70,560,158,300,112,1)+loop(-250,285,345,20,74,-1)+pen([[400,228],[566,228]])+pen([[-60,262],[215,262]])+pen([[-190,196],[-70,196]]);
+
+/* song: {notes:[{a,b,m,v}],end,low,high} like tune.js; colours: the voice colour of each of its parts; from: the beat at the left edge;
+   lines: the title, each line as wide as the others, or none for Oompah's name; k, y: size and place; shift: moves the three so that their feet meet the letters */
+window.card=async({song=TUNE,colours=[1,4,3,6],from=20,thick=11,lines,k=.565,y=28,shift=0})=>{
+  await document.fonts.load(`90px ${FONT}`);const W=1200,H=630,SEA=450,BEAT=108;
+  let wave='';for(let x=-20;x<=W+20;x+=6)wave+=`${wave?'L':'M'}${x} ${n(SEA+8*Math.sin(x/75*Math.PI))}`;
+  const row=(H-SEA-68)/(song.high-song.low);let notes='';
+  for(const lap of[0,1])for(const o of song.notes){const l=(o.a+lap*song.end-from)*BEAT,w=Math.max(thick,(o.b-o.a)*BEAT-5);if(l>W||l+w<0)continue;
+    notes+=`<rect x="${n(l)}" y="${n(SEA+34+(song.high-o.m)*row)}" width="${n(w)}" height="${thick}" rx="${thick/2}" fill="${VOICE[colours[o.v]-1]}"/>`}
+  let name=SPLASH.name().replace('<svg ',`<svg x="${LEFT}" y="${TOP}" width="${WIDE}" height="188.3" overflow="visible" `);
+  if(lines){const c=document.createElement('canvas').getContext('2d');c.font=`100px ${FONT}`;let base=TOP+15,gap=.72;name='';
+    for(const l of lines){const z=WIDE/c.measureText(l).width*100;base+=z*gap;gap=.98;name+=`<text x="638" y="${n(base)}" text-anchor="middle" font-family="${FONT}" font-size="${n(z)}">${l}</text>`}}
+  // the three as Joris chose them: this very moment of their run
+  const three=SPLASH.troop({beat:20.8,bpm:205,time:3})[1];
+  document.body.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="100%" height="100%" fill="${YELLOW}"/><path d="${wave}V${H+10}H-20Z" fill="${INK}"/>${notes}
+    <g transform="translate(${n(W/2-638*k)} ${y}) scale(${k})" fill="${INK}" color="${INK}">${name}<g transform="translate(${shift} 0)">${WIND}<g transform="translate(640 237) scale(1.02)">${three}</g></g></g></svg>`;};
+</script>

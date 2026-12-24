@@ -193,3 +193,16 @@ tips. It replaced a "keyboard shortcuts" sheet.
 - **A phone's keyboard** covers the page without resizing it, so it hid the buttons of centred windows. They glide to the middle of what is visible above it, only while it is open
   (`visualViewport`, end of `panels.js`; Joris didn't want them at the top from the start). `interactive-widget` in the page's viewport would do it alone, but not on iPhones. Fields keep 16px text: below
   that, an iPhone zooms in.
+
+## Link previews (25 Dec 2026)
+
+What WhatsApp, Facebook, iMessage... show for a shared link: `scripts/share/` (drawing `card.html`, saved with `make.js`; tags and texts in `previews.js`, added when the website is built).
+- The opening's yellow: the three running right on top of the title, wind behind them, and the piano roll in the opening's black wave at the bottom. Joris chose it (26 Dec) among four;
+  the others were the runners alone, black with wind in the voices' colours, and light like the home page.
+- Two versions were refused before. Yellow, with the three floating and wind drawn badly ("the wind looks bad"); then dark, standing on the notes, too far from the name. What Joris wants: his own
+  frame of the run (`SPLASH.troop({beat:20.8,bpm:205,time:3})`), feet close to the title so they read as one, and wind with one loop above its line, a smaller one below, and a few straight lines of
+  different lengths.
+- Two: a general one, and one for Symphonie en Jean majeur, with its title and its own notes (from bar 25, where all six voices show), at `/oompah/jean/`: a small page that sends people on to `#demo`. Preview robots never see
+  what comes after `#`, so a singer's own song can't have its own.
+- No version on the picture: apps keep previews for a long time. French only: a preview can't follow the reader's language, and most people who get the links are French.
+- The name and the three stay in the middle 630 px, because some apps crop to a square; only the wind and the notes go further.
