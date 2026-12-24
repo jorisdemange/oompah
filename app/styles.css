@@ -313,11 +313,11 @@ body.vstatic .fab{display:none}
 .morep{opacity:0;transform:translateY(8px) scale(.97);transform-origin:bottom right;transition:opacity .16s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
 .morep.in{opacity:1;transform:none}
 /* help: a centred dialog */
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
   transform:translate(-50%,-50%) scale(.95);opacity:0;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 24px 64px rgb(0 0 0/.3)}
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing).sheet.in{opacity:1;transform:translate(-50%,-50%)}
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing) .sheethead h2{font-size:20px}
-@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing).sheet{transition:none!important}}
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet.in{opacity:1;transform:translate(-50%,-50%)}
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing) .sheethead h2{font-size:20px}
+@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet{transition:none!important}}
 /* ---- voice rows: name + note, then volume always visible, then M S F (left) and octave (right) ---- */
 .vside{container-type:inline-size}
 body.vpinned .trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n now" "vol vol val" "ms oct oct";align-items:center;column-gap:6px;row-gap:4px;position:relative;padding:5px 6px 6px 20px}
@@ -535,9 +535,9 @@ body.sdocked .quick{display:none!important}
 
 
 /* info dialog: who we are first, then shortcuts and tips */
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing) .sheethead{margin-bottom:6px}
-:is(#keysheet,#recap,#folders,#agentinfo,#sharing,#pasting,#installing) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing) .sheethead{margin-bottom:6px}
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
 #keysheet .about{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--ink);max-width:60ch;text-wrap:pretty}
 #keysheet .ksec{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);font:600 12.5px/1 Inter,sans-serif;letter-spacing:.01em;color:var(--mute)}
 #keysheet .kstips{margin:0 0 8px;font-size:14px;line-height:1.5;text-wrap:pretty}
@@ -590,15 +590,20 @@ body.empty .top{grid-template-columns:minmax(0,1fr);grid-template-areas:"act"}bo
 .vertag[hidden]{display:none}
 .vertag::after{content:'';position:absolute;inset:-10px -6px}
 .vertag.old{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.vermenu{position:fixed;z-index:45;width:max-content;min-width:200px;max-width:min(340px,calc(100vw - 24px));max-height:min(420px,60vh);overflow-y:auto;padding:5px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgb(0 0 0/.2)}
+/* menus (versions, Songs), after shadcn's: one quiet highlight that is the focus, an icon per action, a check on the current one */
+.vermenu{position:fixed;z-index:45;width:max-content;min-width:200px;max-width:min(340px,calc(100vw - 24px));max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:5px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgb(0 0 0/.2);outline:0;transform-origin:top;--red:light-dark(#b3261e,#ff8f80)}
 .vermenu[hidden]{display:none}
-.vermenu button{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 16px;width:100%;min-height:36px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:500 13px/1.3 Inter,sans-serif}
-.vermenu button:hover,.vermenu button:focus-visible{background:var(--key)}
-.vermenu button[aria-checked=true]{background:var(--ink);color:var(--bg)}
-.vermenu b{font-weight:600;font-variant-numeric:tabular-nums}
-.vermenu time{font-size:12px;opacity:.65}
-.vermenu span{grid-column:1/-1;font-size:12.5px;font-weight:400;opacity:.8;overflow-wrap:anywhere}
-@media(max-width:767px){.vermenu button{min-height:44px;align-content:center}}
+@media(prefers-reduced-motion:no-preference){.vermenu:not([hidden]){animation:menuin .11s ease-out}}
+@keyframes menuin{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.vermenu button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;min-height:34px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:400 14px/1.35 Inter,sans-serif}
+.vermenu button:focus,.vermenu button:active{background:var(--key)}.vermenu button:focus{outline:0}.vermenu button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.vermenu i{display:grid;place-items:center;width:16px;height:16px}
+.vermenu svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vermenu b{font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.vermenu [aria-checked=true] b{font-weight:600}
+.vermenu time{font-size:12.5px;color:var(--mute)}
+.vermenu span{grid-column:2/-1;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vermenu .danger:focus{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+@media(max-width:767px),(pointer:coarse){.vermenu button{min-height:44px;align-content:center}}
 /* a visible scrollbar takes room from the voice rows: keep M S F and the octave buttons apart */
 body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 @container (max-width:260px){body.vpinned .trk .ms{gap:3px}body.vpinned .trk .oct{gap:2px}body.vpinned .trk .oct button{min-width:26px}}
@@ -611,9 +616,9 @@ body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 @keyframes agentdot{50%{opacity:.25}}
 @media (max-width:899px){.sendbtn{padding:0 10px;gap:5px}.sendbtn .slbl{display:none}}
 /* the recap before sending: the list scrolls, the buttons stay */
-:is(#recap,#folders).sheet{display:flex;flex-direction:column;overflow:hidden;outline:0}
-:is(#recap,#folders).sheet[hidden]{display:none}
-#rcBase,#rcNote,#fdHint{margin:0;font-size:14px;line-height:1.45;color:var(--mute);text-wrap:pretty}
+#recap.sheet{display:flex;flex-direction:column;overflow:hidden;outline:0}
+#recap.sheet[hidden]{display:none}
+#rcBase,#rcNote{margin:0;font-size:14px;line-height:1.45;color:var(--mute);text-wrap:pretty}
 #rcBase.older{color:var(--ink);font-weight:600}
 #rcNote{padding-top:12px}#rcNote:empty{display:none}
 #rcBody{flex:0 1 auto;min-height:0;overflow:auto;margin:0 -8px;padding:0 8px}
@@ -630,7 +635,7 @@ body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 #rcBody li.off{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}#rcBody li.off div{text-decoration:line-through;opacity:.6}
 .rcfoot{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
 .rcfoot button{min-height:44px;padding:0 18px}
-:is(#rcSend,#fdOk){background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}:is(#rcSend,#fdOk):disabled{opacity:.4}
+#rcSend{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}#rcSend:disabled{opacity:.4}
 .scrim:not(.in),.sheet:not(.in){pointer-events:none} /* closing: already out of the way */
 @media(max-width:599px),(max-height:700px){#recap.sheet{max-height:calc(100dvh - 24px);padding:14px 16px 16px}.rchead{margin-top:6px}#rcBody li{padding-block:4px}}
 /* the note sounding now keeps the width of the longest name, so nothing beside it moves */
@@ -638,17 +643,18 @@ body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 /* count-in: bars and switch in one row */
 #morePanel #countSeg{flex:0 1 var(--cw);min-width:0}#morePanel #countSeg button{padding:0;font-variant-numeric:tabular-nums}
 #morePanel.docked #countSeg{flex:1 1 0}
-@media(max-width:599px),(max-height:700px){:is(#recap,#folders).sheet{max-height:calc(100dvh - 24px);padding:14px 16px 16px}.rchead{margin-top:6px}#rcBody li{padding-block:4px}}
+@media(max-width:599px),(max-height:700px){#recap.sheet{max-height:calc(100dvh - 24px);padding:14px 16px 16px}.rchead{margin-top:6px}#rcBody li{padding-block:4px}}
 /* songs: the menu, the first screen, choosing a folder */
 button.load{font-family:inherit}
 .linkish{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .songmenu{width:320px;max-height:none}
-.songmenu h3{margin:6px 10px 4px;font:600 12.5px/1.3 Inter,sans-serif;color:var(--mute)}
-.songmenu hr{border:0;border-top:1px solid var(--line);margin:5px 10px}
+.songmenu h3{margin:4px 10px 3px;font:500 12.5px/1.4 Inter,sans-serif;color:var(--mute)}
+.songmenu hr{border:0;border-top:1px solid var(--line);margin:5px -5px}
 .songmenu p{margin:6px 10px 8px;font-size:12.5px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
 .songmenu .linkish{display:inline;width:auto;min-height:0;padding:0;border-radius:3px;font:inherit}
-.songrow{display:flex;align-items:stretch;border-radius:8px}.songrow>button:first-child{flex:1;min-width:0}
-.songmenu .x{flex:none;display:grid;place-items:center;width:auto;min-width:40px;padding:0 8px;font-size:18px;color:var(--mute)}.songmenu .x[data-sure]{font-size:13px;font-weight:600;color:var(--ink)}
+.songrow{display:flex;align-items:stretch;gap:2px}.songrow>button:first-child{flex:1;min-width:0}
+.songmenu .x{flex:none;display:grid;grid-template-columns:none;place-items:center;width:40px;padding:0;color:var(--mute)}
+.songlist{max-height:min(46dvh,330px);overflow-y:auto;overscroll-behavior:contain}
 body.empty :is(.stage,.dock,#editBtn,#sendBtn,.modesw,#vfab,.ttl,#shareBtn){display:none!important}
 .empty{flex:1;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
 .empty[hidden]{display:none}
@@ -657,16 +663,8 @@ section.empty p{margin:0;font-size:16px;line-height:1.5;color:var(--mute);max-wi
 .embtns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0}.embtns button{min-height:48px;padding:0 22px;font-size:16px}
 .emmain{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
 .empty .emwhere{font-size:13.5px;overflow-wrap:anywhere}
-.fdbar{display:flex;align-items:center;gap:10px;margin:12px 0 8px}.fdbar button{flex:none;min-width:40px;min-height:40px;padding:0;display:grid;place-items:center}
-#fdPath{font-weight:600;font-size:15px;overflow-wrap:anywhere}
-#fdList{list-style:none;margin:0;padding:0;flex:1 1 320px;min-height:120px;overflow:auto;display:grid;align-content:start;gap:2px}
-#fdList button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;background:transparent;text-align:left;font-size:15px}
-#fdList button:hover,#fdList button:focus-visible{background:var(--key)}#fdList b{font-weight:500;overflow-wrap:anywhere}#fdList span,#fdList .none{font-size:13px;color:var(--mute)}#fdList .none{padding:12px}
 body.empty .app{width:100%}
 #toastMsg{min-width:0;overflow-wrap:anywhere}
-/* the open song shows its whole path; the others, and long lists, stay short */
-.songrow:not(.on) span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.songlist{max-height:min(38vh,340px);overflow-y:auto;overscroll-behavior:contain}
 /* the website: Edit is there but grey, and explains itself */
 .elbl{display:none}
 .website #editBtn{display:flex;align-items:center;gap:7px;padding:0 12px;background:transparent;font:500 15px/1 Inter,sans-serif;color:color-mix(in srgb,var(--mute) 82%,transparent)}

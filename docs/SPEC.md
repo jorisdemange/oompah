@@ -97,8 +97,8 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
 
 - GitHub hosts the player (GitHub Pages) and the demo, never anyone's songs. No commit is needed to change a song.
 - **On a computer** (`oompah`): one folder per song, anywhere. `~/.oompah/songs.json` lists the folders opened before and
-  where new songs go (`home`; if not chosen, beside the open song). Removing a song from the list never touches its folder.
-- **On the website**: in that browser's own storage. Deleting is final, so it asks twice.
+  where new songs go (`home`; if not chosen, beside the open song). Folders are chosen in the computer's own window (`lib/pick.js`). Removing a song from the list never touches its folder.
+- **On the website**: in that browser's own storage. Deleting can be undone for 12 seconds; then the song goes for good, and its share link with it.
 - **Between people and devices**: one short link per song (`app/share.js`). The song (one version, lyrics, sections; no
   comments) is locked in the browser and kept on Cloudflare (`cloud/`, a Worker and a D1 database in the EU). The key is in the
   part after `#`, which browsers don't send, so the storage can't read songs. No accounts: whoever has the link can open it.
@@ -106,6 +106,9 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
     version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
   - Singers get the version shared last at each opening; offline, the one they have. Unopened for 90 days, a song is deleted.
   - Links from before 0.3 (`#s=`) carried the song itself. WhatsApp broke them (3,100 characters); they still open.
+  - The demo has one fixed link, `…/oompah/#demo`: the website opens its own copy, so nothing is stored and nothing expires.
+    Its `project.json` has `demo: <file>`; while that version is open, Share gives this link. A version saved since is
+    the singer's own and gets a normal link. (Joris: no pile of demo copies in the storage, and it must still open in years.)
   - Viewers (`app/viewers.js`): an open page says "still here" once a minute, with a random number per visit; the owner sees
     how many are live (badge on Share) and how many browsers opened the link in total. Counts only, never who.
   - Must stay free: Cloudflare's free plan refuses requests past its daily limits, it never charges. Limits in `worker.js`:

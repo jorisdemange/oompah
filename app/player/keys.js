@@ -10,4 +10,4 @@ document.addEventListener('keydown',e=>{if(typing(e.target)||e.metaKey||e.ctrlKe
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||typing(e.target))return;if(editOn)$('#editBtn').click()});
 addEventListener('blur',()=>{if(spaceHeld){spaceHeld=false;$('#rollbox').classList.remove('panning')}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key==='Home')&&!typing(e.target)&&e.target.tagName!=='BUTTON'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();$('#home').click()}});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail>0)b.blur()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail>0&&!b.closest('[role=menu]'))b.blur()});

@@ -1,16 +1,31 @@
 /* Songs kept in this browser, for when there is no `oompah` server: the website on a phone, or a link sent to a friend.
    It answers the same requests as server/server.js, so link.js and songs.js don't need to know which one they talk to.
    IndexedDB, one record per song: { id, project, feedback, updated, versions: [{ file, bytes, mtime, size, from }] }.
+   `gone`: deleted, but still possible to undo.
    A song from someone else's link also has `from` { id, key }; one shared from here has `share` { id, key, secret, file, sum }. */
 window.LIBRARY = (() => {
   let db = null; const memory = new Map(); // private windows can refuse storage: the song still plays, until the page closes
   const open = () => new Promise((ok) => { try { const r = indexedDB.open('oompah', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => { db = r.result; ok(); }; r.onerror = r.onblocked = () => ok(); } catch (_) { ok(); } });
   const ready = open();
   const run = (mode, f) => new Promise((ok, no) => { const t = db.transaction('songs', mode), r = f(t.objectStore('songs')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error || new Error('storage')); });
-  const get = async (id) => { await ready; return db ? run('readonly', (s) => s.get(id)) : memory.get(id); };
-  const put = async (s) => { await ready; s.updated = Date.now(); return db ? run('readwrite', (o) => o.put(s)) : memory.set(s.id, s); };
+  const raw = async (id) => { await ready; return db ? run('readonly', (s) => s.get(id)) : memory.get(id); };
+  const get = async (id) => { const s = await raw(id); return s && !s.gone ? s : undefined; };
+  const put = async (s, touch = true) => { await ready; if (touch) s.updated = Date.now(); return db ? run('readwrite', (o) => o.put(s)) : memory.set(s.id, s); };
   const all = async () => { await ready; return (db ? await run('readonly', (s) => s.getAll()) : [...memory.values()]).sort((a, b) => b.updated - a.updated); };
   const del = async (id) => { await ready; return db ? run('readwrite', (s) => s.delete(id)) : memory.delete(id); };
+  /* deleting: a song is only marked at first, so it can come back. A little later it goes for good, and its link with it:
+     the key that stops the link is in the song. Without a network, that waits for the next visit. */
+  const UNDO = 12000;
+  async function sweep() {
+    for (const { id, gone } of await all()) if (gone && Date.now() - gone >= UNDO) {
+      const s = await raw(id); if (!s || !s.gone) continue;
+      try { if (s.share) await SHARE.stop(s.share); } catch (_) { continue; }
+      if ((await raw(id))?.gone) await del(id);
+    }
+  }
+  const sweepSoon = () => setTimeout(() => sweep().catch(() => {}), UNDO + 500);
+  const seen = new Map(); // what a singer recognises a song by, read once per version
+  const details = (s) => { const v = s.versions[s.versions.length - 1], k = s.id + v.file + v.mtime; if (!seen.has(k)) try { const m = new Midi(v.bytes); seen.set(k, { voices: m.tracks.filter((x) => x.notes.length && x.channel !== 9).length, seconds: Math.round(m.duration), file: v.file }); } catch (_) { seen.set(k, {}); } return seen.get(k); };
   let cur; const current = () => { if (cur === undefined) try { cur = localStorage.getItem('song'); } catch (_) { cur = null; } return cur; };
   const setCurrent = (id) => { cur = id; try { id ? localStorage.setItem('song', id) : localStorage.removeItem('song'); } catch (_) { /* private window */ } };
 
@@ -43,8 +58,9 @@ window.LIBRARY = (() => {
   }
   async function api(path, { method = 'GET', body } = {}) {
     const url = new URL(path, 'http://x'), p = url.pathname, id = current(), s = id ? await get(id) : null, json = () => JSON.parse(body);
+    if (s && id === 'demo' && !s.project.demo) { s.project.demo = s.versions[0].file; if (!/^DEMO: /.test(s.project.title)) s.project.title = 'DEMO: ' + s.project.title; await put(s, false); } // loaded before the demo had its own link
     if (p === '/api/project') return reply(s ? { id, where: null, agent: null, project: s.project, versions: list(s), feedback: s.feedback, share: s.share || null, from: s.from || null } : { id: null, where: null, agent: null, project: null, versions: [], feedback: null });
-    if (p === '/api/songs' && method === 'GET') return reply({ songs: (await all()).map((x) => ({ id: x.id, title: x.project.title, versions: x.versions.length })), home: null });
+    if (p === '/api/songs' && method === 'GET') return reply({ songs: (await all()).filter((x) => !x.gone).map((x) => ({ id: x.id, title: x.project.title, shared: !!(x.share && x.share.file), ...details(x) })), home: null });
     if (p === '/api/songs') return reply({ id: await add({ name: url.searchParams.get('name'), bytes: body }) });
     if (p === '/api/songs/demo') {
       const at = (f) => fetch('demo/' + f).then((r) => { if (!r.ok) throw new Error('demo: ' + r.status); return r; });
@@ -52,7 +68,8 @@ window.LIBRARY = (() => {
       return reply({ id: await add({ id: 'demo', name: file, bytes, project }) });
     }
     if (p === '/api/songs/open') { const x = json().id; if (!await get(x)) return reply({ error: 'no such song' }, 404); setCurrent(x); return reply({}); }
-    if (p === '/api/songs/remove') { const x = json().id; await del(x); if (x === id) setCurrent(null); return reply({}); }
+    if (p === '/api/songs/remove') { const x = json().id, g = await get(x); if (g) { g.gone = Date.now(); await put(g, false); sweepSoon(); } if (x === id) setCurrent(null); return reply({}); }
+    if (p === '/api/songs/restore') { const g = await raw(json().id); if (!g) return reply({ error: 'no such song' }, 404); delete g.gone; await put(g, false); return reply({}); }
     if (!s) return reply({ error: 'no song' }, 404);
     if (p.startsWith('/api/file/')) { const v = s.versions.find((x) => x.file === decodeURIComponent(p.slice(10))); return v ? reply(v.bytes) : reply({ error: 'no such file' }, 404); }
     if (p === '/api/versions') {
@@ -67,5 +84,5 @@ window.LIBRARY = (() => {
     if (p === '/api/lyrics') { s.project.lyrics = { ...(s.project.lyrics || {}), spans: json().spans }; await put(s); return reply({ ok: true }); }
     return reply({ error: 'not found' }, 404);
   }
-  return { api, add, join };
+  sweepSoon(); return { api, add, join, sweep };
 })();

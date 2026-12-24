@@ -10,7 +10,7 @@ import { check, formatIssues } from '../lib/check.js';
 import { diff, formatDiff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
 import { waitForFeedback, clearAgent, takenFeedback, versionToEdit } from '../lib/agent.js';
-import { createSong, remember } from '../lib/songs.js';
+import { createSong, copyDemo, remember } from '../lib/songs.js';
 import { agents, installSkill } from '../lib/skill.js';
 import {
   resolveTarget, logVersion, madeFrom, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
@@ -18,7 +18,6 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(here, '..');
-const EXAMPLE = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur');
 
 const HELP = `oompah: a rehearsal player for a cappella arrangements, built to work with your AI agent.
 
@@ -93,7 +92,7 @@ async function main() {
     const started = fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
     if (started && !(readProject(dir) && listVersions(dir).length)) throw new Error(`${dir} already has other files in it. Give another folder: oompah demo my-demo`);
     if (started) console.log(`Opening your existing copy in ${dir}`);
-    else { fs.cpSync(EXAMPLE, dir, { recursive: true }); console.log(`Example copied to ${dir}. It's yours to change.`); }
+    else { copyDemo(dir); console.log(`Example copied to ${dir}. It's yours to change.`); }
   }
 
   if (cmd === 'serve' || cmd === 'demo') {

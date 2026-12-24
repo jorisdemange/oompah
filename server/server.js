@@ -7,7 +7,7 @@
 //   POST /api/send               body = feedback JSON; saved, and handed to the agent running `oompah wait`
 //   GET  /api/songs              the singer's songs on this computer, and where new ones go
 //   POST /api/songs?name=        body = MIDI bytes; a new song folder is made for it, and opened
-//   POST /api/songs/open|remove|home|demo, /api/reveal, GET /api/folders?path=   switch, forget, choose folders
+//   POST /api/songs/open|remove|home|demo, /api/reveal, songs/restore, songs/pick   switch, forget, undo, choose a folder
 //   PUT  /api/title              body = { title } -> project.json title
 //   PUT  /api/voices             body = { names: { "name in the MIDI file": "what the singer calls it" } }
 //   PUT  /api/lyrics             body = { spans: [...] } -> project.json lyrics.spans
@@ -24,7 +24,8 @@ import {
   readProject, writeProject, versionsWithOrigin, logVersion, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
 } from '../lib/project.js';
 import { readAgent, sendToAgent } from '../lib/agent.js';
-import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, browse, isSong, tidy, readShare, writeShare } from '../lib/songs.js';
+import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, isSong, tidy, readShare, writeShare } from '../lib/songs.js';
+import { pickFolder, closePicker } from '../lib/pick.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(here, '..', 'app');
@@ -82,6 +83,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
       if (!f) return;
       clearTimeout(timers.get(f));
       timers.set(f, setTimeout(() => {
+        if (!fs.existsSync(dir)) return; // the song's folder was deleted or moved: the others still open
         if (/\.midi?$/i.test(f)) { if (!isSeen(f)) log(`  new or changed: ${f}`); send('versions', { versions: versionsWithOrigin(dir), file: f }); }
         else if (f === PROJECT_FILE && !isSeen(f)) { markSeen(f); send('project', { project: readProject(dir) }); }
         else if (f === FEEDBACK_FILE && !isSeen(f)) sendFeedback();
@@ -137,7 +139,6 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         return json(res, 200, { ok: true });
       }
       if (p === '/api/songs' && req.method === 'GET') { const home = songsHome(dir); return json(res, 200, { songs: knownSongs(), home: { path: home, where: tidy(home) } }); }
-      if (p === '/api/folders' && req.method === 'GET') return json(res, 200, browse(url.searchParams.get('path')));
       if (p === '/api/songs' && req.method === 'POST') {
         const made = createSong({ parent: songsHome(dir), bytes: await body(req), name: safeName(url.searchParams.get('name') || '') || 'Song.mid' });
         openSong(made.dir); return json(res, 200, { id: dir, where: tidy(dir) });
@@ -147,7 +148,13 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         if (act === 'open') { if (!path.isAbsolute(b.id || '') || !isSong(b.id)) return json(res, 404, { error: `no song in ${b.id}` }); openSong(b.id); return json(res, 200, { id: dir }); }
         if (act === 'demo') { openSong(createDemo(songsHome(dir))); return json(res, 200, { id: dir, where: tidy(dir) }); }
         if (act === 'home') { setHome(b.path || ''); return json(res, 200, { ok: true }); }
-        if (act === 'remove') { forget(b.id); return json(res, 200, { ok: true }); } // only from the list
+        if (act === 'remove') return json(res, 200, { at: forget(b.id) }); // only from the list
+        if (act === 'restore') { if (isSong(b.id)) remember(b.id, +b.at || 0); return json(res, 200, { ok: true }); }
+        if (act === 'pick') { // the computer's own window; the page waits for the answer
+          res.on('close', () => { if (!res.writableEnded) closePicker(); });
+          const got = await pickFolder({ title: String(b.title || ''), button: String(b.button || 'OK'), from: songsHome(dir) });
+          return got === null ? json(res, 501, { error: 'no folder window' }) : json(res, 200, { path: got, where: got && tidy(got), song: !!got && isSong(got) });
+        }
       }
       if (p === '/api/share' && req.method === 'PUT') { writeShare(dir, JSON.parse((await body(req, 1e4)).toString('utf8'))); return json(res, 200, { ok: true }); }
       if (p === '/api/reveal' && req.method === 'POST') { showFolder(dir); return json(res, 200, { ok: true }); }

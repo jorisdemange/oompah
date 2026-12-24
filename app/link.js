@@ -287,6 +287,28 @@ window.OOMPAH = (() => {
   }
 
   /* the version tag under the title, and its menu: every version in the folder, newest first, with the agent's note */
+  /* How menus behave (Songs, versions). While one is open all keys are its own, wherever the focus went: arrows, Home, End, or
+     the first letters of an item; right and left between a song and its remove button; Delete; Escape. One highlight, the
+     focus: it follows the mouse too. */
+  function menuKeys(m, shut) {
+    let typed = '', last = 0;
+    window.addEventListener('keydown', (e) => {
+      if (m.hidden || e.metaKey || e.ctrlKey || e.altKey) return; e.stopPropagation();
+      const L = [...m.querySelectorAll('button:not(.x)')], f = document.activeElement, row = f.closest('.songrow'), on = L.indexOf(row ? row.firstElementChild : f), i = on < 0 ? L.findIndex((b) => b.getAttribute('aria-checked') === 'true') : on, x = row && row.querySelector('.x'), k = e.key;
+      const go = (n) => { e.preventDefault(); if (L.length) L[(n + L.length) % L.length].focus(); };
+      if (k === 'ArrowDown') go(i + 1); else if (k === 'ArrowUp') go(i < 0 ? -1 : i - 1); else if (k === 'Home') go(0); else if (k === 'End') go(-1);
+      else if (k === 'ArrowRight' && x) x.focus(); else if (k === 'ArrowLeft' && row) L[i].focus();
+      else if ((k === 'Delete' || k === 'Backspace') && x) { e.preventDefault(); x.click(); }
+      else if (k === 'Enter' || (k === ' ' && !typed)) { e.preventDefault(); if (!e.repeat && m.contains(f) && f !== m) f.click(); }
+      else if (k === 'Escape') { e.preventDefault(); shut(true); } else if (k === 'Tab') shut();
+      else if (k.length === 1) {
+        e.preventDefault(); typed = Date.now() - last > 700 ? k : typed + k; last = Date.now(); const q = typed.toLowerCase(), same = [...q].every((c) => c === q[0]), n = L.length;
+        for (let s = 0; s < n; s++) { const b = L[(Math.max(i, 0) + s + (same ? 1 : 0)) % n]; if (b.textContent.trim().toLowerCase().startsWith(same ? q[0] : q)) { b.focus(); break; } }
+      }
+      if (k !== ' ' && k.length > 1) typed = '';
+    }, true);
+    m.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('button') || m; if (b !== document.activeElement) b.focus({ preventScroll: true }); });
+  }
   const menuOpen = () => !$('#verMenu').hidden;
   function versionUI() {
     agentUI();
@@ -299,31 +321,28 @@ window.OOMPAH = (() => {
     const d = new Date(ms), today = d.toDateString() === new Date().toDateString();
     return d.toLocaleString(document.documentElement.lang, today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' });
   }
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   function renderMenu() {
     const m = $('#verMenu'), at = m.contains(document.activeElement) ? document.activeElement.dataset.file : null, base = splitName(newest() || '').name;
     m.innerHTML = versions.slice().reverse().map((v) => {
       const n = splitName(v.file), note = ((project && project.changelog) || []).filter((c) => c.version === v.file).map((c) => c.note).pop();
       const i = versions.indexOf(v), skipped = v.from && i > 0 && v.from !== versions[i - 1].file; // made from an older version
-      return `<button role="menuitemradio" aria-checked="${v.file === P.song.file}" data-file="${P.esc(v.file)}"><b>${P.esc(n.ver && n.name === base ? n.ver : title(v.file))}</b><time>${P.esc(when(v.mtime))}</time>${note || skipped ? `<span>${P.esc([skipped && P.t('verFrom', { v: shortTitle(v.from, v.file) }), note].filter(Boolean).join(' · '))}</span>` : ''}</button>`;
+      return `<button role="menuitemradio" aria-checked="${v.file === P.song.file}" data-file="${P.esc(v.file)}"><i>${v.file === P.song.file ? CHECK : ''}</i><b>${P.esc(n.ver && n.name === base ? n.ver : title(v.file))}</b><time>${P.esc(when(v.mtime))}</time>${note || skipped ? `<span>${P.esc([skipped && P.t('verFrom', { v: shortTitle(v.from, v.file) }), note].filter(Boolean).join(' · '))}</span>` : ''}</button>`;
     }).join('');
     if (at) [...m.children].find((x) => x.dataset.file === at)?.focus();
   }
-  function openMenu() {
+  function openMenu(byKey) {
     const m = $('#verMenu'), b = $('#verBtn').getBoundingClientRect(); m.hidden = false; renderMenu();
     m.style.top = b.bottom + 6 + 'px'; m.style.left = Math.max(12, Math.min(b.left, innerWidth - m.offsetWidth - 12)) + 'px';
     $('#verBtn').setAttribute('aria-expanded', 'true');
-    (m.querySelector('[aria-checked=true]') || m.firstElementChild)?.focus();
+    (byKey && (m.querySelector('[aria-checked=true]') || m.firstElementChild) || m).focus();
   }
   function closeMenu(refocus) { const m = $('#verMenu'); if (m.hidden) return; m.hidden = true; $('#verBtn').setAttribute('aria-expanded', 'false'); if (refocus) $('#verBtn').focus(); }
   function menuEvents() {
-    $('#verBtn').onclick = () => (menuOpen() ? closeMenu() : openMenu());
+    $('#verBtn').onclick = (e) => (menuOpen() ? closeMenu() : openMenu(e.detail === 0));
     const m = $('#verMenu');
     m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; closeMenu(e.detail === 0); if (b.dataset.file !== P.song.file) openVersion(b.dataset.file, false).catch((err) => toast(String(err.message || err))); };
-    m.onkeydown = (e) => { // the player's own shortcuts (space, arrows, letters) stay out of the menu
-      e.stopPropagation();
-      const L = [...m.children], i = L.indexOf(document.activeElement), go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: L.length - 1 }[e.key];
-      if (go !== undefined) { e.preventDefault(); L[(go + L.length) % L.length].focus(); } else if (e.key === 'Escape') closeMenu(true); else if (e.key === 'Tab') closeMenu();
-    };
+    menuKeys(m, closeMenu);
     document.addEventListener('pointerdown', (e) => { if (menuOpen() && !e.target.closest('#verMenu,#verBtn')) closeMenu(); }, true);
     addEventListener('resize', () => closeMenu());
   }
@@ -342,7 +361,7 @@ window.OOMPAH = (() => {
   async function enter(l) {
     try {
       if (l.broken) throw new Error('cut short');
-      if (l.old) await LIBRARY.add(await SHARE.unpackOld(l.old)); else await latest(l);
+      if (l.demo) await LIBRARY.api('/api/songs/demo', { method: 'POST' }); else if (l.old) await LIBRARY.add(await SHARE.unpackOld(l.old)); else await latest(l);
       INSTALL.opened(l); return null;
     } catch (e) { // a song opened here before still opens, as it was
       const had = l.id && (await api('/api/songs/open', { method: 'POST', body: JSON.stringify({ id: 'o' + l.id }) })).ok;
@@ -392,5 +411,5 @@ window.OOMPAH = (() => {
     if (server) listen();
   }
 
-  return { boot, enter, rename, nameVoice, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
+  return { boot, enter, rename, nameVoice, menuKeys, CHECK, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
 })();

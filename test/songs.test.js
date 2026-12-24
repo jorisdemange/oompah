@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXAMPLE = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur'), SONG = 'Symphonie en Jean majeur', MID = path.join(EXAMPLE, `${SONG} v29.mid`);
+const EXAMPLE = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur'), SONG = 'Symphonie en Jean majeur', DEMO = `DEMO: ${SONG}`, MID = path.join(EXAMPLE, `${SONG} v29.mid`);
 process.env.OOMPAH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-home-'));
 const { startServer } = await import('../server/server.js');
 let chromium = null;
@@ -30,7 +30,7 @@ async function website(t, env = {}, site = path.join(temp(t), 'site')) {
 
 test('server: only this computer, and only song folders', async (t) => {
   const dir = temp(t), { url, server, close } = await startServer({ dir, port: 0, quiet: true }); t.after(() => { close(); server.closeAllConnections(); });
-  const port = new URL(url).port, status = (headers) => new Promise((ok) => http.get({ port, host: '127.0.0.1', path: '/api/folders', headers }, (r) => { r.resume(); ok(r.statusCode); }));
+  const port = new URL(url).port, status = (headers) => new Promise((ok) => http.get({ port, host: '127.0.0.1', path: '/api/songs', headers }, (r) => { r.resume(); ok(r.statusCode); }));
   assert.equal(await status({ host: 'evil.example' }), 403);
   assert.equal(await status({ host: `localhost:${port}` }), 200);
   const post = (p, body) => fetch(url.replace('localhost', '127.0.0.1') + p, { method: 'POST', body });
@@ -40,6 +40,8 @@ test('server: only this computer, and only song folders', async (t) => {
   const j = await (await post('/api/songs?name=' + encodeURIComponent('../../a:b.mid'), fs.readFileSync(MID))).json();
   assert.equal(path.dirname(j.id), dir);
   assert.ok(fs.existsSync(path.join(j.id, 'project.json')) && fs.existsSync(path.join(j.id, 'AGENTS.md')));
+  fs.rmSync(j.id, { recursive: true }); await new Promise((ok) => setTimeout(ok, 500)); // the open song's folder is deleted: still running
+  assert.deepEqual((await (await fetch(url.replace('localhost', '127.0.0.1') + '/api/songs')).json()).songs.filter((x) => x.id === j.id), []);
 });
 
 test('songs on the computer: first screen, import, switch, choose where', opt, async (t) => {
@@ -59,24 +61,40 @@ test('songs on the computer: first screen, import, switch, choose where', opt, a
   await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v2');
 
   // new songs elsewhere from now on; the comment typed just before switching is not lost, and stays behind
-  await page.click('#songsBtn'); await page.click('[data-act=home]'); await page.locator('#fdList button', { hasText: 'Elsewhere' }).click();
-  await page.waitForFunction(() => /Elsewhere$/.test(document.querySelector('#fdPath').textContent)); await page.click('#fdOk');
-  await page.waitForFunction(() => document.querySelector('#folders').hidden);
+  const says = (re) => page.waitForFunction((x) => !document.querySelector('#toast').hidden && new RegExp(x).test(document.querySelector('#toastMsg').textContent), re);
+  const answer = path.join(dir, 'answer.txt'), picker = path.join(dir, 'picker.mjs'), choose = async (act, folder) => { fs.writeFileSync(answer, folder); await page.click('#songsBtn'); await page.click(`[data-act=${act}]`); }; // stands in for the computer's folder window
+  fs.writeFileSync(picker, `import fs from 'node:fs'; process.stdout.write(fs.readFileSync(${JSON.stringify(answer)}, 'utf8'));`); process.env.OOMPAH_PICKER = picker; t.after(() => { delete process.env.OOMPAH_PICKER; });
+  await choose('home', other); await says('New songs go in .*Elsewhere');
   await page.evaluate(() => { P.marks.push({ text: 'bar 2', com: 'louder' }); P.saveMarks(); });
-  await page.click('#songsBtn'); await page.click('[data-act=demo]'); await ready(page, SONG);
+  await page.click('#songsBtn'); await page.click('[data-act=demo]'); await ready(page, DEMO);
   assert.ok(fs.existsSync(path.join(other, 'oompah-demo', 'project.json')));
   assert.equal(await page.evaluate(() => P.marks.length), 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'My tune', 'feedback.json'))).marks.map((m) => m.comment), ['softer', 'louder']);
   await page.click('#songsBtn'); await page.locator('.songrow').first().waitFor(); assert.equal(await page.locator('.songrow').count(), 2);
   await page.locator('.songrow button[data-id]', { hasText: 'My tune' }).click(); await ready(page, 'My tune');
   assert.equal(await page.evaluate(() => P.marks.length), 2);
+
+  // off the list and back, where it was; its folder is never touched. All with the keyboard, even after a click on a button that goes away
+  const rows = () => page.locator('.songrow b').allTextContents(), shown = () => page.evaluate(() => !document.querySelector('#songMenu').hidden), demo = path.join(other, 'oompah-demo');
+  const menu = async () => { await page.click('#songsBtn'); await page.locator('.songrow').first().waitFor(); };
+  await menu(); assert.deepEqual(await rows(), ['My tune', DEMO]); assert.match(await page.locator('.songrow span').last().textContent(), /^6 voices · 2:49 · v29$/);
+  await page.locator('.songrow .x').click(); await says('off the list'); assert.deepEqual(await rows(), ['My tune']); assert.ok(fs.existsSync(demo));
+  await page.click('#toastBtn'); await page.waitForFunction(() => document.querySelectorAll('.songrow').length === 2); assert.deepEqual(await rows(), ['My tune', DEMO]);
+  await page.locator('#songMenu h3').click(); await page.keyboard.press('Space'); assert.equal(await page.evaluate(() => P.playing), false); assert.ok(await shown()); await page.keyboard.press('Escape'); assert.equal(await shown(), false);
+  await page.focus('#songsBtn'); await page.keyboard.press('Enter'); const at = () => page.evaluate(() => document.activeElement.textContent); await page.waitForFunction(() => document.activeElement.closest('.songrow'));
+  await page.keyboard.press('d'); assert.match(await at(), /DEMO/); await page.waitForTimeout(750); await page.keyboard.press('s'); assert.match(await at(), /Show folder/); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Delete'); await says('off the list'); assert.deepEqual(await rows(), ['My tune']); await page.keyboard.press('Escape');
+
+  // opening a folder: one without a song says so, closing the window changes nothing, a song opens
+  await choose('folder', other); await says('No MIDI file in'); await choose('folder', ''); await page.waitForFunction(() => document.querySelector('#toast').hidden); await ready(page, 'My tune');
+  await choose('folder', demo); await ready(page, DEMO); await menu(); assert.deepEqual(await rows(), [DEMO, 'My tune']); await page.keyboard.press('Escape');
+  await page.setInputFiles('#file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('nope') }); await says('isn’t a MIDI file');
   assert.deepEqual(errors, []);
 });
 
 test('the website: songs stay in the browser, and links from before still open', opt, async (t) => {
   const at = await website(t), b = await launch(); t.after(() => b.close());
   const errors = [], me = await b.newContext({ locale: 'en-GB' }), page = await newPage(me, errors);
-  await page.goto(at); await page.locator('#emDemo').click(); await ready(page, SONG);
+  await page.goto(at); await page.locator('#emDemo').click(); await ready(page, DEMO);
   assert.equal(await page.locator('#sendBtn').isVisible(), false);
 
   // no agent here: Edit explains where editing happens (P and C too), and changes nothing
@@ -88,15 +106,15 @@ test('the website: songs stay in the browser, and links from before still open',
 
   // save a version: still there after a reload
   await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); });
-  await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30'); await page.reload(); await ready(page, SONG);
+  await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30'); await page.reload(); await ready(page, DEMO);
   assert.equal(await page.textContent('#verTxt'), 'v30');
 
   // links made before sharing had a storage carried the whole song: they still open, once each
   const made = await page.evaluate(async () => ({ link: location.origin + location.pathname + '#s=1' + btoa(String.fromCharCode(...await SHARE.pack({ name: P.song.file, bytes: P.song.bytes, project: OOMPAH.project }))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), pitch: P.song.tracks[0].notes[0].p, lyr: P.song.lyr.join('') }));
   const friend = await b.newContext({ locale: 'fr-FR', viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true }), phone = await newPage(friend, errors);
-  await phone.goto(made.link); await ready(phone, SONG);
+  await phone.goto(made.link); await ready(phone, DEMO);
   assert.deepEqual(await phone.evaluate(() => ({ v: document.querySelector('#verTxt').textContent, pitch: P.song.tracks[0].notes[0].p, lyr: P.song.lyr.join(''), lang: document.documentElement.lang })), { v: 'v30', pitch: made.pitch, lyr: made.lyr, lang: 'fr' });
-  await phone.goto('about:blank'); await phone.goto(made.link); await ready(phone, SONG);
+  await phone.goto('about:blank'); await phone.goto(made.link); await ready(phone, DEMO);
   assert.equal(await phone.evaluate(async () => (await (await LIBRARY.api('/api/songs')).json()).songs.length), 1);
   const bad = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await bad.goto(made.link.slice(0, -400));
   await bad.locator('#emImport').waitFor(); await bad.waitForFunction(() => /incomplete/.test(document.querySelector('#toastMsg').textContent));
@@ -222,45 +240,75 @@ test('the website as an app: opens offline, and a newer version replaces it whol
   await page.goto(at); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller);
   const m = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(site, i.src)), i.src);
-  await ctx.setOffline(true); await page.reload(); await page.locator('#emDemo').click(); await ready(page, SONG); // the demo too
-  await page.reload(); await ready(page, SONG); await page.goto(at + 'privacy.html'); assert.equal(await page.textContent('h1'), 'Privacy'); await ctx.setOffline(false);
+  await ctx.setOffline(true); await page.reload(); await page.locator('#emDemo').click(); await ready(page, DEMO); // the demo too
+  await page.reload(); await ready(page, DEMO); await page.goto(at + 'privacy.html'); assert.equal(await page.textContent('h1'), 'Privacy'); await ctx.setOffline(false);
 
   // a new version of the website: this page is not touched yet, so it starts again by itself, on the new files
   const sw = path.join(site, 'sw.js'), css = path.join(site, 'styles.css'), names = () => page.evaluate(() => caches.keys()), was = await names();
   const rebuild = () => { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, OOMPAH_SITE: 'https://new.example/' } }); };
-  rebuild(); await page.goto(at); await page.waitForFunction(() => window.WHERE && WHERE.site === 'https://new.example/', null, { timeout: 15000 }); await ready(page, SONG);
+  rebuild(); await page.goto(at); await page.waitForFunction(() => window.WHERE && WHERE.site === 'https://new.example/', null, { timeout: 15000 }); await ready(page, DEMO);
   assert.equal((await names()).length, 1); assert.notDeepEqual(await names(), was);
 
   // half published (a file that does not match the list): the version that works stays
   const kept = await names(); fs.appendFileSync(css, '/* other */'); fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/VERSION = '/, "VERSION = 'x"));
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const w = r.installing || await new Promise((ok) => { r.onupdatefound = () => ok(r.installing); r.update().catch(() => {}); }); if (w.state !== 'redundant') await new Promise((ok) => { w.onstatechange = () => w.state === 'redundant' && ok(); }); });
-  assert.deepEqual(await names(), kept); await ctx.setOffline(true); await page.reload(); await ready(page, SONG);
+  assert.deepEqual(await names(), kept); await ctx.setOffline(true); await page.reload(); await ready(page, DEMO);
   assert.deepEqual(errors, []);
 });
 
 test('on the Home Screen of an iPhone: starts on the song of its link once, and links can be pasted', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
   const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), b = await launch(); t.after(() => b.close());
-  const errors = [], me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at); await me.locator('#emDemo').click(); await ready(me, SONG);
+  const errors = [], me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at); await me.locator('#emDemo').click(); await ready(me, DEMO);
   const link = await me.evaluate(async () => { const sh = SHARE.fresh(); await SHARE.put(sh, await SHARE.pack({ name: 'From a friend v3.mid', bytes: P.song.bytes, project: { ...OOMPAH.project, title: 'From a friend' } })); return SHARE.link(sh); });
   const phone = async (standalone) => { const c = await b.newContext({ locale: 'en-GB', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await c.addInitScript((v) => { Object.defineProperty(navigator, 'standalone', { value: v }); }, standalone); return newPage(c, errors); };
 
   // in Safari: the steps are in the menu, the address keeps the link after changing song, and there is no manifest to replace it
   const safari = await phone(false); await safari.goto(link); await ready(safari, 'From a friend'); await safari.click('#songsBtn'); assert.equal(await safari.locator('[data-act=paste]').count(), 0);
   await safari.click('[data-act=install]'); await safari.locator('#installing ol').waitFor(); await safari.click('#inOk');
-  await safari.click('#songsBtn'); await safari.click('[data-act=demo]'); await ready(safari, SONG); assert.doesNotMatch(safari.url(), /#/);
+  await safari.click('#songsBtn'); await safari.click('[data-act=demo]'); await ready(safari, DEMO); assert.doesNotMatch(safari.url(), /#/);
   await safari.click('#songsBtn'); await safari.locator('.songrow button[data-id^=o]').click(); await ready(safari, 'From a friend'); await safari.waitForFunction((x) => location.href === x, link);
   assert.equal(await safari.locator('link[rel=manifest]').count(), 0);
 
   // installed: opens on that song; later starts have the same address but stay on the song chosen since
   const app = await phone(true); await app.goto(link); await ready(app, 'From a friend');
-  await app.click('#songsBtn'); assert.equal(await app.locator('[data-act=install]').count(), 0); await app.click('[data-act=demo]'); await ready(app, SONG);
-  await app.goto('about:blank'); await app.goto(link); await ready(app, SONG);
+  await app.click('#songsBtn'); assert.equal(await app.locator('[data-act=install]').count(), 0); await app.click('[data-act=demo]'); await ready(app, DEMO);
+  await app.goto('about:blank'); await app.goto(link); await ready(app, DEMO);
 
   // installed without a link: paste one, even inside a message
   const empty = await phone(true); await empty.goto(at); await empty.click('#emPaste');
   await empty.fill('#paLink', link.slice(0, -5)); await empty.click('#paOk'); await empty.waitForFunction(() => /complete Oompah link/.test(document.querySelector('#paNote').textContent));
   await empty.fill('#paLink', `Our song: ${link} see you Monday`); await empty.click('#paOk'); await ready(empty, 'From a friend');
   assert.deepEqual(errors, []);
+});
+
+test('the demo: one link for everyone, nothing stored; a version of your own gets its own link', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
+  const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), kept = () => store.db.prepare('SELECT count(*) n FROM songs').get().n;
+  process.env.OOMPAH_STORE = store.url; process.env.OOMPAH_SITE = at; t.after(() => { delete process.env.OOMPAH_STORE; delete process.env.OOMPAH_SITE; });
+  const { url, server, close } = await startServer({ dir: temp(t), port: 0, quiet: true }); t.after(() => { close(); server.closeAllConnections(); });
+  const b = await launch(); t.after(() => b.close()); const errors = [];
+  for (const where of [at, url]) { // on the website, and on a computer
+    const page = await newPage(await b.newContext({ locale: 'en-GB' }), errors), link = async () => { await page.click('#shareBtn'); await page.locator('#shBody').waitFor(); return page.inputValue('#shLink'); };
+    await page.goto(where); await page.click('#emDemo'); await ready(page, DEMO); store.db.exec('DELETE FROM songs');
+    assert.equal(await link(), at + '#demo'); assert.match(await page.textContent('#shText'), /never expires/); assert.equal(await page.locator('#shStop').isVisible(), false); assert.equal(kept(), 0); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#sharing').hidden);
+    await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); }); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30');
+    assert.match(await link(), /#o=/); assert.equal(kept(), 1);
+  }
+  const friend = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await friend.goto(at + '#demo'); await ready(friend, DEMO); assert.equal(await friend.textContent('#verTxt'), 'v29');
+  // loaded before the demo had its own link
+  await friend.evaluate(async () => { const d = await new Promise((ok) => { const r = indexedDB.open('oompah'); r.onsuccess = () => ok(r.result); }), o = d.transaction('songs', 'readwrite').objectStore('songs'), g = o.get('demo'); await new Promise((ok) => { g.onsuccess = () => { const s = g.result; delete s.project.demo; s.project.title = 'Symphonie en Jean majeur'; o.put(s).onsuccess = ok; }; }); d.close(); });
+  await friend.goto('about:blank'); await friend.goto(at); await ready(friend, DEMO); assert.deepEqual(errors, []);
+});
+
+test('deleting on the website: undo, then gone for good with its link', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
+  const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), kept = () => store.db.prepare('SELECT count(*) n FROM songs').get().n;
+  const b = await launch(); t.after(() => b.close()); const errors = [], page = await newPage(await b.newContext({ locale: 'en-GB', viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true }), errors);
+  await page.goto(at); await page.click('#emDemo'); await ready(page, DEMO); await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); }); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30'); await page.click('#shareBtn'); await page.locator('#shBody').waitFor(); await page.keyboard.press('Escape'); assert.equal(kept(), 1);
+  const drop = async () => { await page.click('#songsBtn'); await page.locator('.songrow .x').click(); await page.locator('#emImport').waitFor(); await page.waitForFunction(() => /share link will stop/.test(document.querySelector('#toastMsg').textContent)); };
+  await drop(); await page.click('#toastBtn'); await ready(page, DEMO); await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 20000; return LIBRARY.sweep(); }); assert.equal(kept(), 1);
+  await page.reload(); await ready(page, DEMO); await drop(); await page.evaluate(() => LIBRARY.sweep()); assert.equal(kept(), 1); // still possible to undo
+  const later = () => page.evaluate(async () => { const n = Date.now; Date.now = () => n() + 20000; await LIBRARY.sweep(); Date.now = n; return (await LIBRARY.api('/api/songs/restore', { method: 'POST', body: '{"id":"demo"}' })).status; });
+  await page.route(store.url + '/**', (r) => r.abort()); assert.equal(await later(), 200); assert.equal(kept(), 1); await page.unroute(store.url + '/**'); await page.evaluate(() => LIBRARY.api('/api/songs/open', { method: 'POST', body: '{"id":"demo"}' })); await page.reload(); await ready(page, DEMO); // offline: nothing is lost, the link can still be stopped
+  await drop(); assert.equal(await later(), 404); assert.equal(kept(), 0); assert.deepEqual(errors, []);
 });
 
 test('voice names: saved with the song, shared, and the agent still gets the names in the file', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {

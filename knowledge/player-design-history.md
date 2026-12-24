@@ -134,3 +134,8 @@ tips. It replaced a "keyboard shortcuts" sheet.
   `styles.css` (an invisible fixed strip in the page colour) is what switches it off. Don't remove it, don't add
   `black-translucent` for the status bar, and keep narrow fixed elements away from the top centre.
   Rules: https://github.com/rexdotsh/ios-pwa-top-blur
+- **Menus** (Songs, versions) follow shadcn's dropdown menu, which Joris called excellent: an icon per action, a check on the
+  current item, group lines, one highlight that is the focus (mouse and arrows), first letters to jump, red for deleting.
+  Shared behaviour: `menuKeys` in `link.js`. He kept Download and Show folder in the Songs menu (no "..." per song).
+- **No folder browser in the page**: Joris found it bloated. The server opens the computer's own window (`lib/pick.js`).
+- Taking a song away is one click with Undo, no "Sure?". On the website it goes for good 12 seconds later, with its share link.

@@ -3,6 +3,7 @@
    kept with the song on the owner's side only), can replace it or stop sharing: the link stays the same.
    What is locked: deflate( 4 bytes: length of the JSON | JSON | the MIDI file ), the JSON holding what a singer needs
    besides the notes: title, version, names of the voices, lyrics, sections.
+   The demo has a link of its own, #demo.
    Older links, #s=1<base64url of the same bytes>, carried the song itself. They still open. */
 window.SHARE = (() => {
   const MAX = 5e6;
@@ -66,9 +67,10 @@ window.SHARE = (() => {
   const sum = async (packed) => [...(await digest(packed)).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
   // from the website, its own address; from a computer, the website's
   const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
-  const link = (sh) => `${here()}#o=${sh.id}.${sh.key}`;
+  const link = (sh) => (sh.demo ? here() + '#demo' : `${here()}#o=${sh.id}.${sh.key}`);
   function inLink(hash = location.hash) {
     const o = hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = hash.match(/^#s=([\w-]+)/);
+    if (/^#demo\b/.test(hash)) return { id: 'demo', demo: true }; // part of the website: nothing stored, nothing that expires
     return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(hash) ? { broken: true } : null;
   }
   return { pack, unpackOld, fresh, put, get, gone, stop, visit, here: stillHere, bye, viewers, sum, link, inLink };
