@@ -10,4 +10,4 @@ const palUI=()=>document.querySelectorAll('[data-pal]').forEach(b=>b.setAttribut
 document.querySelectorAll('[data-pal]').forEach(b=>b.onclick=()=>{PALETTE.set(b.dataset.pal);palUI();draw()});palUI();
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());document.fonts.ready.then(()=>draw()); // the notes are drawn by hand: again in the new colours, and once the font is there
 applyLang();
-OOMPAH.boot();
+Promise.resolve(OOMPAH.boot()).finally(()=>SPLASH.ready());

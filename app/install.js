@@ -23,7 +23,7 @@ window.INSTALL = (() => {
     if (!('serviceWorker' in navigator)) return;
     // a newer Oompah is fetched whole behind the scenes; it shows at once if nobody touched anything yet, else at the next opening
     const had = !!navigator.serviceWorker.controller; let done = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !touched && !done) { done = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) SPLASH.over.then(() => { if (touched || done) return; done = true; try { sessionStorage.setItem('splash', 'next'); } catch (_) { /* it plays again, then */ } location.reload(); }); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
     }).catch(() => { /* no offline use, everything else works */ });

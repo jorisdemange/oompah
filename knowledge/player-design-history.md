@@ -25,8 +25,11 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   They have no ♭ ♯ ✓: the system font draws those.
 - The logo is in the info dialog, on the first screen and in the README. Not in the header.
 - **Opening** (`app/splash.js`): oom, pah and pah walk over the name while a line fills, then the line becomes a wave that uncovers
-  the player. About 3.8 seconds; a tap or a key goes straight to the wave and does nothing else. Once per visit (not on reload),
-  always yellow, a still picture and a fade with "reduce motion". Tests set `sessionStorage.splash` to skip it.
+  the player. Joris wants it seen: in full (3.8 s) when the app opens, short (2.4 s) on a refresh and whenever a song, file, folder
+  or link opens. If the song is slow to load, they walk on until it is there (6 s at most). Not when the agent's new version
+  arrives or when changing version (it would interrupt the rehearsal), nor after an automatic update. A tap or a key goes straight to
+  the wave and does nothing else. Always yellow. With "reduce motion": a still picture and a fade, only when the app opens.
+  Tests set `sessionStorage.splash` to `off`.
 
 ## Layout
 
