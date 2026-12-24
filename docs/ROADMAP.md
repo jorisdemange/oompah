@@ -40,6 +40,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
   its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
 - Rehearse with a real friend on a real phone, from a link.
 - **One song on all of Joris's devices.** Today a new version needs a new link, and phone comments don't reach the agent.
+  A way back that needs no server: comment on the phone, share a link that carries the comments, open it on the computer.
   Not on GitHub (songs stay private, no commit per change). iCloud is possible for the folders on a Mac. To decide after using links.
 - Small gaps the agent reported: no op makes existing notes softer; `dump` reads one range of bars at a time.
 - Try the whole loop with Codex.

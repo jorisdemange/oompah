@@ -346,11 +346,11 @@ body.vstatic .fab{display:none}
 .morep{opacity:0;transform:translateY(8px) scale(.97);transform-origin:bottom right;transition:opacity .16s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
 .morep.in{opacity:1;transform:none}
 /* help: a centred dialog */
-:is(#keysheet,#recap,#folders).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
+:is(#keysheet,#recap,#folders,#agentinfo).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
   transform:translate(-50%,-50%) scale(.95);opacity:0;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 24px 64px rgb(0 0 0/.3)}
-:is(#keysheet,#recap,#folders).sheet.in{opacity:1;transform:translate(-50%,-50%)}
-:is(#keysheet,#recap,#folders) .sheethead h2{font-size:20px}
-@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#folders).sheet{transition:none!important}}
+:is(#keysheet,#recap,#folders,#agentinfo).sheet.in{opacity:1;transform:translate(-50%,-50%)}
+:is(#keysheet,#recap,#folders,#agentinfo) .sheethead h2{font-size:20px}
+@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#folders,#agentinfo).sheet{transition:none!important}}
 /* ---- voice rows: name + note, then volume always visible, then M S F (left) and octave (right) ---- */
 .vside{container-type:inline-size}
 body.vpinned .trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n now" "vol vol val" "ms oct oct";align-items:center;column-gap:6px;row-gap:4px;position:relative;padding:5px 6px 6px 20px}
@@ -580,9 +580,9 @@ body.sdocked .quick{display:none!important}
 .top .appname{display:none}
 .top{grid-template-areas:"ttl act" "tabs tabs"!important;grid-template-columns:minmax(0,1fr) auto!important}
 /* info dialog: who we are first, then shortcuts and tips */
-:is(#keysheet,#recap,#folders).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
-:is(#keysheet,#recap,#folders) .sheethead{margin-bottom:6px}
-:is(#keysheet,#recap,#folders) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
+:is(#keysheet,#recap,#folders,#agentinfo).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
+:is(#keysheet,#recap,#folders,#agentinfo) .sheethead{margin-bottom:6px}
+:is(#keysheet,#recap,#folders,#agentinfo) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
 #keysheet .about{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--ink);max-width:60ch;text-wrap:pretty}
 #keysheet .ksec{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);font:600 12.5px/1 Inter,sans-serif;letter-spacing:.01em;color:var(--mute)}
 #keysheet .kstips{margin:0 0 8px;font-size:14px;line-height:1.5;text-wrap:pretty}
@@ -697,3 +697,10 @@ body.empty .app{width:100%}body.empty .top .hright{display:flex}
 /* the open song shows its whole path; the others, and long lists, stay short */
 .songrow:not(.on) span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .songlist{max-height:min(38vh,340px);overflow-y:auto;overscroll-behavior:contain}
+/* the website: Edit is there but grey, and explains itself */
+.elbl{display:none}
+.website #editBtn{display:flex;align-items:center;gap:7px;padding:0 12px;background:transparent;font:500 15px/1 Inter,sans-serif;color:color-mix(in srgb,var(--mute) 82%,transparent)}
+.website #editBtn:hover{color:var(--ink)}.website .elbl{display:inline}
+#aiText{margin:4px 0 0;font-size:15px;line-height:1.5;text-wrap:pretty}
+#agentinfo .rcfoot{margin-top:18px}
+#aiGo{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--ink);color:var(--bg);font:600 15px/1 Inter,sans-serif;text-decoration:none}

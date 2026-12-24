@@ -25,7 +25,7 @@ window.SONGS = (() => {
     const s = P.song, url = await SHARE.link({ name: s.file, bytes: s.bytes, project: OOMPAH.project });
     const done = () => toast(t(P.changes().length ? 'sharedEdits' : 'shared', { v: s.ver || t('verOrig') }), 9000);
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: OOMPAH.project.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    P.copyText(url, done);
+    try { await navigator.clipboard.writeText(url); done(); } catch (_) { prompt(t('copyLink'), url); }
   }
   function download() {
     const s = P.song, edited = P.changes().some((l) => !/^\s*Lyrics:/.test(l)), a = document.createElement('a');
@@ -81,6 +81,15 @@ window.SONGS = (() => {
     $('#folders').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeFolders(); } });
     $('#scrim').addEventListener('click', () => { if (P.isOpen($('#folders'))) closeFolders(); });
   }
+  /* the website has no agent: Edit is grey, and says where editing happens */
+  function noAgent() {
+    const b = $('#editBtn'), d = $('#agentinfo'), shut = () => { P.sheet('#agentinfo', false); b.focus({ preventScroll: true }); };
+    b.dataset.i18nTitle = 'aiTitle'; b.title = t('aiTitle'); b.setAttribute('aria-haspopup', 'dialog'); b.removeAttribute('aria-pressed');
+    b.onclick = () => { P.sheet('#agentinfo', true); d.focus({ preventScroll: true }); };
+    $('#aiClose').onclick = $('#aiCancel').onclick = $('#aiGo').onclick = shut;
+    d.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); shut(); } });
+    $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
+  }
   const places = () => { $('#emWhere').innerHTML = st.where ? `${esc(t('newSongsIn', { where: home ? home.where : '' }))} <button class="linkish" id="emHome">${esc(t('change'))}</button>` : esc(t('inBrowser')); if (st.where) $('#emHome').onclick = () => choose('home').catch(say); };
 
   /** `state` is what /api/project answered. */
@@ -94,7 +103,7 @@ window.SONGS = (() => {
       if (to !== undefined) { e.preventDefault(); L[(to + L.length) % L.length].focus(); } else if (e.key === 'Escape') close(true); else if (e.key === 'Tab') close();
     };
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#songMenu,#songsBtn')) close(); }, true); addEventListener('resize', () => close());
-    folderEvents(); await refresh(); empty(!st.id);
+    folderEvents(); if (!st.where) noAgent(); await refresh(); empty(!st.id);
     try { const m = sessionStorage.getItem('hello'); if (m) { sessionStorage.removeItem('hello'); toast(m, 8000); } } catch (_) { /* none */ }
   }
   /** The first screen: no song yet. */

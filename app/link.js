@@ -320,7 +320,7 @@ window.OOMPAH = (() => {
   async function boot() {
     let st = null, problem = null;
     if (location.protocol.startsWith('http')) {
-      try { const r = await fetch('/api/project', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { /* no server: the website */ }
+      try { const r = await fetch('api/project', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { /* no server: the website */ }
     }
     server = !!(st && 'versions' in st); api = server ? fetch.bind(window) : LIBRARY.api;
     if (!server) {

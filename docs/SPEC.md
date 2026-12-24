@@ -95,4 +95,5 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
 - **Between people and devices**: a link. The song (one version, lyrics, sections) is compressed into the part after `#`,
   which browsers don't send to servers. It is a snapshot: a new version is a new link. Opening the same link twice is the
   same song. What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
+- The website is for rehearsing: no agent, so Edit is grey and explains how to edit on a computer (links to the README).
 - Nothing is loaded by default: the first screen offers "Import MIDI file" and "Load demo".

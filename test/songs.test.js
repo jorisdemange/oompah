@@ -75,6 +75,13 @@ test('the website: a link opens on another device, and songs stay in the browser
   await page.goto(at); await page.locator('#emDemo').click(); await ready(page, SONG);
   assert.equal(await page.locator('#sendBtn').isVisible(), false);
 
+  // no agent here: Edit explains where editing happens (P and C too), and changes nothing
+  for (const open of [() => page.click('#editBtn'), () => page.keyboard.press('c')]) {
+    await open(); await page.locator('#aiGo').waitFor(); assert.match(await page.getAttribute('#aiGo', 'href'), /github\.com\/jorisdemange\/oompah/);
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#agentinfo').hidden);
+    assert.equal(await page.locator('#editp').isVisible(), false);
+  }
+
   // save a version: still there after a reload
   await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); });
   await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30'); await page.reload(); await ready(page, SONG);

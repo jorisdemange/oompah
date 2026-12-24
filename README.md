@@ -11,6 +11,9 @@ checks they're singable and saves the next version. It opens in the player by it
 
 > By Joris Demange.
 
+**Just rehearse, on any device:** https://jorisdemange.github.io/oompah/ (your songs stay in your browser).
+**Edit with your agent:** run it on your computer, below. *Songs > Share link* then sends the song to your singers.
+
 ## Quick start
 
 ```bash
