@@ -40,8 +40,10 @@ window.OOMPAH = (() => {
   /** What the singer calls each voice (project.json voiceNames), on the names from the file. Returns whether any changed. */
   function voiceNames(s) { const N = (project && project.voiceNames) || {}; let new_ = false; s.tracks.forEach((t) => { const n = (Object.hasOwn(N, t.key) && N[t.key]) || t.src; if (t.name !== n) { t.name = n; new_ = true; } }); return new_; }
   /** Name a voice; an empty name goes back to the one in the file. The MIDI files are not touched. */
-  async function nameVoice(i, name) {
-    const s = P.song, t = s.tracks[i]; if (!s.file) { t.name = name || t.src; return; }
+  let naming = Promise.resolve(); // one at a time: each save starts from the names the one before left
+  function nameVoice(i, name) { const s = P.song, job = naming.then(() => saveName(s, s.tracks[i], name)); naming = job.catch(() => {}); return job; }
+  async function saveName(s, t, name) {
+    if (!s.file) { t.name = name || t.src; return; }
     const names = { ...(project.voiceNames || {}) }; if (name && name !== t.src) names[t.key] = name; else delete names[t.key];
     const r = await api('/api/voices', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names }) });
     if (!r.ok) throw new Error((await r.json()).error); t.name = names[t.key] || t.src; applyProject({ ...project, voiceNames: names });

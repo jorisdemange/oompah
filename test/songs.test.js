@@ -359,6 +359,12 @@ test('voice names: saved with the song, shared, and the agent still gets the nam
   await name(page, 1, ' Alto  <b> ', 'Tab'); await saved(() => project().voiceNames?.[src] === 'Alto <b>'); assert.equal(await field(page, 1).inputValue(), 'Alto <b>');
   await name(page, 1, 'Alto'); await saved(() => project().voiceNames?.[src] === 'Alto'); await page.reload(); await ready(page, SONG); assert.equal(await field(page, 1).inputValue(), 'Alto');
 
+  // while a name is being saved (slowly here), what is typed next stays, and two voices named in a row both keep their name
+  await page.route('**/api/voices', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); await r.continue(); });
+  let answered = page.waitForResponse('**/api/voices'); await name(page, 1, 'Al'); await field(page, 1).fill('Alto 2'); await answered; await page.waitForTimeout(100); assert.equal(await field(page, 1).inputValue(), 'Alto 2');
+  await field(page, 1).press('Enter'); await name(page, 0, 'Lead'); await saved(() => { const n = Object.values(project().voiceNames || {}); return n.includes('Lead') && n.includes('Alto 2'); });
+  await name(page, 0, ''); await name(page, 1, 'Alto'); await saved(() => Object.values(project().voiceNames).join() === 'Alto'); await page.unroute('**/api/voices');
+
   // an edit in a renamed voice: the file's name in what the agent gets, which `apply` understands
   await page.evaluate(() => { P.song.tracks[1].notes[0].p += 1; return OOMPAH.changed(); });
   await saved(() => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'))).ops.length; } catch { return false; } });
