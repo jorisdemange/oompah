@@ -134,7 +134,7 @@ test('sharing: one short link that opens the version shared last, until it is st
   const { url, server, close } = await startServer({ dir, port: 0, quiet: true }); t.after(() => { close(); server.closeAllConnections(); });
   const b = await launch(); t.after(() => b.close()); const errors = [];
   const page = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await page.goto(url); await ready(page, SONG);
-  const openShare = async () => { await page.click('#songsBtn'); await page.click('[data-act=share]'); await page.locator('#shBody').waitFor(); }, shut = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#sharing').hidden); };
+  const openShare = async () => { await page.click('#shareBtn'); await page.locator('#shBody').waitFor(); }, shut = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#sharing').hidden); };
   const secret = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, '.oompah', 'share.json'))); } catch { return null; } };
 
   await openShare(); const link = await page.inputValue('#shLink');
@@ -157,8 +157,18 @@ test('sharing: one short link that opens the version shared last, until it is st
   assert.match(await phone.textContent('#toastMsg'), /New version: v30/);
   assert.equal(await phone.evaluate(async () => (await (await LIBRARY.api('/api/songs')).json()).songs.length), 1);
 
+  // a new title: kept in project.json, offered to the friend like any change; a name the friend gave wins
+  const rename = async (p, name, key = 'Enter') => { await p.click('#titleBtn'); await p.fill('#titleIn', name); await p.keyboard.press(key); await p.locator('#titleBtn').waitFor(); };
+  await rename(page, 'Not this', 'Escape'); assert.equal(await page.textContent('#ftitle'), SONG); await rename(page, '   '); assert.equal(await page.textContent('#ftitle'), SONG);
+  await rename(page, ' Our  waltz '); await ready(page, 'Our waltz'); await page.reload(); await ready(page, 'Our waltz');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))).title, 'Our waltz'); assert.ok(fs.existsSync(path.join(dir, `${SONG} v30.mid`)));
+  await openShare(); assert.match(await page.textContent('#shNew'), /title/); await page.click('#shUpdate'); await page.waitForFunction(() => /now opens/.test(document.querySelector('#shNote').textContent)); await shut();
+  await phone.reload(); await ready(phone, 'Our waltz'); await rename(phone, 'Mine'); await ready(phone, 'Mine');
+  await rename(page, SONG); await ready(page, SONG); await openShare(); await page.click('#shUpdate'); await page.waitForFunction(() => /now opens/.test(document.querySelector('#shNote').textContent)); await shut();
+  await phone.reload(); await ready(phone, 'Mine'); await rename(phone, SONG); await ready(phone, SONG);
+
   // passing it on gives the same link; back to the older version works too
-  await phone.click('#songsBtn'); await phone.click('[data-act=share]'); await phone.locator('#shBody').waitFor(); assert.equal(await phone.inputValue('#shLink'), link); assert.equal(await phone.locator('#shStop').isVisible(), false);
+  await phone.click('#shareBtn'); await phone.locator('#shBody').waitFor(); assert.equal(await phone.inputValue('#shLink'), link); assert.equal(await phone.locator('#shStop').isVisible(), false);
   await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: 'v29' }).click(); await shows(page, 'v29');
   await openShare(); await page.click('#shUpdate'); await page.waitForFunction(() => /now opens v29/.test(document.querySelector('#shNote').textContent)); await shut();
   await phone.reload(); await ready(phone, SONG); await shows(phone, 'v29');

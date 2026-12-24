@@ -22,7 +22,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
 
 - **Full screen, never scrolls**, from a small iPhone to a 32" monitor. Priorities, in order: piano roll, play bar,
   voice controls, settings, title.
-- Header: file name and details on the left, actions on the right (edit/mark switch, info, Open MIDI).
+- Header: title and version on the left, actions on the right (see Header below).
   **No app name in the header**: the name lives in the browser tab and the info dialog, like any tool.
 - The **display strip** (dark LCD) shows bar.beat, the beat lights and the tempo. Its empty-looking middle is not empty:
   it holds the **beat indicator** (one lamp per beat; the first is the downbeat, orange). Respect it.
@@ -62,13 +62,22 @@ An inspector: one row per setting, label column on the left, control on the righ
 
 One folder is one song, shown in **one view**. A new version replaces the one on screen at the same bar; mute, solo, focus,
 volume and octave carry over. No tab per version (Joris questioned it: ten rounds of feedback would mean ten tabs).
-- The title has its line to itself (it needs the room on phones). The details line under it starts with a **version tag**
-  (`v30 ▾`, Joris's placement) that opens a menu of every version in the folder, newest
+- Next to the title, a **version tag** (`v30 ▾`; see Header) that opens a menu of every version in the folder, newest
   first, with the time and the note from `oompah apply --note` (`changelog` in `project.json`).
 - The tag is inverted (dark in light mode) while an older version is on screen.
 - Tabs are only for other files opened by hand; the song's own tab has no close button.
 - Looking at an older version doesn't touch what is waiting for the agent: `feedback.json` keeps describing the newest
   version unless the singer edits the old one. Waiting edits are never carried back into an old version.
+
+## Header (Dec 2026)
+
+- Title and version tag, then the buttons: Songs, Edit and Send, Share, info. One line from 640 px; below that Joris's layout:
+  title with the version at the right, all buttons on a row under it, Songs at the left.
+- Voices, bars, length and bpm are gone from the header (Joris: redundant; length is in the play bar, bpm on the display).
+- **Share is always one tap away** (person with a +), not in the Songs menu. Hidden only when there is no song.
+- **Click the title to rename the song** (`title` in `project.json`; the files keep their names). A friend who renames a
+  shared song keeps that name when a new version arrives.
+- Its styles are one block in `styles.css` ("the header"); change it there rather than adding rules further down.
 
 ## Comparing versions (Dec 2026)
 

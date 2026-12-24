@@ -13,8 +13,7 @@ $('#countSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCount(+b.d
 $('#mvol').oninput=e=>{metroVol=+e.target.value;if(ctx)applyMetro()};
 const setLoop=()=>{const n=song.bars.length;loopA=Math.max(1,Math.min(n,+$('#la').value||1));loopB=Math.max(loopA,Math.min(n,+$('#lb').value||loopA));draw()};
 $('#la').onchange=$('#lb').onchange=setLoop;
-const showDur=()=>{const el=$('#durTxt');if(!el||!song)return;const s=Math.round(song.dur/rate);el.textContent=t('dur',{d:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`,bpm:Math.round(song.bpm*rate)})};
-const setRate=r=>{const was=playing?curPos():pos;rate=Math.max(.2,Math.min(2,r));$('#rate').value=rate;$('#rateOut').textContent=$('#rateTxt').textContent=Math.round(rate*100)+'%';$('#bpm').textContent=$('#bpmIn').value=Math.round(song.bpm*rate);showDur();if(playing){pos=was;start(false)}};
+const setRate=r=>{const was=playing?curPos():pos;rate=Math.max(.2,Math.min(2,r));$('#rate').value=rate;$('#rateOut').textContent=$('#rateTxt').textContent=Math.round(rate*100)+'%';$('#bpm').textContent=$('#bpmIn').value=Math.round(song.bpm*rate);if(playing){pos=was;start(false)}};
 $('#rate').oninput=e=>setRate(+e.target.value);
 $('#bpmIn').onchange=e=>{const v=+e.target.value;if(v>0)setRate(v/song.bpm)};
 const tr=d=>{transpose=Math.max(-12,Math.min(12,transpose+d));$('#tOut').textContent=(transpose>0?'+':'')+transpose;renderStates();restartIfPlaying();update()};

@@ -50,7 +50,8 @@ window.SONGS = (() => {
     if (st.share && had && await SHARE.gone(st.share)) { had = null; st.share.file = null; } // expired: the same link comes back to life
     await drawShare(!had); P.sheet('#sharing', true); $('#sharing').focus({ preventScroll: true }); if (!had) await trySend(); }
   function shareEvents() {
-    const d = $('#sharing'), shut = () => { P.sheet('#sharing', false); btn().focus({ preventScroll: true }); };
+    const d = $('#sharing'), shut = () => { P.sheet('#sharing', false); $('#shareBtn').focus({ preventScroll: true }); };
+    $('#shareBtn').hidden = !st.id; $('#shareBtn').onclick = () => share().catch(say);
     $('#shClose').onclick = shut; $('#shLink').onclick = (e) => e.target.select();
     $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#shLink').value); shSay('copied'); } catch (_) { $('#shLink').focus(); $('#shLink').select(); shSay('shSelect'); } };
     $('#shSend').onclick = () => navigator.share({ title: OOMPAH.project.title, url: $('#shLink').value }).catch(() => {});
@@ -72,9 +73,16 @@ window.SONGS = (() => {
   /* putting Oompah on the Home Screen: the browser asks, or (iPhone, iPad) we say how */
   const install = () => { if (INSTALL.how() === 'ask') return INSTALL.prompt(); quiet(); P.sheet('#installing', true); $('#installing').focus({ preventScroll: true }); };
   function installEvents() { const d = $('#installing'), shut = () => { P.sheet('#installing', false); btn().focus({ preventScroll: true }); }; $('#inClose').onclick = $('#inOk').onclick = shut; keys(d, shut); $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); }); }
+  /* the title: click it, type, Enter or click elsewhere to keep it, Escape to leave it as it was */
+  function titleEvents() {
+    const h = $('#ftitle'), b = $('#titleBtn'), i = $('#titleIn');
+    const done = (save, back) => { if (i.hidden) return; const v = i.value.trim().replace(/\s+/g, ' '); i.hidden = true; h.hidden = false; if (back) b.focus({ preventScroll: true }); if (save && v && v !== OOMPAH.project.title) OOMPAH.rename(v).catch(say); };
+    b.onclick = () => { i.value = OOMPAH.project.title; h.hidden = true; i.hidden = false; i.focus(); i.select(); };
+    i.onblur = () => done(true); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(true, true); } else if (e.key === 'Escape') done(false, true); };
+  }
   function download() {
-    const s = P.song, edited = P.changes().some((l) => !/^\s*Lyrics:/.test(l)), a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([edited ? OOMPAH.currentMidi() : s.bytes], { type: 'audio/midi' })); a.download = edited ? s.file.replace(/\.midi?$/i, ' (edited).mid') : s.file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const s = P.song, name = `${OOMPAH.project.title.replace(/[\\/:*?"<>|]/g, '-')}${s.ver ? ' ' + s.ver : ''}`, edited = P.changes().some((l) => !/^\s*Lyrics:/.test(l)), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([edited ? OOMPAH.currentMidi() : s.bytes], { type: 'audio/midi' })); a.download = `${name}${edited ? ' (edited)' : ''}.mid`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
   /* the menu */
@@ -87,7 +95,7 @@ window.SONGS = (() => {
     const row = (s) => `<div class="songrow${s.id === st.id ? ' on' : ''}"><button role="menuitemradio" aria-checked="${s.id === st.id}" data-id="${esc(s.id)}"><b>${esc(s.title)}</b><span>${esc(s.where || t('nVersions', { n: s.versions }))}</span></button>${s.id === st.id && folder ? '' : `<button class="x" data-del="${esc(s.id)}" aria-label="${esc(t(folder ? 'songForget' : 'songDelete', { s: s.title }))}" title="${esc(t(folder ? 'songForget' : 'songDelete', { s: s.title }))}">×</button>`}</div>`;
     box().innerHTML = (songs.length ? `<h3>${esc(t('songs'))}</h3><div class="songlist">${songs.map(row).join('')}</div><hr>` : '')
       + item('import', t('importMidi')) + (!folder && INSTALL.installed ? item('paste', t('paste')) : '') + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.id === 'demo' || /oompah-demo$/.test(s.id)) ? '' : item('demo', t('loadDemo')))
-      + (has ? '<hr>' + item('share', t('shareLink')) + item('download', t('downloadMidi')) + (folder ? item('reveal', t('reveal')) : '') : '')
+      + (has ? '<hr>' + item('download', t('downloadMidi')) + (folder ? item('reveal', t('reveal')) : '') : '')
       + (!folder && INSTALL.how() ? '<hr>' + item('install', t(INSTALL.how() === 'steps' ? 'installPhone' : 'install')) : '')
       + `<p>${folder ? `${esc(t('newSongsIn', { where: home.where }))} <button data-act="home" class="linkish">${esc(t('change'))}</button>` : esc(t(INSTALL.installed ? 'inApp' : 'inBrowser'))}</p>`;
   }
@@ -97,7 +105,7 @@ window.SONGS = (() => {
     m.style.top = b.bottom + 6 + 'px'; m.style.maxHeight = innerHeight - b.bottom - 18 + 'px'; m.style.left = Math.max(12, Math.min(b.right - m.offsetWidth, innerWidth - m.offsetWidth - 12)) + 'px';
     btn().setAttribute('aria-expanded', 'true'); (m.querySelector('[aria-checked=true]') || m.querySelector('button')).focus();
   }
-  const acts = { install: () => install(), paste: () => paste(), import: () => $('#file').click(), demo: loadDemo, share, download, reveal: () => post('/api/reveal'), folder: () => choose('open'), home: () => choose('home') };
+  const acts = { install: () => install(), paste: () => paste(), import: () => $('#file').click(), demo: loadDemo, download, reveal: () => post('/api/reveal'), folder: () => choose('open'), home: () => choose('home') };
   async function onClick(e) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.del) { // a second click for real: in the browser there is no way back
@@ -149,7 +157,7 @@ window.SONGS = (() => {
       if (to !== undefined) { e.preventDefault(); L[(to + L.length) % L.length].focus(); } else if (e.key === 'Escape') close(true); else if (e.key === 'Tab') close();
     };
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#songMenu,#songsBtn')) close(); }, true); addEventListener('resize', () => close());
-    folderEvents(); shareEvents(); if (!st.where) { noAgent(); pasteEvents(); installEvents(); $('#emPaste').hidden = !INSTALL.installed; $('#emPaste').onclick = () => paste(); } await refresh(); empty(!st.id);
+    folderEvents(); titleEvents(); shareEvents(); if (!st.where) { noAgent(); pasteEvents(); installEvents(); $('#emPaste').hidden = !INSTALL.installed; $('#emPaste').onclick = () => paste(); } await refresh(); empty(!st.id);
     try { const m = sessionStorage.getItem('hello'); if (m) { sessionStorage.removeItem('hello'); toast(m, 8000); } } catch (_) { /* none */ }
     if (!st.where && st.id && $('#toast').hidden && INSTALL.hint()) toast(t('installHint'), 15000, { label: t(INSTALL.how() === 'steps' ? 'installHow' : 'installDo'), run: () => install() });
   }

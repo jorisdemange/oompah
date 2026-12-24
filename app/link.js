@@ -35,7 +35,12 @@ window.OOMPAH = (() => {
       Object.entries(L.tokens).forEach(([k, v]) => { toks[k] = { name: v.name || k, c: v.color || '#888', pick: v.pick !== false && v.name !== 'CLAP' }; });
       P.LYR = toks; P.LYR_DEFAULT = L.default || Object.keys(toks)[0];
     }
-    renderLyricButtons();
+    renderLyricButtons(); P.showTitle();
+  }
+  /** A new title for the song. Its files keep their names. */
+  async function rename(title) {
+    const r = await api('/api/title', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
+    if (!r.ok) throw new Error((await r.json()).error); applyProject({ ...project, title });
   }
   function lyricSpec() {
     const L = project && project.lyrics; if (!L || !L.tokens) return null;
@@ -378,5 +383,5 @@ window.OOMPAH = (() => {
     if (server) listen();
   }
 
-  return { boot, enter, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
+  return { boot, enter, rename, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
 })();

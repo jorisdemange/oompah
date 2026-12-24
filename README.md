@@ -12,7 +12,7 @@ checks they're singable and saves the next version. It opens in the player by it
 > By Joris Demange.
 
 **Just rehearse, on any device:** https://jorisdemange.github.io/oompah/ (your songs stay in your browser).
-**Edit with your agent:** run it on your computer, below. *Songs > Share link* gives your singers one short link that
+**Edit with your agent:** run it on your computer, below. The share button gives your singers one short link that
 always opens the version you shared last.
 
 **On your phone:** open the website or a share link, then *Songs > Add to Home Screen* (*Install Oompah* on Android). It opens

@@ -8,6 +8,7 @@
 //   GET  /api/songs              the singer's songs on this computer, and where new ones go
 //   POST /api/songs?name=        body = MIDI bytes; a new song folder is made for it, and opened
 //   POST /api/songs/open|remove|home|demo, /api/reveal, GET /api/folders?path=   switch, forget, choose folders
+//   PUT  /api/title              body = { title } -> project.json title
 //   PUT  /api/lyrics             body = { spans: [...] } -> project.json lyrics.spans
 //   GET  /api/events             server-sent events: versions | project | feedback | agent
 //
@@ -154,6 +155,11 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         const proj = readProject(dir) || {};
         proj.lyrics = { ...(proj.lyrics || {}), spans: Array.isArray(spans) ? spans : [] };
         writeProject(dir, proj); markSeen(PROJECT_FILE);
+        return json(res, 200, { ok: true });
+      }
+      if (p === '/api/title' && req.method === 'PUT') {
+        const title = String(JSON.parse((await body(req, 1e4)).toString('utf8')).title || '').trim().slice(0, 120); if (!title) return json(res, 400, { error: 'a title is needed' });
+        writeProject(dir, { ...(readProject(dir) || {}), title }); markSeen(PROJECT_FILE);
         return json(res, 200, { ok: true });
       }
       if (p === '/api/events') {
