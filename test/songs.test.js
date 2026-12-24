@@ -290,6 +290,19 @@ test('the play bar: Loop leaves first, then Click and Count-in together; the pro
   }
 });
 
+test('info panel: the three step on every light; the slider slows them to a stop, then they go back to the song', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  const page = await newPage(await b.newContext({ locale: 'en-GB' }), []); await page.goto(at + '#demo'); await ready(page, DEMO);
+  await page.evaluate(() => { window.LOG = []; const draw = SPLASH.troop; SPLASH.troop = (x) => { LOG.push([performance.now(), x.beat, lit ? lit.c : 0, x.still]); return draw(x); }; });
+  await page.click('#play'); await page.click('#helpBtn'); await page.waitForTimeout(3200);
+  const log = await page.evaluate(() => LOG), steps = [], lights = [];
+  log.forEach(([ms, beat, c], i) => { if (!i) return; const [, was, c0] = log[i - 1]; if (Math.floor(beat) > Math.floor(was)) steps.push(ms); if (c && c !== c0) lights.push(ms); });
+  assert.ok(lights.length >= 5, `${lights.length} lights`); for (const l of lights.slice(1)) assert.ok(Math.min(...steps.map((x) => Math.abs(x - l))) < 40, 'a step with each light');
+  const pace = page.locator('#ksPace'), still = () => page.evaluate(() => LOG.at(-1)[3]);
+  assert.equal(await pace.inputValue(), '170'); await pace.focus(); await page.keyboard.press('Home'); await page.waitForTimeout(900); assert.equal(await still(), 1); assert.equal(await page.evaluate(() => playing), true, 'the song goes on');
+  await page.waitForFunction(() => document.querySelector('#ksPace').value === '170' && LOG.at(-1)[3] === 0, null, { timeout: 8000 });
+});
+
 test('on the Home Screen of an iPhone: starts on the song of its link once, and links can be pasted', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
   const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), b = await launch(); t.after(() => b.close());
   const errors = [], me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at); await me.locator('#emDemo').click(); await ready(me, DEMO);

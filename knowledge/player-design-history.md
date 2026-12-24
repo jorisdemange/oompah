@@ -34,7 +34,10 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   Tests set `sessionStorage.splash` to `off`.
 - **Info panel**: the same three walk over the name at its top, on the brand's yellow in every theme (`SPLASH.scene`, same drawing code,
   runs only while the panel is open). They also walk above the name on the first screen,
-  in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
+  in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel they march to the song, all three on the beat
+  (`app/gaits.js` draws, `app/player/pace.js` keeps time, on the lights' clock), and a slider under the name, the splash's little wave, sets their pace
+  down to 0, where they stand and fidget. While music plays, the singer's pace holds 3 s after letting go, then eases back to the song's; it never changes the song.
+  They were tried in the display strip first: Joris found no room for them there ("let's not force it in"). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
   the app too, a little ("jazz up").
 
 ## Layout

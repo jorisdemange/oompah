@@ -41,7 +41,7 @@ const band=ph=>one(-214,.44,ph+.34)+one(-96,.44,ph+.17)+one(92,.98,ph);
 /* speed lines: one thickness. The front end shoots back first, the near end follows: only the length changes */
 const LINES=[[-52,-92,150,0],[-62,-48,205,.55],[-66,-4,165,.27],[-300,108,130,.72],[-292,152,170,.12],[-304,196,120,.45]];
 function speed(t){let h='';for(const[x,y,L,p]of LINES){const u=fr(t/.46+p)/.86;if(u>=1)continue;
-  const near=x-L*smooth(cl((u-.4)/.6)),far=x-L*smooth(cl(u/.6));if(near-far>14)h+=`<path d="M${n(near)} ${y}H${n(far)}" stroke="${INK}" stroke-width="11" stroke-linecap="round"/>`}return h}
+  const near=x-L*smooth(cl((u-.4)/.6)),far=x-L*smooth(cl(u/.6));h+=`<path d="M${n(near)} ${y}H${n(far)}" stroke="${INK}" stroke-width="11" stroke-linecap="round"/>`}return h}
 /* ---- the line ---- */
 const LOAD=/^in/.test(seen)?.7:seen?1:2.4,RISE=.7,WAVE=1.4,ease=bezier(.42,0,.5,1);
 const poly=p=>p.map(q=>n(q[0])+' '+n(q[1])).join('L');
@@ -62,12 +62,13 @@ function rise(u,o){const e=inEase(u),{w,h,k,lk}=o,L0=o.x+o.lx*k,len=o.wide?w*.6:
 let uid=0;
 const goo=(id,ink='0 0 0 0 .078 0 0 0 0 .078 0 0 0 0 .078')=>`<filter id="${id}" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB"><feGaussianBlur class="b" stdDeviation="5.6"/><feColorMatrix values="${ink} 0 0 0 16 -7.4"/></filter>`;
 const troupe=(walk,[x,y,k])=>`<g transform="translate(${x} ${n(y-G*k)}) scale(${k})">${speed(walk)}${band(walk/CYC)}</g>`;
-/* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture */
-SPLASH.scene=(el,themed)=>{const id='c'+uid++;let on=false,t=.13,last=0;
-  el.innerHTML=`<svg viewBox="96 20 1084 650" aria-hidden="true"><defs>${themed?goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0'):goo(id)}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
+SPLASH.parts={INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}; // for gaits.js
+/* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture. own(seconds): draws the three its own way (info panel) */
+SPLASH.scene=(el,themed,own)=>{const id='c'+uid++;let on=false,t=.13,last=0;
+  el.innerHTML=`<svg viewBox="${own?'96 -14 1084 684':'96 20 1084 650'}" aria-hidden="true"><defs>${themed?goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0'):goo(id)}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
   const walkers=()=>{const b=band(t/CYC).replaceAll(INK,'currentColor');return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${speed(t)}</g><g class="halo">${b}</g>${b}</g>`}; // halo: the yellow outline of the dark logo
   const behind=()=>themed&&document.querySelector('.scrim.in'); // under a blurred veil: wait
-  const draw=()=>{if(!behind())g.innerHTML=themed?walkers():troupe(t,[640,492,1.02])},frame=now=>{if(!on)return;t+=min(.05,(now-(last||now))/1000);last=now;draw();requestAnimationFrame(frame)};draw();
+  const draw=(d=0)=>{if(!behind())g.innerHTML=own?`<g transform="translate(640 237) scale(1.02)">${own(d)}</g>`:themed?walkers():troupe(t,[640,492,1.02])},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);t+=d;last=now;draw(d);requestAnimationFrame(frame)};draw();
   return{walk(v){if(v===on||calm)return;on=v;last=0;if(on)requestAnimationFrame(frame)}}};
 class Splash{
   constructor(el){this.el=el;const c='c'+uid++;
