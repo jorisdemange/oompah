@@ -543,11 +543,12 @@ body.sdocked .quick{display:none!important}
 :is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing) .sheethead{margin-bottom:6px}
 :is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing) .sheethead h2{font:400 22px/1.15 var(--display);letter-spacing:-.01em}
 #keysheet.sheet{padding:0}.kstop{position:sticky;top:0;z-index:1;height:0;display:flex;justify-content:flex-end}#ksClose{flex:none;width:40px;height:40px;margin:12px 12px 0 0;padding:0;display:grid;place-items:center}
-#ksTitle{margin:0;padding:18px 20px 0;background:#FFC71F}#ksTitle svg{display:block;width:100%;height:clamp(180px,46vw,250px)}.ksbody{padding:20px 22px 22px}
-/* the pace of the three, under the name: the splash screen's little wave as a slider (player/pace.js). Always black on yellow, like the picture above it */
-.kspace{position:relative;background:#FFC71F;padding:2px 0 12px}.kspace svg,.kspace input{display:block;width:min(74%,340px);height:44px;margin:0 auto}
-.kspace svg{overflow:visible;fill:none;stroke:#141414;stroke-width:5;stroke-linecap:round}.kspace path:first-child{opacity:.2}.kspace circle{fill:#141414;stroke:none}
-.kspace input{position:absolute;inset:2px 0 auto;opacity:0;cursor:pointer}.kspace:has(input:focus-visible) circle{stroke:#FFC71F;stroke-width:3;outline:3px solid #141414;outline-offset:1px;border-radius:50%}
+/* the top of the info panel: the theme's accent, and the dark that goes with it */
+#ksTitle,.kspace{background:var(--acc);color:var(--on-acc)}#ksTitle{margin:0;padding:18px 20px 0}#ksTitle svg>path{fill:currentColor}#ksTitle svg{display:block;width:100%;height:clamp(180px,46vw,250px)}.ksbody{padding:20px 22px 22px}
+/* the pace of the three, under the name: the splash screen's little wave as a slider (player/pace.js). Same two colours as the picture above it */
+.kspace{position:relative;padding:2px 0 12px}.kspace svg,.kspace input{display:block;width:min(74%,340px);height:44px;margin:0 auto}
+.kspace svg{overflow:visible;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}.kspace path:first-child{opacity:.2}.kspace circle{fill:currentColor;stroke:none}
+.kspace input{position:absolute;inset:2px 0 auto;opacity:0;cursor:pointer}.kspace:has(input:focus-visible) circle{stroke:var(--acc);stroke-width:3;outline:3px solid currentColor;outline-offset:1px;border-radius:50%}
 @media(prefers-reduced-motion:reduce){.kspace svg,.kspace input{display:none}}
 #keysheet .about{margin:0;font-size:17px;line-height:1.45;color:var(--ink);text-wrap:pretty}#keysheet .agent{margin-top:10px;font-size:15px;color:var(--mute)}.website #keysheet .agent{display:none}
 #keysheet .ksec{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);font:600 12.5px/1 var(--ui);letter-spacing:.01em;color:var(--mute)}

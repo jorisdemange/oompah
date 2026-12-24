@@ -298,6 +298,9 @@ test('info panel: the three step on every light; the slider slows them to a stop
   const log = await page.evaluate(() => LOG), steps = [], lights = [];
   log.forEach(([ms, beat, c], i) => { if (!i) return; const [, was, c0] = log[i - 1]; if (Math.floor(beat) > Math.floor(was)) steps.push(ms); if (c && c !== c0) lights.push(ms); });
   assert.ok(lights.length >= 5, `${lights.length} lights`); for (const l of lights.slice(1)) assert.ok(Math.min(...steps.map((x) => Math.abs(x - l))) < 40, 'a step with each light');
+  const top = () => page.evaluate(() => { const c = (q, k) => getComputedStyle(document.querySelector(q))[k]; return [c('#ksTitle', 'backgroundColor'), c('#ksTitle svg>path', 'fill'), c('.kspace circle', 'fill'), c('#ksTitle g circle', 'fill')].join(' '); });
+  assert.equal(await top(), 'rgb(255, 199, 31) rgb(20, 20, 20) rgb(20, 20, 20) rgb(20, 20, 20)');
+  await page.evaluate(() => PALETTE.set('forest')); assert.equal(await top(), 'rgb(221, 164, 31) rgb(23, 53, 43) rgb(23, 53, 43) rgb(23, 53, 43)', 'the panel follows the theme');
   const pace = page.locator('#ksPace'), still = () => page.evaluate(() => LOG.at(-1)[3]);
   assert.equal(await pace.inputValue(), '170'); await pace.focus(); await page.keyboard.press('Home'); await page.waitForTimeout(900); assert.equal(await still(), 1); assert.equal(await page.evaluate(() => playing), true, 'the song goes on');
   await page.waitForFunction(() => document.querySelector('#ksPace').value === '170' && LOG.at(-1)[3] === 0, null, { timeout: 8000 });
