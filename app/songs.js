@@ -2,7 +2,7 @@
    and to the player through window.P and window.OOMPAH. Changing song reloads the page: nothing of one can end up in another. */
 window.SONGS = (() => {
   const $ = (s, in_ = document) => in_.querySelector(s), t = (k, v) => P.t(k, v), esc = (s) => P.esc(s);
-  let paste = null, former = null, api = null, st = {}, home = null, songs = [];
+  let scene = null, paste = null, former = null, api = null, st = {}, home = null, songs = [];
   const toast = (...a) => OOMPAH.toast(...a), say = (e) => toast(String(e.message || e), 8000);
   const quiet = () => OOMPAH.toast.hide?.(); // a message must not cover what is being opened
   const later = (msg, undo) => { try { sessionStorage.setItem('hello', msg); if (undo) sessionStorage.setItem('undo', JSON.stringify(undo)); } catch (_) { /* no message, then */ } };
@@ -191,7 +191,7 @@ window.SONGS = (() => {
     if (!st.where && st.id && $('#toast').hidden && INSTALL.hint()) toast(t('installHint'), 15000, { label: t(INSTALL.how() === 'steps' ? 'installHow' : 'installDo'), run: () => install() });
   }
   /** The first screen: no song yet. */
-  function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) places(); }
+  function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) { places(); scene = scene || SPLASH.scene($('#emScene'), true); } if (scene) scene.walk(on); }
   // without a song, the player's shortcuts have nothing to act on
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('empty') && !e.target.closest?.('#songMenu,#keysheet') && !['Tab', 'Enter', ' ', 'Escape', '?'].includes(e.key)) e.stopImmediatePropagation(); else if (document.body.classList.contains('empty') && e.key === ' ') e.stopImmediatePropagation(); }, true);
   return { init, importFile, empty, lang: () => { VIEWERS.lang(); if (!$('#empty').hidden) places(); } };

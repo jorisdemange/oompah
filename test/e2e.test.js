@@ -420,6 +420,9 @@ test('the opening: in full, short on reload, a key skips it without playing the 
   // not after an update, which restarts the page by itself
   await page.evaluate(() => sessionStorage.setItem('splash', 'next')); await page.reload(); assert.equal(await up(), 0);
   // less movement asked for: a still picture that leaves by itself
+  // the same three walk in the info panel, only while it is open
+  const legs = () => page.evaluate(() => document.querySelector('#ksTitle g').innerHTML), moves = async () => { const was = await legs(); await page.waitForTimeout(150); return was !== await legs(); };
+  await page.click('#helpBtn'); await page.locator('#ksTitle svg').waitFor(); assert.equal(await moves(), true); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); assert.equal(await moves(), false);
   const calm = await browser.newPage({ reducedMotion: 'reduce' }); await calm.goto(at); assert.equal(await calm.locator('#splash').count(), 1);
   await calm.waitForFunction(() => !document.querySelector('#splash'), null, { timeout: 8000 });
   await calm.reload(); assert.equal(await calm.locator('#splash').count(), 0);

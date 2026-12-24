@@ -94,7 +94,10 @@ test('songs on the computer: first screen, import, switch, choose where', opt, a
 test('the website: songs stay in the browser; codes in any shape', opt, async (t) => {
   const at = await website(t), b = await launch(); t.after(() => b.close());
   const errors = [], me = await b.newContext({ locale: 'en-GB' }), page = await newPage(me, errors);
-  await page.goto(at); await page.locator('#emDemo').click(); await ready(page, DEMO);
+  // the three of the opening walk above the name on the first screen, wait under a panel, and stop once a song is open
+  const walkers = () => page.evaluate(() => document.querySelector('#emScene g').innerHTML), walk = async () => { const was = await walkers(); await page.waitForTimeout(150); return was !== await walkers(); };
+  await page.goto(at); await page.locator('#emScene svg').waitFor(); assert.equal(await walk(), true); await page.click('#helpBtn'); await page.waitForTimeout(100); assert.equal(await walk(), false);
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); await page.locator('#emDemo').click(); await ready(page, DEMO); assert.equal(await page.locator('#emScene svg').count(), 0);
   assert.equal(await page.locator('#sendBtn').isVisible(), false);
 
   // no agent here: Edit explains where editing happens (P and C too), and changes nothing

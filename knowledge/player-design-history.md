@@ -30,6 +30,10 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   arrives or when changing version (it would interrupt the rehearsal), nor after an automatic update. A tap or a key goes straight to
   the wave and does nothing else. Always yellow. With "reduce motion": a still picture and a fade, only when the app opens.
   Tests set `sessionStorage.splash` to `off`.
+- **Info panel**: the same three walk over the name at its top, on the brand's yellow in every theme (`SPLASH.scene`, same drawing code,
+  runs only while the panel is open). They also walk above the name on the first screen,
+  in the theme's colours; in dark mode with the yellow outline of the dark logo (they replace the logo's icon there: same mouth). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
+  the app too, a little ("jazz up").
 
 ## Layout
 
@@ -89,6 +93,7 @@ volume and octave carry over. No tab per version (Joris questioned it: ten round
 - Title and version tag, then the buttons: Songs, Edit and Send, Share, info. One line from 640 px; below that Joris's layout:
   title with the version at the right, all buttons on a row under it, Songs at the left.
 - Voices, bars, length and bpm are gone from the header (Joris: redundant; length is in the play bar, bpm on the display).
+- **The Songs button carries the Oompah icon**, not a folder (Joris). Folder icons stay only on the menu lines about real folders.
 - **Share is always one tap away** (person with a +), not in the Songs menu. Hidden only when there is no song.
 - **Click the title to rename the song** (`title` in `project.json`; the files keep their names). A friend who renames a
   shared song keeps that name when a new version arrives.
