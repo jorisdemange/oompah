@@ -30,7 +30,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
     tint visible when off, no inner glow, a soft light spill onto the black board when on ("bit less glow").
 - Lyrics strip and piano roll share **one frame and one time axis**.
 - Play bar: home, play, a progress bar with the time centred under it (dimmed), quick toggles for Click /
-  Count-in / Loop (shown from 700 px wide), and a Settings button on the right.
+  Count-in / Loop (see "Narrow screens" below), and a Settings button on the right.
 
 ## Side panels
 
@@ -56,6 +56,8 @@ An inspector: one row per setting, label column on the left, control on the righ
   loop range on the Loop row) but stay usable.
 - No section headings: thin dividers between playback / click and loop / view and language.
 - When settings are pinned, the play bar's quick toggles hide (no duplicates).
+- Narrow screens: the quick toggles stay as long as possible (Joris uses them a lot). Loop leaves first, then Click and Count-in
+  together. The progress bar keeps at least 160px beside all three, 100px beside two (which keeps them on the largest iPhones).
 - First-time users found the old "collection of buttons" confusing; more text or categories would only add bulk.
 
 ## Versions (Dec 2026)

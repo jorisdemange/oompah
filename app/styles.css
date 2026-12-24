@@ -237,7 +237,6 @@ body.vstatic .fab{display:none}
 .morebtn{min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:transparent;color:var(--lcdink);border-color:rgb(255 255 255/.18)}
 .morebtn:hover,.quick button:hover{border-color:rgb(255 255 255/.4)}
 .morebtn[aria-expanded=true]{background:var(--lcdink);color:var(--lcd)}
-@media(max-width:1099px){.quick{display:none}}
 /* settings panel, opened from the play bar */
 .morep{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 140px);overflow:auto}
 .morep .grp{background:var(--key);border-radius:12px;padding:6px 10px;min-height:48px}
@@ -289,10 +288,13 @@ body.vstatic .fab{display:none}
 
 
 .langsw{width:max-content}
-/* quick Click / Count-in / Loop stay in the play bar down to 700px */
-@media(max-width:1099px){.quick{display:flex}}
+/* quick Click / Count-in / Loop: as the play bar gets narrower, Loop leaves first (the progress bar keeps at least 160px), then
+   Click and Count-in together (at least 100px, so they stay on the largest phones). Widths are the bar's own, inside its padding. */
+.app .dock{container-type:inline-size}
 @media(max-width:899px){.quick button{padding:0 8px;font-size:12.5px}}
-@media(max-width:699px){.quick{display:none}}
+@media(pointer:coarse){.quick button{min-height:44px}}
+@container (max-width:524px){.quick [data-for=loop]{display:none}}
+@container (max-width:397px){.quick{display:none}}
 
 /* ---- display strip: beat lights truly centred, tempo stays on the same line at every width ---- */
 .stage .lcd{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}
