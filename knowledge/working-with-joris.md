@@ -35,4 +35,4 @@ often by voice, so messages can be long and conversational. These are the habits
 - Target users: **a cappella singers and choirs**. Primary: people with a paid coding agent (Claude Code, Codex)
   who run the local server. Secondary, later: free / browser-only users.
 - The waltz stays the bundled example (his decision).
-- He will restyle the app to his own branding later (purple gradient). Until then, keep the current palette.
+- The brand was done on 24 Dec 2026 (see `player-design-history.md`): Braun and Teenage Engineering, nothing childish.

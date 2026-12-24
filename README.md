@@ -1,4 +1,4 @@
-# Oompah
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg"><img src="docs/media/logo-light.svg" alt="Oompah" height="56"></picture>
 
 A rehearsal player for a cappella and choir arrangements that works with your AI agent.
 
@@ -76,5 +76,5 @@ Start with `CLAUDE.md` / `AGENTS.md` and `knowledge/HANDOFF.md`.
 
 ## Licence
 
-MIT, for the code, the skill and the docs. The bundled fonts (Archivo, Inter) are under the SIL Open Font License. The example arrangement in `examples/` is not covered by it: it adapts
+MIT, for the code, the skill and the docs. The bundled fonts (Special Gothic, Special Gothic Expanded One) are under the SIL Open Font License. The example arrangement in `examples/` is not covered by it: it adapts
 music by Shostakovich, which may still be under copyright where you live.

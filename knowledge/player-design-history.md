@@ -10,13 +10,20 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   a "SaaS audio interface".
 - **Neumorphism, never skeuomorphism.** Subtle inner/drop shadows on the display and lamps. No gloss, no textures,
   no thick frames. He said "skeuomorphism" twice when it went too far.
-- **Colours: don't change them unasked.** A full Teenage Engineering restyle with his violet was called
-  "a disaster" and reverted entirely. The palette below is his choice:
-  - background `#e7e4dd` (light) / `#141312` (dark), panel `#f6f4ef`, muted text `#6b665e`, accent `#D97757`
-  - voice colours, in order: `#D97757`, `#E0AE3A`, `#55B07A`, `#4E92D8`, `#A27DE0`, `#E06D9A`
-  - lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity)
-  - He plans his own rebrand later (purple gradient from his personal brand). Do it as a deliberate redesign, not drift.
-- Fonts: Archivo (display numbers, titles) and Inter (interface).
+- **Brand (24 Dec 2026).** The logo is a mouth in a circle, wide open on "oom", with the name in Special Gothic Expanded One.
+  The first palette (terracotta) and fonts (Archivo, Inter) were Claude's proposals, not Joris's taste; both are gone.
+- **Colours: three themes**, chosen in Settings and remembered on the device: **Clock** (default; grey, black, yellow, after Braun),
+  **Forest** and **Plum**, each in light and dark. All values are at the top of `app/styles.css`; `app/palette.js` applies the choice.
+  Don't change them unasked, and never write a colour elsewhere: use the variables.
+  - The accent is pale. It fills (play, first beat, switches on, Send); it is never text or a thin line on a light surface
+    (`--acc-line` is for that). What sits on it is `--on-acc`, never white.
+  - Voices take `--v1` to `--v8` from the theme, and `--v1-on` to `--v8-on` for what is written on them.
+  - Bar lines (`--grid`) are a mid-tone in the light themes, lighter than the brand guide's: the playhead is dark there and must stand out.
+  - The app icon is always Clock's yellow. A theme doesn't travel with a share link.
+  - Lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity). They belong to the song, not to the theme.
+- Fonts: Special Gothic Expanded One (titles, position, note names; one weight, so `font-weight:400`) and Special Gothic (all the rest).
+  They have no ♭ ♯ ✓: the system font draws those.
+- The logo is in the info dialog, on the first screen and in the README. Not in the header.
 
 ## Layout
 
@@ -25,7 +32,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
 - Header: title and version on the left, actions on the right (see Header below).
   **No app name in the header**: the name lives in the browser tab and the info dialog, like any tool.
 - The **display strip** (dark LCD) shows bar.beat, the beat lights and the tempo. Its empty-looking middle is not empty:
-  it holds the **beat indicator** (one lamp per beat; the first is the downbeat, orange). Respect it.
+  it holds the **beat indicator** (one lamp per beat; the first is the downbeat, in the accent). Respect it.
   - Lamps: physical-looking, translucent tinted plastic with an LED behind (Braun x Beams travel clock):
     tint visible when off, no inner glow, a soft light spill onto the black board when on ("bit less glow").
 - Lyrics strip and piano roll share **one frame and one time axis**.

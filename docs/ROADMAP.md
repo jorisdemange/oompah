@@ -29,8 +29,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - Done: `app/main.js` split into one file per part (`app/player/`, still no build step), so the redesign doesn't happen
   in one dense file.
-- On hold (Joris, 24 Dec 2026: later): redesign with his personal brand (purple gradient, his logo as the info button). A deliberate redesign:
-  update `knowledge/player-design-history.md` with the new rules.
+- Done: **brand** (logo, icon, fonts, three themes). The mascot is drawn but not used yet.
 
 ## Next
 
@@ -41,7 +40,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Rehearse with a real friend on a real phone, from a link.
 - Done: **living links**: one short link per song, always the version shared last. Locked in the browser, no accounts.
 - Done: **website as an installable app (PWA)**: Home Screen, offline, updates by itself, "Paste a link" in the installed app.
-  Placeholder icon (`app/icons/`) until the rebrand. No native iOS or Android app.
+  No native iOS or Android app.
 - Try the whole loop with Codex.
 
 ## Wanted, not now

@@ -6,7 +6,7 @@ const voices=new Set();let focus=new Set(),savedVols=null;let selBox=null,marks=
 // one silent note: what is behind the first screen, before a song is opened
 function blank(){return mk({title:null,bpm:120,dur:2,beats:[0,1,2,3].map(i=>({t:i/2,down:!i,bar:1,b:i+1,num:4})),bars:[0],tracks:[{name:' ',notes:[{p:60,t:0,d:1,v:0}]}]})}
 function mk(s){
-  s.tracks.forEach((t,i)=>{t.notes.sort((a,b)=>a.t-b.t);t.notes.forEach((n,k)=>n.id=k);t.orig=t.notes.map(n=>({...n}));t.color=COLORS[i%COLORS.length];t.mute=!!t.drum;t.solo=false;t.vol=.8;t.oct=0;
+  s.tracks.forEach((t,i)=>{t.notes.sort((a,b)=>a.t-b.t);t.notes.forEach((n,k)=>n.id=k);t.orig=t.notes.map(n=>({...n}));t.mute=!!t.drum;t.solo=false;t.vol=.8;t.oct=0;
     t.lo=Math.min(...t.notes.map(n=>n.p));t.hi=Math.max(...t.notes.map(n=>n.p))});
   return s;
 }

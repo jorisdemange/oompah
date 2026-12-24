@@ -72,4 +72,3 @@ Not done yet (see the roadmap): MCP server, Joris's rebrand, the same song on se
 
 - None on the name: it is Oompah, public at github.com/jorisdemange/oompah and on npm as `oompah`.
   Show him each feature; his yes covers commit and push. Ask before each npm release (a version tag publishes it).
-- When to do the rebrand (his purple gradient) relative to the MCP server.

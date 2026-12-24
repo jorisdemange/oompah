@@ -68,7 +68,15 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   await shown(`${SONG} v5`);
 
   // it works offline: the fonts load from the server, and nothing is asked of any other site
-  assert.deepEqual(await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort(); }), ['Archivo', 'Inter']);
+  assert.deepEqual(await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort(); }), ['Special Gothic', 'Special Gothic Expanded One']);
+
+  // the theme is remembered, and the voices take its colours
+  const look = () => page.evaluate(() => [document.documentElement.dataset.palette, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('.trk .chip')).backgroundColor]);
+  const clock = await look(); assert.equal(clock[0], 'clock');
+  await page.click('#moreBtn'); await page.click('[data-pal=plum]'); const plum = await look();
+  assert.equal(plum[0], 'plum'); assert.notEqual(plum[1], clock[1]); assert.notEqual(plum[2], clock[2]);
+  await page.reload(); await shown(`${SONG} v5`); assert.deepEqual(await look(), plum);
+  assert.equal(await page.getAttribute('[data-pal=plum]', 'aria-pressed'), 'true');
 
   // 2. a mark made on the roll reaches feedback.json
   await page.click('#editBtn');
