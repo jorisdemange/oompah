@@ -256,6 +256,22 @@ test('the website as an app: opens offline, and a newer version replaces it whol
   assert.deepEqual(errors, []);
 });
 
+test('the browser closes or empties the storage under an open page: the menu works, the open song is kept', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  const errors = [], page = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await page.goto(at); await page.setInputFiles('#file', { name: 'My tune.mid', mimeType: 'audio/midi', buffer: fs.readFileSync(MID) }); await ready(page, 'My tune');
+  const cut = (empty) => page.evaluate(async (all) => { // closes the player's own connection at its next use
+    const real = IDBDatabase.prototype.transaction; let conn; IDBDatabase.prototype.transaction = function (...a) { conn = this; return real.apply(this, a); }; await LIBRARY.api('/api/project'); IDBDatabase.prototype.transaction = real; conn.close();
+    if (all) { localStorage.clear(); await new Promise((ok, no) => { const r = indexedDB.deleteDatabase('oompah'); r.onsuccess = ok; r.onerror = r.onblocked = no; }); }
+  }, empty);
+  const works = async () => { await page.click('#songsBtn'); await page.locator('.songrow b', { hasText: 'My tune' }).waitFor({ timeout: 5000 }); assert.equal(await page.locator('.songrow').count(), 1); await page.keyboard.press('Escape'); };
+  await cut(false); await works(); await cut(true); await works();
+  await cut(true); await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); }); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v2');
+  await page.reload(); await ready(page, 'My tune'); assert.equal(await page.textContent('#verTxt'), 'v2');
+  // a storage without its drawer (made by something else): mended at the next opening
+  await page.goto('about:blank'); await page.goto(at + 'privacy.html'); await page.evaluate(async () => { await new Promise((ok) => { indexedDB.deleteDatabase('oompah').onsuccess = ok; }); await new Promise((ok) => { const r = indexedDB.open('oompah'); r.onsuccess = () => { r.result.close(); ok(); }; }); });
+  await page.goto(at); await page.click('#emDemo'); await ready(page, DEMO); assert.deepEqual(errors, []);
+});
+
 test('on the Home Screen of an iPhone: starts on the song of its link once, and links can be pasted', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
   const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), b = await launch(); t.after(() => b.close());
   const errors = [], me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at); await me.locator('#emDemo').click(); await ready(me, DEMO);

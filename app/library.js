@@ -5,12 +5,32 @@
    A song from someone else's link also has `from` { id, key }; one shared from here has `share` { id, key, secret, file, sum }. */
 window.LIBRARY = (() => {
   let db = null; const memory = new Map(); // private windows can refuse storage: the song still plays, until the page closes
-  const open = () => new Promise((ok) => { try { const r = indexedDB.open('oompah', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => { db = r.result; ok(); }; r.onerror = r.onblocked = () => ok(); } catch (_) { ok(); } });
+  const open = (v) => new Promise((ok) => {
+    try {
+      const r = indexedDB.open('oompah', v);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('songs')) r.result.createObjectStore('songs', { keyPath: 'id' }); };
+      r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.contains('songs')) { d.close(); open(d.version + 1).then(ok); return; } d.onversionchange = () => d.close(); db = d; ok(); };
+      r.onerror = r.onblocked = () => ok();
+    } catch (_) { ok(); }
+  });
   const ready = open();
-  const run = (mode, f) => new Promise((ok, no) => { const t = db.transaction('songs', mode), r = f(t.objectStore('songs')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error || new Error('storage')); });
+  const once = (mode, f) => new Promise((ok, no) => { const t = db.transaction('songs', mode), r = f(t.objectStore('songs')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error || new Error('storage')); });
+  /* The browser can close the storage under an open page, or even empty it (low on space, "clear site data"). Then it is opened
+     again, and the song on screen put back if it is gone: what the singer is looking at must not be lost. */
+  let last = null, again = null;
+  const reopen = async () => {
+    db = null; await open(); if (!last) return; if (!db) { memory.set(last.id, last); return; }
+    if (!await once('readonly', (o) => o.get(last.id))) { await once('readwrite', (o) => o.put(last)); setCurrent(last.id); }
+  };
+  const run = async (mode, f) => {
+    try { return await once(mode, f); } catch (e) {
+      if (e.name === 'QuotaExceededError') throw e;
+      again = again || reopen().finally(() => { again = null; }); await again; if (!db) throw e; return once(mode, f);
+    }
+  };
   const raw = async (id) => { await ready; return db ? run('readonly', (s) => s.get(id)) : memory.get(id); };
-  const get = async (id) => { const s = await raw(id); return s && !s.gone ? s : undefined; };
-  const put = async (s, touch = true) => { await ready; if (touch) s.updated = Date.now(); return db ? run('readwrite', (o) => o.put(s)) : memory.set(s.id, s); };
+  const get = async (id) => { const s = await raw(id); if (s && !s.gone && id === current()) last = s; return s && !s.gone ? s : undefined; };
+  const put = async (s, touch = true) => { await ready; if (touch) s.updated = Date.now(); if (last && last.id === s.id) last = s.gone ? null : s; return db ? run('readwrite', (o) => o.put(s)) : memory.set(s.id, s); };
   const all = async () => { await ready; return (db ? await run('readonly', (s) => s.getAll()) : [...memory.values()]).sort((a, b) => b.updated - a.updated); };
   const del = async (id) => { await ready; return db ? run('readwrite', (s) => s.delete(id)) : memory.delete(id); };
   /* deleting: a song is only marked at first, so it can come back. A little later it goes for good, and its link with it:
