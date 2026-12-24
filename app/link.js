@@ -323,11 +323,12 @@ window.OOMPAH = (() => {
   }
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   function renderMenu() {
+    const nth = (f) => +(String(f).match(/v(\d+)\.midi?$/i) || [])[1], came = (f) => nth(f) <= nth(project && project.demo); // came with the demo: its time only says when that was loaded
     const m = $('#verMenu'), at = m.contains(document.activeElement) ? document.activeElement.dataset.file : null, base = splitName(newest() || '').name;
     m.innerHTML = versions.slice().reverse().map((v) => {
       const n = splitName(v.file), note = ((project && project.changelog) || []).filter((c) => c.version === v.file).map((c) => c.note).pop();
       const i = versions.indexOf(v), skipped = v.from && i > 0 && v.from !== versions[i - 1].file; // made from an older version
-      return `<button role="menuitemradio" aria-checked="${v.file === P.song.file}" data-file="${P.esc(v.file)}"><i>${v.file === P.song.file ? CHECK : ''}</i><b>${P.esc(n.ver && n.name === base ? n.ver : title(v.file))}</b><time>${P.esc(when(v.mtime))}</time>${note || skipped ? `<span>${P.esc([skipped && P.t('verFrom', { v: shortTitle(v.from, v.file) }), note].filter(Boolean).join(' · '))}</span>` : ''}</button>`;
+      return `<button role="menuitemradio" aria-checked="${v.file === P.song.file}" data-file="${P.esc(v.file)}"><i>${v.file === P.song.file ? CHECK : ''}</i><b>${P.esc(n.ver && n.name === base ? n.ver : title(v.file))}</b>${came(v.file) ? '' : `<time>${P.esc(when(v.mtime))}</time>`}${note || skipped ? `<span>${P.esc([skipped && P.t('verFrom', { v: shortTitle(v.from, v.file) }), note].filter(Boolean).join(' · '))}</span>` : ''}</button>`;
     }).join('');
     if (at) [...m.children].find((x) => x.dataset.file === at)?.focus();
   }

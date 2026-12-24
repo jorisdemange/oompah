@@ -76,16 +76,29 @@ window.LIBRARY = (() => {
     await put({ ...next, from, shared: project, project: { ...project, ...mine, versionPrefix: base } });
     setCurrent(id); return { id, version: s && isNew ? version.file : null, updated: !!s };
   }
+  /** The demo, from the website's own files: every version of it. */
+  async function demo() {
+    const at = (f) => fetch('demo/' + f).then((r) => { if (!r.ok) throw new Error('demo: ' + r.status); return r; });
+    const { versions, project } = await at('song.json').then((r) => r.json()), mtime = Date.now();
+    return { id: 'demo', project, feedback: null, versions: await Promise.all(versions.map(async (v) => { const bytes = await at(v.at).then((r) => r.arrayBuffer()); return { file: v.file, bytes, mtime, size: bytes.byteLength }; })) };
+  }
+  /** Loaded when the demo had a single version, v29: it gets today's versions if nothing was done with it, else it stays as it is. */
+  async function renewDemo(s) {
+    const old = s.versions[0].file; if (number(old) !== 29) return;
+    const f = s.feedback, used = s.versions.length > 1 || s.share || s.project.voiceNames || (f && ['marks', 'edits', 'lyrics', 'ops'].some((k) => f[k] && f[k].length));
+    if (!used) try { const d = await demo(); s.versions = d.versions; s.project = d.project; s.feedback = null; await put(s, false); return; } catch (_) { /* offline: next time */ }
+    if (s.project.demo) return;
+    s.project.demo = old; if (!/^DEMO: /.test(s.project.title)) s.project.title = 'DEMO: ' + s.project.title; await put(s, false);
+  }
   async function api(path, { method = 'GET', body } = {}) {
     const url = new URL(path, 'http://x'), p = url.pathname, id = current(), s = id ? await get(id) : null, json = () => JSON.parse(body);
-    if (s && id === 'demo' && !s.project.demo) { s.project.demo = s.versions[0].file; if (!/^DEMO: /.test(s.project.title)) s.project.title = 'DEMO: ' + s.project.title; await put(s, false); } // loaded before the demo had its own link
+    if (s && id === 'demo' && p === '/api/project') await renewDemo(s);
     if (p === '/api/project') return reply(s ? { id, where: null, agent: null, project: s.project, versions: list(s), feedback: s.feedback, share: s.share || null, from: s.from || null } : { id: null, where: null, agent: null, project: null, versions: [], feedback: null });
     if (p === '/api/songs' && method === 'GET') return reply({ songs: (await all()).filter((x) => !x.gone).map((x) => ({ id: x.id, title: x.project.title, shared: !!(x.share && x.share.file), ...details(x) })), home: null });
     if (p === '/api/songs') return reply({ id: await add({ name: url.searchParams.get('name'), bytes: body }) });
     if (p === '/api/songs/demo') {
-      const at = (f) => fetch('demo/' + f).then((r) => { if (!r.ok) throw new Error('demo: ' + r.status); return r; });
-      const { file, project } = await at('song.json').then((r) => r.json()), bytes = await at('song.mid').then((r) => r.arrayBuffer());
-      return reply({ id: await add({ id: 'demo', name: file, bytes, project }) });
+      if (!await get('demo')) await put(await demo());
+      setCurrent('demo'); return reply({ id: 'demo' });
     }
     if (p === '/api/songs/open') { const x = json().id; if (!await get(x)) return reply({ error: 'no such song' }, 404); setCurrent(x); return reply({}); }
     if (p === '/api/songs/remove') { const x = json().id, g = await get(x); if (g) { g.gone = Date.now(); await put(g, false); sweepSoon(); } if (x === id) setCurrent(null); return reply({}); }

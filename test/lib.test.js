@@ -15,7 +15,7 @@ import { listVersions, nextVersionName, readProject, versionNumber } from '../li
 process.env.OOMPAH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-home-')); // not the singer's own list of songs
 
 const EX = new URL('../examples/symphonie-en-jean-majeur/', import.meta.url).pathname;
-const V29 = path.join(EX, 'Symphonie en Jean majeur v29.mid');
+const LAST = path.join(EX, 'Symphonie en Jean majeur v5.mid');
 
 test('note names round-trip', () => {
   assert.equal(parseNote('C4'), 60);
@@ -26,25 +26,25 @@ test('note names round-trip', () => {
 });
 
 test('bar.beat grid round-trips on the example', () => {
-  const g = grid(loadMidi(V29));
+  const g = grid(loadMidi(LAST));
   assert.equal(g.bars, 159);
   for (const p of ['1.1', '35.2', '35.2.5', '159.3']) assert.equal(g.pos(g.ticks(p)), p);
 });
 
 test('the example passes the checks with no errors', () => {
-  const issues = check(loadMidi(V29), readProject(EX));
+  const issues = check(loadMidi(LAST), readProject(EX));
   assert.equal(issues.filter((i) => i.level === 'error').length, 0);
 });
 
 test('a voice below the floor is an error', () => {
-  const m = loadMidi(V29);
+  const m = loadMidi(LAST);
   applyOps(m, [{ op: 'set', voice: 'Oom bass', at: '2.1', to: 'C3' }]);
   const issues = check(new Midi(m.toArray()), readProject(EX));
   assert.ok(issues.some((i) => i.level === 'error' && i.rule === 'lowest' && i.pos === '2.1'));
 });
 
 const issuesAfter = (ops, change = () => {}) => {
-  const m = loadMidi(V29), proj = readProject(EX);
+  const m = loadMidi(LAST), proj = readProject(EX);
   applyOps(m, ops); change(proj);
   return check(new Midi(m.toArray()), proj);
 };
@@ -69,40 +69,48 @@ test('lyrics: a word nobody sings, a missing breath, too few notes, a wrong word
 test('check reports errors and what is new, not what was there already', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-check-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.cpSync(EX, dir, { recursive: true });
+  for (const n of [1, 2, 3, 4]) fs.rmSync(path.join(dir, `Symphonie en Jean majeur v${n}.mid`));
   const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { encoding: 'utf8' });
   const apply = (...ops) => { const f = path.join(dir, 'ops.json'); fs.writeFileSync(f, JSON.stringify(ops)); return cli('apply', f, dir).stdout; };
   const first = cli('check', dir).stdout; // nothing to compare with: everything counts, the long list is cut
-  assert.match(first, /v29\.mid: 0 errors, 2 warnings, \d+ notes\n/); assert.match(first, /and \d+ more notes/); assert.ok(first.split('\n').length < 20);
+  assert.match(first, /v5\.mid: 0 errors, 2 warnings, \d+ notes\n/); assert.match(first, /and \d+ more notes/); assert.ok(first.split('\n').length < 20);
 
   // a change that adds nothing: two lines. The example has two known leaps
   const quiet = apply({ op: 'delete', voice: 'Oom bass', at: '2.1' });
-  assert.match(quiet, /Check: 0 errors; new since v29: nothing\n  Already in v29: 2 warnings, \d+ notes/); assert.doesNotMatch(quiet, /leap/);
+  assert.match(quiet, /Check: 0 errors; new since v5: nothing\n  Already in v5: 2 warnings, \d+ notes/); assert.doesNotMatch(quiet, /leap/);
   // a new second and an error show; the error keeps showing in the next version
   const bad = apply({ op: 'add', voice: 'Melody 1', at: '5.2', pitch: 'F4', beats: 0.5 }, { op: 'set', voice: 'Oom bass', at: '3.1', to: 'C3' });
-  assert.match(bad, /1 error; new since v30: 1 error, \d+ notes?/); assert.match(bad, /NOTE +5\.2 +1\. Melody 1 \(lead\): F4 is a second away from 4\. Pah high \(G4\)/);
-  assert.match(apply({ op: 'delete', voice: 'Melody 1', at: '5.2' }), /1 error; new since v31: nothing\n  ERROR +3\.1[^]*Solved since v31: \d+ note/);
-  const again = cli('check', dir); assert.equal(again.status, 1); assert.match(again.stdout, /new since v31: nothing/);
+  assert.match(bad, /1 error; new since v6: 1 error, \d+ notes?/); assert.match(bad, /NOTE +5\.2 +1\. Melody 1 \(lead\): F4 is a second away from 4\. Pah high \(G4\)/);
+  assert.match(apply({ op: 'delete', voice: 'Melody 1', at: '5.2' }), /1 error; new since v7: nothing\n  ERROR +3\.1[^]*Solved since v7: \d+ note/);
+  const again = cli('check', dir); assert.equal(again.status, 1); assert.match(again.stdout, /new since v7: nothing/);
   assert.match(cli('check', dir, '--all').stdout, /leap of 10/);
   assert.ok(cli('check', dir, '--all').stdout.split('\n').length > 150);
 });
 
+test('the example: five versions, each with a note, getting better', () => {
+  const files = [1, 2, 3, 4, 5].map((n) => `Symphonie en Jean majeur v${n}.mid`), errors = files.map((f) => check(loadMidi(path.join(EX, f)), readProject(EX)).filter((i) => i.level === 'error').length);
+  assert.deepEqual(readProject(EX).changelog.map((c) => c.version), files); assert.ok(readProject(EX).changelog.every((c) => c.note));
+  assert.ok(errors[0] > 0 && errors[1] > 0); assert.deepEqual(errors.slice(2), [0, 0, 0]); // v1 and v2 are too low on purpose
+  files.slice(1).forEach((f, i) => assert.ok(diff(loadMidi(path.join(EX, files[i])), loadMidi(path.join(EX, f))).length > 20, f));
+});
+
 test('apply + diff report exactly the change', () => {
-  const m = loadMidi(V29);
+  const m = loadMidi(LAST);
   const log = applyOps(m, [{ op: 'set', voice: 'Melody 3', at: '129.1', from: 'B4', to: 'C5' }]);
   assert.equal(log.length, 1);
-  const d = diff(loadMidi(V29), new Midi(m.toArray()));
+  const d = diff(loadMidi(LAST), new Midi(m.toArray()));
   assert.deepEqual(d, [{ voice: '3. Melody 3', kind: 'changed', pos: '129.1', from: 'B4', to: 'C5' }]);
 });
 
 test('diff compares by beat: a tempo change is not a note change, a moved note is one change', () => {
-  const m = loadMidi(V29);
+  const m = loadMidi(LAST);
   applyOps(m, [
     { op: 'tempo', at: '5.1', bpm: 160 },
     { op: 'move', voice: 'Oom bass', at: '13.1', toAt: '13.2' },
     { op: 'delete', voice: 'Pah low', at: '12.3' },
     { op: 'length', voice: 'Oom bass', at: '14.1', beats: 2 },
   ]);
-  const d = diff(loadMidi(V29), new Midi(m.toArray()));
+  const d = diff(loadMidi(LAST), new Midi(m.toArray()));
   assert.deepEqual(d.map((c) => [c.kind, c.voice, c.pos, c.toPos]), [
     ['removed', '5. Pah low', '12.3', undefined],
     ['moved', '6. Oom bass', '13.1', '13.2'],
@@ -111,16 +119,16 @@ test('diff compares by beat: a tempo change is not a note change, a moved note i
 });
 
 test('apply refuses an op that does not match', () => {
-  const m = loadMidi(V29);
+  const m = loadMidi(LAST);
   assert.throws(() => applyOps(m, [{ op: 'set', voice: 'Melody 3', at: '129.1', from: 'G4', to: 'C5' }]), /no note G4/);
 });
 
 test('versions sort by number and the next name follows', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-'));
-  for (const f of ['Song v2.mid', 'Song v10.mid', 'Song v9.mid']) fs.copyFileSync(V29, path.join(d, f));
+  for (const f of ['Song v2.mid', 'Song v10.mid', 'Song v9.mid']) fs.copyFileSync(LAST, path.join(d, f));
   assert.deepEqual(listVersions(d).map((v) => v.file), ['Song v2.mid', 'Song v9.mid', 'Song v10.mid']);
   assert.equal(nextVersionName(d), 'Song v11.mid');
-  assert.equal(versionNumber('Symphonie en Jean majeur v29.mid'), 29);
+  assert.equal(versionNumber('Symphonie en Jean majeur v5.mid'), 5);
 });
 
 const BIN = new URL('../bin/oompah.js', import.meta.url).pathname;
@@ -136,8 +144,8 @@ test('demo copies the example, reopens it later, and leaves other folders alone'
     c.on('error', reject); c.on('close', () => resolve(out));
   });
   assert.match(await demo(), /Example copied to .*oompah-demo/);
-  const mine = path.join(d, 'oompah-demo', 'Symphonie en Jean majeur v30.mid');
-  fs.copyFileSync(V29, mine);
+  const mine = path.join(d, 'oompah-demo', 'Symphonie en Jean majeur v6.mid');
+  fs.copyFileSync(LAST, mine);
   assert.match(await demo(), /existing copy/);
   assert.ok(fs.existsSync(mine));
 
@@ -194,8 +202,8 @@ test('wait: listens, hands over the feedback on Send, and filing it keeps marks 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-wait-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.cpSync(EX, dir, { recursive: true });
-  const mark = (n, comment) => ({ n, text: `v29, bar ${n}`, comment });
-  const save = (...marks) => fs.writeFileSync(path.join(dir, 'feedback.json'), JSON.stringify({ version: 'Symphonie en Jean majeur v29.mid', marks, edits: [], lyrics: [], ops: [] }));
+  const mark = (n, comment) => ({ n, text: `v5, bar ${n}`, comment });
+  const save = (...marks) => fs.writeFileSync(path.join(dir, 'feedback.json'), JSON.stringify({ version: 'Symphonie en Jean majeur v5.mid', marks, edits: [], lyrics: [], ops: [] }));
   const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { encoding: 'utf8' }).stdout;
   const wait = (...a) => { const c = spawn(process.execPath, [BIN, 'wait', dir, ...a]); let out = ''; c.stdout.on('data', (d) => { out += d; }); return { c, done: new Promise((r) => c.on('exit', (code) => r({ code, out }))) }; };
   const state = async (want) => { for (let i = 0; i < 100; i++) { if ((readAgent(dir)?.state || null) === want) return; await new Promise((r) => setTimeout(r, 50)); } assert.fail(`agent never became ${want}`); };

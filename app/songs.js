@@ -37,7 +37,7 @@ window.SONGS = (() => {
     if (first) await keep(sh); // before sending: a link whose update key was lost could never be changed
     await SHARE.put(sh, packed); await keep({ ...sh, file: P.song.file, sum: await SHARE.sum(packed) });
   }
-  const isDemo = () => !!OOMPAH.project.demo && OOMPAH.project.demo === P.song.file; // as it came: a version saved since is the singer's own
+  const nth = (f) => +(String(f).match(/v(\d+)\.midi?$/i) || [])[1], isDemo = () => nth(P.song.file) <= nth(OOMPAH.project.demo); // the versions it came with: one saved since is the singer's own
   async function drawShare(busy) {
     const mine = st.share && st.share.file ? st.share : null, sh = mine || st.from || (isDemo() ? { demo: true } : null), now = label(P.song.file);
     const changed = !!mine && !busy && await SHARE.sum(await SHARE.pack(what())) !== mine.sum;

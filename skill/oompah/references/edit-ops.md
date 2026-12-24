@@ -26,7 +26,7 @@ Common fields:
 
 ## Examples
 
-Pahs above the lead in a repeated chorus bar, fixed everywhere (an illustration: the example's v29 already has this fix):
+Pahs above the lead in a repeated chorus bar, fixed everywhere (an illustration: the example has this fix since v4):
 
 ```json
 [

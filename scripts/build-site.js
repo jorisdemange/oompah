@@ -15,9 +15,9 @@ fs.cpSync(path.join(ROOT, 'app'), out, { recursive: true });
 fs.writeFileSync(path.join(out, 'where.js'), whereJs());
 fs.mkdirSync(path.join(out, 'vendor'), { recursive: true }); fs.mkdirSync(path.join(out, 'demo'), { recursive: true });
 fs.copyFileSync(createRequire(import.meta.url).resolve('@tonejs/midi/build/Midi.js'), path.join(out, 'vendor', 'Midi.js'));
-const { file } = listVersions(demo).at(-1);
-fs.copyFileSync(path.join(demo, file), path.join(out, 'demo', 'song.mid'));
-fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ file, project: demoProject(readProject(demo), file) }));
+const versions = listVersions(demo).map((v) => ({ file: v.file, at: `v${v.version}.mid` })), { file } = versions.at(-1);
+for (const v of versions) fs.copyFileSync(path.join(demo, v.file), path.join(out, 'demo', v.at));
+fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ versions, project: demoProject(readProject(demo), file) }));
 
 // offline: the list of files with their fingerprints. './' is index.html, as the browser asks for it
 const files = {}, walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (!/^\.|\.(txt|md)$|^sw\.js$/.test(f.name)) { const at = path.relative(out, p).split(path.sep).join('/'); files[at === 'index.html' ? './' : at] = 'sha256-' + createHash('sha256').update(fs.readFileSync(p)).digest('base64'); } } };

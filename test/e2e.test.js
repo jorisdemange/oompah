@@ -65,7 +65,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
 
   // 1. the newest version is loaded
   const shown = (name) => page.waitForFunction((n) => `${document.querySelector('#ftitle').textContent} ${document.querySelector('#verTxt').textContent}` === n, name, { timeout: 8000 });
-  await shown(`${SONG} v29`);
+  await shown(`${SONG} v5`);
 
   // it works offline: the fonts load from the server, and nothing is asked of any other site
   assert.deepEqual(await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')))].sort(); }), ['Archivo', 'Inter']);
@@ -80,19 +80,19 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   await page.fill('#mcom', 'try this a third higher');
   await page.click('#madd');
   const fb = await until('the mark in feedback.json', () => { const f = feedback(); return f?.marks?.length ? f : null; });
-  assert.equal(fb.version, `${SONG} v29.mid`);
+  assert.equal(fb.version, `${SONG} v5.mid`);
   assert.equal(fb.marks.length, 1);
   assert.equal(fb.marks[0].comment, 'try this a third higher');
-  assert.match(fb.marks[0].text, /v29, bars? \d+/);
+  assert.match(fb.marks[0].text, /v5, bars? \d+/);
   assert.match(cli('feedback', dir), /try this a third higher/);
 
-  // 3. the agent applies ops: v30 is written, and the player opens it by itself with a change count
+  // 3. the agent applies ops: v6 is written, and the player opens it by itself with a change count
   const ops = path.join(tmp, 'ops.json');
   fs.writeFileSync(ops, JSON.stringify([{ op: 'set', voice: 'Melody 3', at: '129.1', from: 'B4', to: 'C5' }]));
-  assert.match(cli('apply', ops, dir, '--note', 'e2e'), /v29\.mid → .*v30\.mid/);
-  assert.ok(fs.existsSync(path.join(dir, `${SONG} v30.mid`)));
-  await shown(`${SONG} v30`);
-  assert.equal(await page.textContent('#toastMsg'), `${SONG} v30 opened · 1 change(s) since v29`);
+  assert.match(cli('apply', ops, dir, '--note', 'e2e'), /v5\.mid → .*v6\.mid/);
+  assert.ok(fs.existsSync(path.join(dir, `${SONG} v6.mid`)));
+  await shown(`${SONG} v6`);
+  assert.equal(await page.textContent('#toastMsg'), `${SONG} v6 opened · 1 change(s) since v5`);
 
   // the change is highlighted, "Show" goes to its bar, and the comparison can be switched off and survives a reload
   const compare = () => page.evaluate(() => ({ on: document.querySelector('#cmp').getAttribute('aria-pressed'), n: document.querySelector('#cmpN').textContent, ticks: document.querySelectorAll('#cmpTicks i').length }));
@@ -103,7 +103,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   assert.deepEqual(await compare(), { on: 'false', n: '1', ticks: 0 });
   await page.keyboard.press('d');
   await page.reload();
-  await shown(`${SONG} v30`);
+  await shown(`${SONG} v6`);
   await page.waitForFunction(() => document.querySelector('#cmpN').textContent === '1', null, { timeout: 8000 });
   assert.deepEqual(await compare(), { on: 'true', n: '1', ticks: 1 });
 
@@ -138,10 +138,10 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   await page.goto(await url);
   const version = (v) => page.waitForFunction((x) => document.querySelector('#verTxt').textContent === x, v, { timeout: 8000 });
   const pick = async (v) => { await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: v }).click(); await version(v); };
-  await version('v30');
+  await version('v6');
   assert.equal(await page.textContent('#ftitle'), SONG);
 
-  // solo a voice, go to bar 10 and move a note: an edit waiting on v30
+  // solo a voice, go to bar 10 and move a note: an edit waiting on v6
   await page.click('.trk[data-i="0"] [data-a="s"]');
   await page.evaluate(() => { const s = P.song; s.tracks[0].notes[9].p += 1; });
   for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight');
@@ -150,48 +150,48 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
 
   // the menu lists the folder, newest first, with the agent's note; an older version opens in the same place
   await page.click('#verBtn');
-  assert.deepEqual(await page.locator('#verMenu b').allTextContents(), ['v30', 'v29']);
+  assert.deepEqual(await page.locator('#verMenu b').allTextContents(), ['v6', 'v5', 'v4', 'v3', 'v2', 'v1']);
   assert.match(await page.locator('#verMenu button').first().textContent(), /bar 129 higher/);
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await version('v29');
+  await version('v5');
   assert.equal(await page.locator('#tabs .tab').count(), 0);
   assert.match(await page.textContent('#pos'), /^10\.1/);
   assert.equal(await page.getAttribute('.trk[data-i="0"] [data-a="s"]', 'aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => P.changes().length), 0);
 
-  // looking at v29 doesn't drop the edit waiting on v30
-  await page.evaluate(() => { P.marks.push({ text: 'v29, bar 1', com: 'better here' }); P.saveMarks(); });
+  // looking at v5 doesn't drop the edit waiting on v6
+  await page.evaluate(() => { P.marks.push({ text: 'v5, bar 1', com: 'better here' }); P.saveMarks(); });
   await until('the mark', () => read('feedback.json').marks.length === 1);
-  assert.equal(read('feedback.json').version, `${SONG} v30.mid`);
+  assert.equal(read('feedback.json').version, `${SONG} v6.mid`);
   assert.equal(read('feedback.json').ops.length, 1);
-  await pick('v30');
+  await pick('v6');
   assert.equal(await page.evaluate(() => P.changes().length), 1);
 
   // a new version arrives while an old one is on screen: it takes over, still in one view
-  await pick('v29');
+  await pick('v5');
   apply('D5', 'higher still');
-  await version('v31');
+  await version('v7');
   assert.equal(await page.locator('#tabs .tab').count(), 0);
-  assert.match(await page.textContent('#toastMsg'), /v31 opened · 1 change\(s\) since v30/);
+  assert.match(await page.textContent('#toastMsg'), /v7 opened · 1 change\(s\) since v6/);
   // the agent files the feedback just after: the marks go, but the message with "Show" stays
   cli('feedback', dir, '--done', 'higher still');
   await page.waitForFunction(() => !document.querySelectorAll('#mlist li').length, null, { timeout: 8000 });
-  assert.match(await page.textContent('#toastMsg'), /v31 opened/);
+  assert.match(await page.textContent('#toastMsg'), /v7 opened/);
   assert.equal(await page.locator('#toastBtn').isVisible(), true);
   assert.equal(await page.getAttribute('.trk[data-i="0"] [data-a="s"]', 'aria-pressed'), 'true');
 
   // tabs, off in the interface for now: a file beside the song, at the same bar, and the song's tab can't be closed
-  await page.evaluate(async (b) => openBeside(new File([Uint8Array.from(b)], 'Full score.mid')), [...fs.readFileSync(path.join(EXAMPLE, `${SONG} v29.mid`))]);
+  await page.evaluate(async (b) => openBeside(new File([Uint8Array.from(b)], 'Full score.mid')), [...fs.readFileSync(path.join(EXAMPLE, `${SONG} v5.mid`))]);
   await page.waitForFunction(() => document.querySelectorAll('#tabs .tab').length === 2);
   assert.equal(await page.locator('#tabs .x').count(), 1);
   assert.equal(await page.locator('#verBtn').isVisible(), false);
   assert.match(await page.textContent('#pos'), /^10\.1/);
 
   // saving from the player makes the next version, and the old one shows as it was saved
-  await page.locator('#tabs button[data-t="0"]').click(); await version('v31');
+  await page.locator('#tabs button[data-t="0"]').click(); await version('v7');
   await page.evaluate(() => { P.song.tracks[0].notes[20].p += 1; return OOMPAH.saveVersion(); });
-  await version('v32');
-  await pick('v31');
+  await version('v8');
+  await pick('v7');
   assert.equal(await page.evaluate(() => P.changes().length), 0);
   assert.deepEqual(errors, []);
 });
@@ -207,7 +207,7 @@ test('send to agent: a message to paste when none listens, then straight to `oom
   const context = await browser.newContext({ viewport: { width: 1512, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('lang', 'en'));
-  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
   const listen = () => { const c = spawn(process.execPath, [BIN, 'wait', dir]); t.after(() => c.kill()); let out = ''; c.stdout.on('data', (d) => { out += d; }); return new Promise((r) => c.on('exit', () => r(out))); };
   const agent = (s) => page.waitForFunction((x) => document.body.dataset.agent === x, s, { timeout: 8000 });
   const due = () => page.evaluate(() => (document.querySelector('#sendBtn').classList.contains('due') ? +document.querySelector('.sn').textContent : 0)); // the count on the button
@@ -236,7 +236,7 @@ test('send to agent: a message to paste when none listens, then straight to `oom
   await page.click('#rcSend');
   await page.waitForFunction(() => /when it finishes this round/.test(document.querySelector('#toastMsg').textContent), null, { timeout: 8000 });
   const ops = path.join(tmp, 'ops.json'); fs.writeFileSync(ops, JSON.stringify([{ op: 'set', voice: 'Melody 3', at: '129.1', to: 'C5' }]));
-  cli('apply', ops, dir, '--note', 'x'); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30');
+  cli('apply', ops, dir, '--note', 'x'); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v6');
   assert.equal(await due(), 0); // the new version alone is nothing new to send
   cli('feedback', dir, '--done', 'x');
   await page.waitForFunction(() => document.querySelectorAll('#mlist li').length === 1, null, { timeout: 8000 });
@@ -255,7 +255,7 @@ test('one edit mode: drag to change, type to comment, and everything unsent is c
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('lang', 'en'));
-  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
   const count = () => page.evaluate(() => +(document.querySelector('.sn').hidden ? 0 : document.querySelector('.sn').textContent));
   const at = (bar, voice) => page.evaluate(([bar, voice]) => { // where a note is on screen
     const n = P.song.tracks[voice].notes.find((x) => P.posOf(x.t) === bar), r = document.querySelector('#roll').getBoundingClientRect();
@@ -298,7 +298,7 @@ test('the recap: what was not meant is removed before sending, and going back to
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const dir = path.join(tmp, 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true });
   const ops = path.join(tmp, 'ops.json'); fs.writeFileSync(ops, JSON.stringify([{ op: 'delete', voice: 'Oom bass', at: '2.1' }]));
-  cli('apply', ops, dir, '--note', 'not wanted'); // v30, which the singer rejects
+  cli('apply', ops, dir, '--note', 'not wanted'); // v6, which the singer rejects
   const { child, url } = serve(dir); t.after(() => child.kill());
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -307,23 +307,23 @@ test('the recap: what was not meant is removed before sending, and going back to
   const version = (v) => page.waitForFunction((x) => document.querySelector('#verTxt').textContent === x, v, { timeout: 8000 });
   const pick = async (v) => { await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: v }).first().click(); await version(v); };
   const feedback = () => JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'), 'utf8'));
-  await version('v30'); await pick('v29');
+  await version('v6'); await pick('v5');
 
-  // on v29: one change that is meant, one note deleted by accident, two comments
+  // on v5: one change that is meant, one note deleted by accident, two comments
   await page.evaluate(() => {
     const [a, b] = [P.song.tracks[3], P.song.tracks[5]], at = (tr, x) => tr.notes.find((n) => P.posOf(n.t) === x);
     at(a, '2.2').p += 1; b.notes = b.notes.filter((n) => n !== at(b, '4.1'));
-    P.marks.push({ text: 'Symphonie en Jean majeur v29, bar 9', com: 'softer' }, { text: 'Symphonie en Jean majeur v29, bar 12', com: 'oops' }); saveEdits(); P.saveMarks(); P.renderMarks();
+    P.marks.push({ text: 'Symphonie en Jean majeur v5, bar 9', com: 'softer' }, { text: 'Symphonie en Jean majeur v5, bar 12', com: 'oops' }); saveEdits(); P.saveMarks(); P.renderMarks();
   });
   await until('the feedback', () => { try { return feedback().ops.length === 2; } catch { return false; } });
-  await page.reload(); await version('v29'); // a reload comes back to the version being worked on
+  await page.reload(); await version('v5'); // a reload comes back to the version being worked on
   assert.equal(await page.evaluate(() => P.changes().length), 2);
-  await pick('v30'); // looking at the newest changes nothing about where the edits belong
+  await pick('v6'); // looking at the newest changes nothing about where the edits belong
 
   const wait = spawn(process.execPath, [BIN, 'wait', dir]); t.after(() => wait.kill()); let out = ''; wait.stdout.on('data', (d) => { out += d; }); const done = new Promise((r) => wait.on('exit', r));
   await page.waitForFunction(() => document.body.dataset.agent === 'listening', null, { timeout: 8000 });
-  await page.click('#sendBtn'); await version('v29');
-  assert.match(await page.textContent('#rcBase'), /Starting from v29, not from the newest/);
+  await page.click('#sendBtn'); await version('v5');
+  assert.match(await page.textContent('#rcBase'), /Starting from v5, not from the newest/);
   assert.deepEqual(await page.locator('#rcBody h3').allTextContents(), ['Comments (2)', 'Notes you deleted', 'Notes you changed']);
 
   // the player's keys are off, Cancel sends and changes nothing
@@ -346,25 +346,25 @@ test('the recap: what was not meant is removed before sending, and going back to
   assert.match(out, /went back to this version[^]*softer[^]*4\. Pah high: 2\.2/); assert.doesNotMatch(out, /oops|deleted/);
   assert.equal(await page.evaluate(() => P.changes().length), 1); // the deleted note is back in the song too
 
-  // the agent's version is made from v29, not from the rejected v30; later ones follow on from it
+  // the agent's version is made from v5, not from the rejected v6; later ones follow on from it
   const f = path.join(tmp, 'edits.json'); fs.writeFileSync(f, JSON.stringify(feedback().ops));
-  assert.match(cli('apply', f, dir, '--note', 'as you did'), /v29\.mid → .*v31\.mid/);
-  await version('v31'); await page.waitForFunction(() => /v31 opened · 1 change\(s\) since v29/.test(document.querySelector('#toastMsg').textContent));
-  assert.match(cli('diff', dir), /v29\.mid → .*v31\.mid\n1 change/);
-  assert.match(cli('dump', dir, '--bars', '2'), /v31\.mid[^]*Oom bass +1:C4/);
+  assert.match(cli('apply', f, dir, '--note', 'as you did'), /v5\.mid → .*v7\.mid/);
+  await version('v7'); await page.waitForFunction(() => /v7 opened · 1 change\(s\) since v5/.test(document.querySelector('#toastMsg').textContent));
+  assert.match(cli('diff', dir), /v5\.mid → .*v7\.mid\n1 change/);
+  assert.match(cli('dump', dir, '--bars', '2'), /v7\.mid[^]*Oom bass +1:C4/);
   cli('feedback', dir, '--done', 'ok'); await page.waitForFunction(() => document.querySelector('.sn').hidden, null, { timeout: 8000 });
-  await page.click('#verBtn'); assert.match(await page.locator('#verMenu button').first().textContent(), /from v29 · as you did/); await page.keyboard.press('Escape');
+  await page.click('#verBtn'); assert.match(await page.locator('#verMenu button').first().textContent(), /from v5 · as you did/); await page.keyboard.press('Escape');
   fs.writeFileSync(ops, JSON.stringify([{ op: 'delete', voice: 'Oom bass', at: '3.1' }]));
-  assert.match(cli('apply', ops, dir), /v31\.mid → .*v32\.mid/); await version('v32');
+  assert.match(cli('apply', ops, dir), /v7\.mid → .*v8\.mid/); await version('v8');
 
   // a comment alone, written on an older version, builds on it too; saving from the player keeps the origin
-  await pick('v31'); await page.keyboard.press('p'); const b = await page.locator('#rollbox').boundingBox();
+  await pick('v7'); await page.keyboard.press('p'); const b = await page.locator('#rollbox').boundingBox();
   await page.mouse.move(b.x + b.width * 0.3, b.y + 40); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.9, { steps: 4 }); await page.mouse.up();
   await page.fill('#mcom', 'from here'); await page.keyboard.press('Enter');
-  await until('the comment, with v31 as the base', () => feedback().marks.length === 1 && /v31/.test(feedback().version)); assert.match(cli('info', dir), /v31\.mid/);
-  await page.evaluate(() => { P.song.tracks[0].notes[20].p += 1; return OOMPAH.saveVersion(); }); await version('v33');
-  assert.match(cli('diff', dir), /v31\.mid → .*v33\.mid/);
-  assert.match(feedback().version, /v33|v31/); await until('the newest again', () => /v33/.test(feedback().version));
+  await until('the comment, with v7 as the base', () => feedback().marks.length === 1 && /v7/.test(feedback().version)); assert.match(cli('info', dir), /v7\.mid/);
+  await page.evaluate(() => { P.song.tracks[0].notes[20].p += 1; return OOMPAH.saveVersion(); }); await version('v9');
+  assert.match(cli('diff', dir), /v7\.mid → .*v9\.mid/);
+  assert.match(feedback().version, /v9|v7/); await until('the newest again', () => /v9/.test(feedback().version));
   assert.deepEqual(errors, []);
 });
 
@@ -375,7 +375,7 @@ test('count-in: 0 to 4 bars, 0 switches it off, and note names do not move the v
   const { child, url } = serve(dir); t.after(() => child.kill());
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } });
-  await page.goto(await url); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  await page.goto(await url); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
   const pick = (n) => page.evaluate((x) => document.querySelector(`#countSeg [data-n="${x}"]`).click(), n), toggle = () => page.evaluate(() => document.querySelector('#count').click());
   const now = () => page.evaluate(() => [document.querySelector('#count').getAttribute('aria-pressed'), [...document.querySelectorAll('#countSeg [aria-pressed=true]')].map((b) => b.dataset.n).join(), document.querySelector('.quick [data-for=count]').getAttribute('aria-pressed')].join(' '));
   // beats counted before the song starts, in 3/4

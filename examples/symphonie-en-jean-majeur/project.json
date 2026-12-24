@@ -232,5 +232,27 @@
     ]
   },
   "notes": "One singer records all six parts on video. Lowest singable note G3; strongest range C4 to D5. Melody 1 is the lead and should stand out; Melodies 2 and 3 harmonise; Pah high, Pah low and Oom bass are the waltz accompaniment (oom on beat 1, pah-pah on beats 2 and 3). Lyrics are only names: Jean (default), Elodie (three syllables, one per beat), Yves (single beats, with a breath before). See knowledge/ in the repo for the full history.",
-  "sourceBarsNote": "sourceBars = bar numbers in the orchestral MIDI the arrangement was derived from (not included)."
+  "sourceBarsNote": "sourceBars = bar numbers in the orchestral MIDI the arrangement was derived from (not included).",
+  "changelog": [
+    {
+      "version": "Symphonie en Jean majeur v1.mid",
+      "note": "First sketch: the tune and the oom-pah-pah"
+    },
+    {
+      "version": "Symphonie en Jean majeur v2.mid",
+      "note": "Melodies 2 and 3 join in, and the tempo goes from 150 to 170"
+    },
+    {
+      "version": "Symphonie en Jean majeur v3.mid",
+      "note": "Nothing below G3 any more: bass up an octave, and Melody 3 sings harmonies instead of the tune an octave down"
+    },
+    {
+      "version": "Symphonie en Jean majeur v4.mid",
+      "note": "Choruses: pahs under the lead. Verses 2 and 3: Melody 3 gets its own line. Held chords after the bridge"
+    },
+    {
+      "version": "Symphonie en Jean majeur v5.mid",
+      "note": "A breath before each \"Yves\", a bigger clap, and an ending that slows down into one long chord"
+    }
+  ]
 }

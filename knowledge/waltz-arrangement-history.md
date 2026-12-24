@@ -111,7 +111,9 @@ not included). Its comments record each decision. In order:
 - v1–v3: structure agreed with Joris (which sections, in which order, how long).
 - v4–v9 ("Second Waltz - vN six voices"): six voices derived and refined; 170 bpm settled.
 - v10–v29 ("Shostakovich Waltz n°2 vN"): rounds of marks from the player (see the list above).
-  In the repo, v29 is named after the song: `Symphonie en Jean majeur v29.mid`.
+  In the repo, v29 is **v5** of the example: `Symphonie en Jean majeur v5.mid`, the same file. v1 to v4 there were made up for the
+  demo, working backwards from it (`knowledge/demo-versions.js`), so that people have a history to browse and compare. Each one is a
+  stage the real arrangement went through. They are not Joris's old files.
   v29 is final and was recorded. Older files are kept outside the repo (`private/history/`, git-ignored).
 
 ## What happened next (useful context)
@@ -126,4 +128,4 @@ and delivered by the 18 December deadline.
 - Joris's own lyric tweaks made in the old player were stored only in his browser; `project.json` has the lyric
   layout as designed in the arrangement.
 - The source MIDI is not in the repo. To rebuild v29 from scratch you need it; to change the arrangement you don't:
-  edit v29 with `oompah apply` and keep going from there.
+  edit the example (v5) with `oompah apply` and keep going from there.

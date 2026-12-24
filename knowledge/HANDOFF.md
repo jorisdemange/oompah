@@ -54,7 +54,8 @@ Not done yet (see the roadmap): MCP server, Joris's rebrand, the same song on se
 - `lib/`: shared by CLI and server. `music.js` (note names, bar.beat grid), `project.js` (versions, project/feedback files),
   `dump.js`, `check.js`, `diff.js`, `apply.js`.
 - `bin/oompah.js`: the CLI.
-- `examples/symphonie-en-jean-majeur/`: v29 + `project.json` (sections, lyrics, constraints).
+- `examples/symphonie-en-jean-majeur/`: v5 (the recorded arrangement, v29 while it was made), v1–v4 (made up for the demo, see
+  `knowledge/demo-versions.js`) and `project.json` (sections, lyrics, constraints).
 - `knowledge/legacy/`: the last single-file player and the generator scripts, for reference only.
 - `private/` (git-ignored, only on Joris's machine if he copied it): the orchestral source MIDI and versions v4–v28.
 
