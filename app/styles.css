@@ -698,6 +698,8 @@ body.empty .sheet{text-align:left}
 #ksTitle .logo{font-size:38px}
 #emScene{color:light-dark(var(--ink),var(--lcd));margin-bottom:10px}#emScene{width:min(100%,1.668*clamp(120px,28vh,300px))}#emScene svg{display:block;width:100%;height:auto;overflow:visible}#emScene svg>path{fill:var(--ink)}#emScene .zip path{stroke:light-dark(var(--ink),var(--acc))}
 #emScene .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:26;fill:none}#emScene .halo path[fill=none]{stroke-width:66}
+/* dark: the big one a little higher, so its outline stays clear of the letters */
+@media(prefers-color-scheme:dark){#emScene .halo>g:last-child,#emScene .halo~g:last-child{translate:0 -24px}}
 /* three names of different lengths: each button is as wide as its word */
 #morePanel #palSeg{width:auto;min-width:var(--cw)}#morePanel.docked #palSeg{min-width:0;max-width:none}#morePanel #palSeg button{flex:1 0 auto;padding:0 9px}#morePanel.docked #palSeg button{padding:0 5px;font-size:12px}
 /* open over the page, Voices and Settings have the same title as the other windows; pinned, they stay small */

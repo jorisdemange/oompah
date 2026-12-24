@@ -34,7 +34,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   Tests set `sessionStorage.splash` to `off`.
 - **Info panel**: the same three walk over the name at its top, on the brand's yellow in every theme (`SPLASH.scene`, same drawing code,
   runs only while the panel is open). They also walk above the name on the first screen,
-  in the theme's colours; in dark mode with the yellow outline of the dark logo (they replace the logo's icon there: same mouth). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
+  in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
   the app too, a little ("jazz up").
 
 ## Layout
