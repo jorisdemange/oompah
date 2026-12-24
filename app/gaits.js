@@ -1,5 +1,5 @@
 /* The three characters, moving like the music. Loads after splash.js and uses its parts.
-   SPLASH.troop({beat, bpm, time, still, who}) returns the drawing; player/pace.js feeds it. It keeps no memory: the same numbers always give the same picture.
+   SPLASH.troop({beat, bpm, time, still, who}) returns [the speed lines, the three]; player/pace.js feeds it. It keeps no memory: the same numbers always give the same picture.
      beat   counts beats; a foot lands exactly on every whole number (one step = one beat)
      bpm    chooses the style: stroll, march, trot, run, blended in between. Ease it when the tempo jumps
      time   seconds, for what doesn't follow the music: breathing, blinking, looking around, getting impatient
@@ -75,6 +75,6 @@ function wind(beat,w,c){let h='';
   return h}
 const AFTER={together:[1,0],oompah:[1/3,2/3]}; // the small ones land this much after the big one, in beats (1 = same moment, other foot)
 function troop({beat,bpm,time=0,still=0,who='together'}){const P=style(bpm),[a,b]=AFTER[who],o=id=>({time,still,id});
-  return wind(beat,P.wind*(1-still),chance(bpm)*(1-still))+walker(-250-P.lean*.6*(1-still),.44,beat-b,P,o(2))+walker(-112,.44,beat-a,P,o(1))+walker(92+P.lean*1.6*(1-still),.98,beat,P,o(0))}
+  return[wind(beat,P.wind*(1-still),chance(bpm)*(1-still)),walker(-250-P.lean*.6*(1-still),.44,beat-b,P,o(2))+walker(-112,.44,beat-a,P,o(1))+walker(92+P.lean*1.6*(1-still),.98,beat,P,o(0))]}
 SPLASH.troop=troop;
 })();

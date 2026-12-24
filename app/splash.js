@@ -64,11 +64,11 @@ const goo=(id,ink='0 0 0 0 .078 0 0 0 0 .078 0 0 0 0 .078')=>`<filter id="${id}"
 const troupe=(walk,[x,y,k])=>`<g transform="translate(${x} ${n(y-G*k)}) scale(${k})">${speed(walk)}${band(walk/CYC)}</g>`;
 SPLASH.parts={INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}; // for gaits.js
 /* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture. own(seconds): draws the three its own way (info panel), also in the page's colours */
-SPLASH.scene=(el,themed,own)=>{const id='c'+uid++;let on=false,t=.13,last=0;
-  el.innerHTML=`<svg viewBox="${own?'96 -14 1084 684':'96 20 1084 650'}" aria-hidden="true"><defs>${themed||own?goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0'):goo(id)}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
-  const walkers=()=>{const b=band(t/CYC).replaceAll(INK,'currentColor');return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${speed(t)}</g><g class="halo">${b}</g>${b}</g>`}; // halo: the yellow outline of the dark logo
+SPLASH.scene=(el,themed,own)=>{const id='c'+uid++;let on=false,last=0;
+  el.innerHTML=`<svg viewBox="96 -14 1084 684" aria-hidden="true"><defs>${goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
+  const walkers=d=>{const[lines,b]=own(d).map(x=>x.replaceAll(INK,'currentColor'));return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${lines}</g>${themed?`<g class="halo">${b}</g>`:''}${b}</g>`}; // halo: the yellow outline of the dark logo
   const behind=()=>themed&&document.querySelector('.scrim.in'); // under a blurred veil: wait
-  const draw=(d=0)=>{if(!behind())g.innerHTML=own?`<g transform="translate(640 237) scale(1.02)">${own(d).replaceAll(INK,'currentColor')}</g>`:themed?walkers():troupe(t,[640,492,1.02])},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);t+=d;last=now;draw(d);requestAnimationFrame(frame)};draw();
+  const draw=(d=0)=>{if(!behind())g.innerHTML=walkers(d)},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);last=now;draw(d);requestAnimationFrame(frame)};draw();
   return{walk(v){if(v===on||calm)return;on=v;last=0;if(on)requestAnimationFrame(frame)}}};
 class Splash{
   constructor(el){this.el=el;const c='c'+uid++;

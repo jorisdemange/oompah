@@ -671,7 +671,7 @@ button.load{font-family:inherit}
 .songmenu .x{flex:none;display:grid;grid-template-columns:none;place-items:center;width:40px;padding:0;color:var(--mute)}
 .songlist{max-height:min(46dvh,330px);overflow-y:auto;overscroll-behavior:contain}
 body.empty :is(.stage,.dock,#editBtn,#sendBtn,.modesw,#vfab,.ttl,#shareBtn){display:none!important}
-.empty{flex:1;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
+.empty{flex:1;min-height:0;overflow:hidden auto;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:24px;text-align:center}
 .empty[hidden]{display:none}
 .empty h2{margin:0;font:400 clamp(26px,5vw,44px)/1.08 var(--display);letter-spacing:-.02em;max-width:18ch;text-wrap:balance}
 section.empty p{margin:0;font-size:16px;line-height:1.5;color:var(--mute);max-width:44ch;text-wrap:pretty}
@@ -724,6 +724,8 @@ body.empty .sheet{text-align:left}
 .logo{display:block;height:1em;width:auto;aspect-ratio:1194/256;overflow:visible;color:var(--ink);--mouth:light-dark(var(--ink),var(--lcd));--lips:light-dark(var(--ink),var(--acc))}
 #ksTitle .logo{font-size:38px}
 #emScene{color:light-dark(var(--ink),var(--lcd));margin-bottom:10px}#emScene{width:min(100%,1.668*clamp(120px,28vh,300px))}#emScene svg{display:block;width:100%;height:auto;overflow:visible}#emScene svg>path{fill:var(--ink)}#emScene .zip path{stroke:light-dark(var(--ink),var(--acc))}
+#emPaceBox{width:100%;background:none;color:var(--acc-line);margin:-8px 0 14px;padding:0}#emPaceBox:has(input:focus-visible) circle{stroke:var(--bg)}#emPaceBox input{inset:0 0 auto}
+@media(max-height:700px){.empty{gap:8px;padding-block:6px}.embtns{margin:6px 0}#emPaceBox{margin:-8px 0 2px}#empty #emScene{width:min(100%,1.668*clamp(96px,20vh,300px));margin-bottom:6px}}
 #emScene .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:26;fill:none}#emScene .halo path[fill=none]{stroke-width:66}
 /* dark: the big one a little higher, so its outline stays clear of the letters */
 @media(prefers-color-scheme:dark){#emScene .halo>g:last-child,#emScene .halo~g:last-child{translate:0 -24px}}

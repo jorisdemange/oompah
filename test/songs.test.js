@@ -96,7 +96,10 @@ test('the website: songs stay in the browser; codes in any shape', opt, async (t
   const errors = [], me = await b.newContext({ locale: 'en-GB' }), page = await newPage(me, errors);
   // the three of the opening walk above the name on the first screen, wait under a panel, and stop once a song is open
   const walkers = () => page.evaluate(() => document.querySelector('#emScene g').innerHTML), walk = async () => { const was = await walkers(); await page.waitForTimeout(150); return was !== await walkers(); };
-  await page.goto(at); await page.locator('#emScene svg').waitFor(); assert.equal(await walk(), true); await page.click('#helpBtn'); await page.waitForTimeout(100); assert.equal(await walk(), false);
+  await page.goto(at); await page.locator('#emScene svg').waitFor(); assert.equal(await walk(), true); 
+  // the slider under them: 170 to begin with, and it stays where it is put (the info panel's goes back to the song after 3 seconds)
+  assert.equal(await page.inputValue('#emPace'), '170'); await page.locator('#emPace').fill('60'); await page.waitForTimeout(3600); assert.equal(await page.inputValue('#emPace'), '60'); assert.equal(await page.getAttribute('#emPace', 'aria-valuetext'), '60 BPM');
+  await page.click('#helpBtn'); await page.waitForTimeout(100); assert.equal(await walk(), false);
   await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); await page.locator('#emDemo').click(); await ready(page, DEMO); assert.equal(await page.locator('#emScene svg').count(), 0);
   assert.equal(await page.locator('#sendBtn').isVisible(), false);
 
