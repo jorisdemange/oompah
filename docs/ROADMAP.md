@@ -40,9 +40,6 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
   its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
 - Rehearse with a real friend on a real phone, from a link.
 - Done: **living links**: one short link per song, always the version shared last. Locked in the browser, no accounts.
-- **One song on all of Joris's devices** (next, after living links are used for real): connect a phone with a private link or
-  code that can also edit; comments go through the same storage, locked, and reach the agent. Accounts: only if Oompah grows
-  far beyond ten people (they bring most of the GDPR work).
 - Try the whole loop with Codex.
 
 ## Wanted, not now
@@ -53,6 +50,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 ## Wishlist, much later
 
+- **Editing from a phone or a second computer** (Joris, 24 Dec 2026: not needed for now): a private link that can also edit,
+  comments locked in the same storage and passed on to the agent. Accounts only far beyond ten people (most of the GDPR work).
 - **Two songs in tabs**, switching at the same bar (Joris: the full orchestral score against his six voices). The code is kept
   and tested (`openBeside` in `app/player/files.js`), not in the interface.
 - Choir features: several singers per voice, ranges per singer, part assignment.
