@@ -66,10 +66,11 @@ function target(arg) {
   return { ...r, file: path.join(r.dir, versionToEdit(r.dir)) };
 }
 
-function printFeedback(fb) {
+function printFeedback(fb, dir) {
   if (!fb || (!fb.marks?.length && !fb.edits?.length && !fb.lyrics?.length)) { console.log('No open feedback.'); return; }
   console.log(`Feedback on ${fb.version || '?'} (updated ${fb.updated || '?'})`);
   if (fb.newest && fb.version && fb.newest !== fb.version) console.log(`The singer went back to this version: build on it, not on the newest (${fb.newest}).\n"oompah info", "dump" and "apply" use it by themselves until the next version is saved.`);
+  const names = Object.entries(readProject(dir)?.voiceNames || {}); if (names.length) console.log(`The singer's names for the voices (ops use the names in the file): ${names.map(([k, v]) => `"${v}" is ${k}`).join(', ')}`);
   if (fb.marks?.length) { console.log(`\nMarks (${fb.marks.length}):`); fb.marks.forEach((m, i) => console.log(`#${i + 1} ${m.text}${m.comment ? '\n  Comment: ' + m.comment : ''}`)); }
   if (fb.edits?.length) { console.log(`\nEdits made in the player (${fb.edits.length}), already heard by the singer; bake them in exactly:`); fb.edits.forEach((e) => console.log('  ' + e.text)); }
   if (fb.lyrics?.length) { console.log(`\nLyrics changes:`); fb.lyrics.forEach((e) => console.log('  ' + e.text)); }
@@ -199,7 +200,7 @@ async function main() {
     const got = await waitForFeedback(dir, { minutes });
     if (got === 'timeout') { console.log(`Nothing sent in ${minutes} minutes. Run "oompah wait" again to keep listening.`); return; }
     if (got === 'replaced') { console.log('Another agent is listening to this song now, so this one stopped.'); return; }
-    printFeedback(got);
+    printFeedback(got, dir);
     console.log(`\nNext: make the change (oompah apply … --note "…"), then oompah feedback --done "…", tell the singer briefly what changed,\nand run "oompah wait" again for the next round.`);
     return;
   }
@@ -212,7 +213,7 @@ async function main() {
       console.log(!f ? 'No feedback to file.' : `Filed in ${f}; ${more ? `${more} mark(s) added since stay open.` : 'the player now shows no open feedback.'}`);
       return;
     }
-    printFeedback(readFeedback(dir));
+    printFeedback(readFeedback(dir), dir);
     return;
   }
 }

@@ -237,3 +237,32 @@ test('on the Home Screen of an iPhone: starts on the song of its link once, and 
   await empty.fill('#paLink', `Our song: ${link} see you Monday`); await empty.click('#paOk'); await ready(empty, 'From a friend');
   assert.deepEqual(errors, []);
 });
+
+test('voice names: saved with the song, shared, and the agent still gets the names in the file', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
+  const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url });
+  process.env.OOMPAH_STORE = store.url; process.env.OOMPAH_SITE = at; t.after(() => { delete process.env.OOMPAH_STORE; delete process.env.OOMPAH_SITE; });
+  const dir = path.join(temp(t), 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true }); const { url, server, close } = await startServer({ dir, port: 0, quiet: true }); t.after(() => { close(); server.closeAllConnections(); });
+  const b = await launch(); t.after(() => b.close()); const errors = [], page = await newPage(await b.newContext({ locale: 'en-GB', viewport: { width: 1300, height: 900 } }), errors); await page.goto(url); await ready(page, SONG);
+  const field = (p, i) => p.locator('.tname').nth(i), project = () => JSON.parse(fs.readFileSync(path.join(dir, 'project.json'))), name = async (p, i, v, key = 'Enter') => { await field(p, i).fill(v); await field(p, i).press(key); };
+  const src = await field(page, 1).inputValue(), saved = async (f) => { for (let i = 0; i < 50 && !f(); i++) await new Promise((ok) => setTimeout(ok, 50)); assert.ok(f(), JSON.stringify(project().voiceNames)); };
+  await name(page, 1, 'Nope', 'Escape'); assert.equal(await field(page, 1).inputValue(), src);
+  await name(page, 1, ' Alto  <b> ', 'Tab'); await saved(() => project().voiceNames?.[src] === 'Alto <b>'); assert.equal(await field(page, 1).inputValue(), 'Alto <b>');
+  await name(page, 1, 'Alto'); await saved(() => project().voiceNames?.[src] === 'Alto'); await page.reload(); await ready(page, SONG); assert.equal(await field(page, 1).inputValue(), 'Alto');
+
+  // an edit in a renamed voice: the file's name in what the agent gets, which `apply` understands
+  await page.evaluate(() => { P.song.tracks[1].notes[0].p += 1; return OOMPAH.changed(); });
+  await saved(() => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'))).ops.length; } catch { return false; } });
+  const fb = JSON.parse(fs.readFileSync(path.join(dir, 'feedback.json'))); assert.equal(fb.ops[0].voice, src); assert.ok(fb.edits[0].text.startsWith(src + ':'));
+  const cli = (...a) => execFileSync(process.execPath, [path.join(ROOT, 'bin', 'oompah.js'), ...a], { encoding: 'utf8' });
+  assert.ok(cli('feedback', dir).includes(`"Alto" is ${src}`)); assert.ok(cli('info', dir).includes('the singer calls it "Alto"'));
+  // the next version keeps the name; so does a friend's phone, unless the friend has their own
+  await page.evaluate(() => OOMPAH.saveVersion()); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v30'); assert.equal(await field(page, 1).inputValue(), 'Alto');
+  await page.click('#shareBtn'); await page.locator('#shBody').waitFor(); const link = await page.inputValue('#shLink'); await page.waitForFunction(() => /can hear v30/.test(document.querySelector('#shText').textContent)); await page.keyboard.press('Escape');
+  const friend = await newPage(await b.newContext({ locale: 'en-GB', viewport: { width: 1300, height: 900 } }), errors); await friend.goto(link); await ready(friend, SONG); assert.equal(await field(friend, 1).inputValue(), 'Alto');
+  await name(friend, 0, 'Me'); await friend.waitForFunction(() => OOMPAH.project.voiceNames && Object.values(OOMPAH.project.voiceNames).includes('Me'));
+  await name(page, 1, 'Mezzo'); await saved(() => project().voiceNames[src] === 'Mezzo'); await page.click('#shareBtn'); await page.click('#shUpdate'); await page.waitForFunction(() => /now opens/.test(document.querySelector('#shNote').textContent)); await page.keyboard.press('Escape');
+  await friend.reload(); await ready(friend, SONG); assert.deepEqual([await field(friend, 0).inputValue(), await field(friend, 1).inputValue()], ['Me', 'Mezzo']);
+  // empty: back to the name in the file
+  await name(page, 1, ''); await saved(() => !project().voiceNames); assert.equal(await field(page, 1).inputValue(), src);
+  assert.deepEqual(errors, []);
+});

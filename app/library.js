@@ -36,7 +36,8 @@ window.LIBRARY = (() => {
     if (s && !isNew && JSON.stringify(s.shared) === JSON.stringify(project)) { setCurrent(id); return { id }; }
     const base = version.file.replace(/[\s_-]v\d+\.midi?$/i, ''), next = s || { id, versions: [], feedback: null };
     if (isNew) { if (last) version.from = last.file; next.versions = [...next.versions.filter((v) => v.file !== version.file), version]; next.feedback = null; }
-    const mine = s && s.shared && s.project.title !== s.shared.title ? { title: s.project.title } : {}; // renamed here: that name stays
+    const mine = s && s.shared && s.project.title !== s.shared.title ? { title: s.project.title } : {}; // renamed here: that name stays, for voices too
+    const theirs = (s && s.shared && s.shared.voiceNames) || {}, own = Object.entries((s && s.project.voiceNames) || {}).filter(([k, v]) => theirs[k] !== v); if (own.length) mine.voiceNames = { ...project.voiceNames, ...Object.fromEntries(own) };
     await put({ ...next, from, shared: project, project: { ...project, ...mine, versionPrefix: base } });
     setCurrent(id); return { id, version: s && isNew ? version.file : null, updated: !!s };
   }
@@ -62,6 +63,7 @@ window.LIBRARY = (() => {
     if (p === '/api/share') { s.share = json(); await put(s); return reply({ ok: true }); }
     if (p === '/api/feedback') { s.feedback = json(); await put(s); return reply({ ok: true }); }
     if (p === '/api/title') { s.project.title = json().title; await put(s); return reply({ ok: true }); }
+    if (p === '/api/voices') { s.project.voiceNames = json().names; await put(s); return reply({ ok: true }); }
     if (p === '/api/lyrics') { s.project.lyrics = { ...(s.project.lyrics || {}), spans: json().spans }; await put(s); return reply({ ok: true }); }
     return reply({ error: 'not found' }, 404);
   }

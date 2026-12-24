@@ -9,6 +9,7 @@
 //   POST /api/songs?name=        body = MIDI bytes; a new song folder is made for it, and opened
 //   POST /api/songs/open|remove|home|demo, /api/reveal, GET /api/folders?path=   switch, forget, choose folders
 //   PUT  /api/title              body = { title } -> project.json title
+//   PUT  /api/voices             body = { names: { "name in the MIDI file": "what the singer calls it" } }
 //   PUT  /api/lyrics             body = { spans: [...] } -> project.json lyrics.spans
 //   GET  /api/events             server-sent events: versions | project | feedback | agent
 //
@@ -160,6 +161,13 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
       if (p === '/api/title' && req.method === 'PUT') {
         const title = String(JSON.parse((await body(req, 1e4)).toString('utf8')).title || '').trim().slice(0, 120); if (!title) return json(res, 400, { error: 'a title is needed' });
         writeProject(dir, { ...(readProject(dir) || {}), title }); markSeen(PROJECT_FILE);
+        return json(res, 200, { ok: true });
+      }
+      if (p === '/api/voices' && req.method === 'PUT') {
+        const names = JSON.parse((await body(req, 1e5)).toString('utf8')).names || {}, proj = readProject(dir) || {};
+        proj.voiceNames = Object.fromEntries(Object.entries(names).filter(([, v]) => typeof v === 'string' && v).map(([k, v]) => [k, v.slice(0, 60)]));
+        if (!Object.keys(proj.voiceNames).length) delete proj.voiceNames;
+        writeProject(dir, proj); markSeen(PROJECT_FILE);
         return json(res, 200, { ok: true });
       }
       if (p === '/api/events') {

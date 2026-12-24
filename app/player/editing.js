@@ -10,7 +10,7 @@ function undo(){if(!song.undo||!song.undo.length){emsg(t('nothingUndo'));return}
 function redo(){if(!song.redo||!song.redo.length){emsg(t('nothingRedo'));return}(song.undo=song.undo||[]).push(snap());restore(song.redo.pop());commit();emsg(t('redone'))}
 // every difference with the file as saved, and the same as text lines (what the agent reads)
 function changeList(){const out=[];song.tracks.forEach(tr=>{const cur=new Map(tr.notes.map(n=>[n.id,n]));
-  tr.orig.forEach(o=>{const n=cur.get(o.id),at=posOf(o.t),x={tr,o,n,at,voice:tr.name};if(!n)out.push({...x,kind:'del',text:`${tr.name}: deleted ${at} ${nn(o.p)}`});else if(n.p!==o.p||Math.abs(n.t-o.t)>1e-6)out.push({...x,kind:'note',toAt:posOf(n.t),text:`${tr.name}: ${at} ${nn(o.p)} → ${posOf(n.t)} ${nn(n.p)}`})})});
+  tr.orig.forEach(o=>{const n=cur.get(o.id),at=posOf(o.t),x={tr,o,n,at,voice:tr.name};if(!n)out.push({...x,kind:'del',text:`${tr.src}: deleted ${at} ${nn(o.p)}`});else if(n.p!==o.p||Math.abs(n.t-o.t)>1e-6)out.push({...x,kind:'note',toAt:posOf(n.t),text:`${tr.src}: ${at} ${nn(o.p)} → ${posOf(n.t)} ${nn(n.p)}`})})});
   if(song.lyr){const B=song.beats,d=song.lyrDef;let i=0;while(i<B.length){if(song.lyr[i]===d[i]){i++;continue}let j=i;while(j+1<B.length&&song.lyr[j+1]!==d[j+1]&&song.lyr[j+1]===song.lyr[i])j++;out.push({kind:'lyr',i,j,at:bb(i),toAt:bb(j),name:LYR[song.lyr[i]].name,text:`Lyrics: ${bb(i)}${j>i?'–'+bb(j):''} → ${LYR[song.lyr[i]].name}`});i=j+1}}return out}
 const changes=()=>changeList().map(c=>'  '+c.text);
 function revertChanges(L){pushUndo();L.forEach(c=>{if(c.kind==='lyr'){for(let i=c.i;i<=c.j;i++)song.lyr[i]=song.lyrDef[i]}else{c.tr.notes=c.tr.notes.filter(n=>n.id!==c.o.id);c.tr.notes.push({...c.o})}});
@@ -21,7 +21,7 @@ const ek=(s={title:''})=>'edits:'+(window.OOMPAH&&OOMPAH.ns||'')+s.title; // kep
 /* edits are saved with each note's original pitch and time, so a new version of the arrangement can pick up the ones not baked in yet */
 function saveEdits(){if(window.OOMPAH)OOMPAH.changed();if(!song.title)return;const tr=song.tracks.map(t=>{const cur=new Map(t.notes.map(n=>[n.id,n]));const o={};t.orig.forEach(x=>{const n=cur.get(x.id);if(!n)o[x.id]={f:[x.p,x.t],to:0};else if(n.p!==x.p||n.t!==x.t)o[x.id]={f:[x.p,x.t],to:[n.p,n.t]}});return o});
   const any=tr.some(o=>Object.keys(o).length);
-  try{if(any||localStorage.getItem(ek(song)))localStorage.setItem(ek(song),JSON.stringify({v:2,at:Date.now(),names:song.tracks.map(t=>t.name),tr}))}catch(_){}}
+  try{if(any||localStorage.getItem(ek(song)))localStorage.setItem(ek(song),JSON.stringify({v:2,at:Date.now(),names:song.tracks.map(t=>t.src),tr}))}catch(_){}}
 function restoreEdits(s){if(!s.title)return;let e=null;
   try{const old='edits:'+s.title,v=localStorage.getItem(old);if(ek(s)!==old&&v){if(!localStorage.getItem(ek(s)))localStorage.setItem(ek(s),v);localStorage.removeItem(old)}}catch(_){} // saved before songs had their own keys
   try{e=JSON.parse(localStorage.getItem(ek(s))||'null')}catch(_){}
@@ -32,11 +32,11 @@ function carryEdits(s){if(s.older)return;let best=null;
   try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(!key||!key.startsWith(ek())||key===ek(s))continue;let e;try{e=JSON.parse(localStorage.getItem(key))}catch(_){continue}
     if(!e||e.v!==2||!Array.isArray(e.tr)||!e.tr.some(o=>o&&Object.keys(o).length))continue;if(!best||e.at>best.e.at)best={key,e}}}catch(_){}
   if(!best)return;const from=best.key.slice(ek().length),E=best.e,lost=[],near=(a,b)=>Math.abs(a-b)<.02;let n=0;
-  E.tr.forEach((o,i)=>{if(!o)return;const name=(E.names||[])[i];const tr=s.tracks.find(t=>t.name===name)||s.tracks[i];
+  E.tr.forEach((o,i)=>{if(!o)return;const name=(E.names||[])[i];const tr=s.tracks.find(t=>t.src===name)||s.tracks[i];
     Object.values(o).forEach(v=>{if(!v||!v.f)return;const[fp,ft]=v.f;if(!tr){lost.push({name:name||'?',...v});return}
       const hit=tr.notes.find(x=>x.p===fp&&near(x.t,ft)&&!x._c);
       if(hit){if(v.to===0)tr.notes=tr.notes.filter(x=>x!==hit);else{hit.p=v.to[0];hit.t=v.to[1];hit._c=1}n++;return}
-      const baked=v.to===0||tr.notes.some(x=>x.p===v.to[0]&&near(x.t,v.to[1]));if(!baked)lost.push({name:tr.name,...v})})});
+      const baked=v.to===0||tr.notes.some(x=>x.p===v.to[0]&&near(x.t,v.to[1]));if(!baked)lost.push({name:tr.src,...v})})});
   s.tracks.forEach(tr=>{tr.notes.forEach(x=>delete x._c);refitT(tr)});
   s.carry={from,n,lost};const prev=song;song=s;saveEdits();song=prev}
 function carryText(){const c=song.carry;return t('carryHead',{v:c.from,m:c.lost.length})+'\n'+c.lost.map(v=>v.to===0?`  ${v.name}: deleted ${posOf(v.f[1])} ${nn(v.f[0])}`:`  ${v.name}: ${posOf(v.f[1])} ${nn(v.f[0])} → ${posOf(v.to[1])} ${nn(v.to[0])}`).join('\n')}

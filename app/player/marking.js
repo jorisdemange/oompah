@@ -6,7 +6,7 @@ const durOf=n=>{const r=Math.round(n.d/beatAt(n.t).len*4)/4||.25;return r+(r===1
 function selText(){if(!esel.size&&!selBox)return '';const by={};let tmin=Infinity,tmax=-Infinity;
   song.tracks.forEach((tr,i)=>{const ns=tr.notes.filter(n=>esel.has(n));if(ns.length)by[i]=ns});
   const lines=Object.keys(by).map(Number).sort((a,b)=>a-b).map(i=>{const ns=by[i].sort((a,b)=>a.t-b.t);ns.forEach(n=>{tmin=Math.min(tmin,n.t);tmax=Math.max(tmax,n.t)});
-    return `  ${song.tracks[i].name}: `+ns.map(n=>`${posOf(n.t)} ${nn(n.p)} (${durOf(n)})`).join(', ')});
+    return `  ${song.tracks[i].src}: `+ns.map(n=>`${posOf(n.t)} ${nn(n.p)} (${durOf(n)})`).join(', ')});
   if(!esel.size){tmin=selBox.ta;tmax=selBox.tb;lines.push(`  (no notes selected; empty area ${nn(selBox.qa)}–${nn(selBox.qb)})`)}
   if(song.lyr){const a=beatIdx(tmin),b=beatIdx(tmax);lines.push('  Lyrics: '+lyrRuns(a,b).map(([k,x,y])=>`${LYR[k].name} ${bb(x)}${y>x?'–'+bb(y):''}`).join(', '))}
   const b1=barOf(tmin),b2=barOf(tmax);const p1=posOf(tmin),p2=posOf(tmax);let head=`${song.title||'Demo'}, ${b1===b2?'bar '+b1:'bars '+b1+'–'+b2}${p1===p2?'':` (${p1} to ${p2})`}`;

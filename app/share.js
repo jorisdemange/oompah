@@ -2,7 +2,7 @@
    it, and is in the part of the address that browsers don't send. Whoever holds the third part, the update key (`secret`,
    kept with the song on the owner's side only), can replace it or stop sharing: the link stays the same.
    What is locked: deflate( 4 bytes: length of the JSON | JSON | the MIDI file ), the JSON holding what a singer needs
-   besides the notes: title, version, lyrics, sections.
+   besides the notes: title, version, names of the voices, lyrics, sections.
    Older links, #s=1<base64url of the same bytes>, carried the song itself. They still open. */
 window.SHARE = (() => {
   const MAX = 5e6;
@@ -12,7 +12,7 @@ window.SHARE = (() => {
     return new Uint8Array(await new Blob(parts).arrayBuffer());
   };
   async function pack({ name, bytes, project }) {
-    const { title, lyrics, sections } = project || {}, json = new TextEncoder().encode(JSON.stringify({ name, title, lyrics: lyrics || undefined, sections: sections && sections.length ? sections : undefined }));
+    const { title, lyrics, sections, voiceNames } = project || {}, json = new TextEncoder().encode(JSON.stringify({ name, title, voiceNames: Object.keys(voiceNames || {}).length ? voiceNames : undefined, lyrics: lyrics || undefined, sections: sections && sections.length ? sections : undefined }));
     const all = new Uint8Array(4 + json.length + bytes.byteLength);
     new DataView(all.buffer).setUint32(0, json.length); all.set(json, 4); all.set(new Uint8Array(bytes), 4 + json.length);
     return through(new CompressionStream('deflate-raw'), all);
@@ -28,6 +28,7 @@ window.SHARE = (() => {
     if (String.fromCharCode(...midi.subarray(0, 4)) !== 'MThd') throw new Error('not a song');
     // someone else wrote this: keep only what is expected, as the type that is expected
     const str = (x, max = 120) => String(x ?? '').slice(0, max), bar = (x) => (Number.isFinite(+x) ? +x : 1), project = { title: str(j.title) || 'Song' };
+    if (j.voiceNames && typeof j.voiceNames === 'object') project.voiceNames = Object.fromEntries(Object.entries(j.voiceNames).slice(0, 60).map(([k, v]) => [str(k), str(v, 60)]));
     if (Array.isArray(j.sections)) project.sections = j.sections.slice(0, 500).map((s) => ({ name: str(s.name), from: bar(s.from), to: bar(s.to), ...(Array.isArray(s.sourceBars) ? { sourceBars: s.sourceBars.slice(0, 2).map(bar) } : {}) }));
     if (j.lyrics && j.lyrics.tokens) {
       project.lyrics = { tokens: {}, default: str(j.lyrics.default, 1), spans: (Array.isArray(j.lyrics.spans) ? j.lyrics.spans : []).slice(0, 5000).map((s) => ({ token: str(s.token, 1), from: str(s.from, 12), to: str(s.to, 12) })) };

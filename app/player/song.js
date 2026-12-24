@@ -18,7 +18,8 @@ function fromMidi(m,title){
     if(b===0){bar++;bars.push(h.ticksToSeconds(t))}beats.push({t:h.ticksToSeconds(t),down:b===0,bar,b:b+1,num});b=(b+1)%num;t+=ppq*4/den}
   const tracks=m.tracks.filter(tr=>tr.notes.length).map((tr,i)=>({name:(tr.name||'').trim()||(tr.instrument&&tr.instrument.name)||'Track '+(i+1),drum:tr.channel===9,
     notes:tr.notes.map(n=>({p:n.midi,t:n.time,d:n.duration,v:n.velocity,q:n.ticks/ppq,len:n.durationTicks/ppq}))}));
-  tracks.forEach(x=>x.src=x.name);
+  // src: the name in the MIDI file, which the agent and the commands use. name: what the singer calls the voice. key: src, told apart when two are the same
+  const met={};tracks.forEach(x=>{x.src=x.name;const n=met[x.src]=(met[x.src]||0)+1;x.key=n>1?x.src+' #'+n:x.src});
   if(!tracks.length)throw new Error(tt('noNotes'));
   return mk({title,bpm:Math.round((h.tempos[0]&&h.tempos[0].bpm)||120),dur:m.duration,beats,bars,tracks,secAt:q=>h.ticksToSeconds(q*ppq)});
 }

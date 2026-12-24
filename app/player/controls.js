@@ -41,4 +41,8 @@ $('#tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(a==='m')t.mute=!t.mute;if(a==='s')t.solo=!t.solo;if(a==='od'||a==='ou'){t.oct=Math.max(-2,Math.min(2,t.oct+(a==='ou'?1:-1)));renderStates();restartIfPlaying();update();return}
   if(ctx&&tg.length)applyGains();else{const any=song.tracks.some(x=>x.solo);song.tracks.forEach(x=>x.on=any?x.solo:!x.mute);renderStates();draw()}});
 $('#tracks').addEventListener('input',e=>{const r=e.target.closest('.trk');if(!r)return;const t=song.tracks[+r.dataset.i];
-  if(e.target.type==='range'){t.vol=+e.target.value;r.style.setProperty('--v',t.vol);r.querySelector('.vval').textContent=Math.round(t.vol*100);if(ctx&&tg.length)applyGains()}else t.name=e.target.value});
+  if(e.target.type==='range'){t.vol=+e.target.value;r.style.setProperty('--v',t.vol);r.querySelector('.vval').textContent=Math.round(t.vol*100);if(ctx&&tg.length)applyGains()}});
+// a voice's name: Enter or leaving it keeps it, Escape leaves it as it was, empty goes back to the name in the file
+$('#tracks').addEventListener('keydown',e=>{const f=e.target;if(!f.classList.contains('tname'))return;if(e.key==='Enter'&&!e.isComposing)f.blur();else if(e.key==='Escape'){e.stopPropagation();f.value=song.tracks[+f.closest('.trk').dataset.i].name;f.blur()}});
+$('#tracks').addEventListener('change',async e=>{const f=e.target;if(!f.classList.contains('tname'))return;const i=+f.closest('.trk').dataset.i,tr=song.tracks[i],v=f.value.trim().replace(/\s+/g,' ');f.value=v||tr.src;
+  try{await OOMPAH.nameVoice(i,v)}catch(x){OOMPAH.toast(String(x.message||x))}f.value=tr.name;drawRecap()});

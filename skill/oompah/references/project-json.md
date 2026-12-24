@@ -44,6 +44,8 @@ Every field is optional.
 
 - `versionPrefix`: new versions are named `<prefix> v<N>.mid`. Defaults to the latest file's name without its number.
 - `voices[].name` must match the MIDI track name. `range` is checked by `oompah check`.
+- `voiceNames`: `{ "MIDI track name": "what the singer calls it" }`, written by the player when a voice is renamed there.
+  Only for display: ops, checks and the MIDI files keep the track name. Use the singer's name when talking to them.
 - `constraints.lowest` / `highest` apply to every voice (one singer: their whole range).
 - `keepBelow`: pairs `[lower, upper]`. The first must stay strictly under the second whenever both sound.
 - `skip`: spans the checks ignore (deliberate clusters, effects).

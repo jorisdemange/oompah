@@ -35,7 +35,16 @@ window.OOMPAH = (() => {
       Object.entries(L.tokens).forEach(([k, v]) => { toks[k] = { name: v.name || k, c: v.color || '#888', pick: v.pick !== false && v.name !== 'CLAP' }; });
       P.LYR = toks; P.LYR_DEFAULT = L.default || Object.keys(toks)[0];
     }
-    renderLyricButtons(); P.showTitle();
+    renderLyricButtons(); P.showTitle(); let renamed = false; loaded.forEach((s) => { if (voiceNames(s) && s === P.song) renamed = true; }); if (renamed) P.renderTracks();
+  }
+  /** What the singer calls each voice (project.json voiceNames), on the names from the file. Returns whether any changed. */
+  function voiceNames(s) { const N = (project && project.voiceNames) || {}; let new_ = false; s.tracks.forEach((t) => { const n = (Object.hasOwn(N, t.key) && N[t.key]) || t.src; if (t.name !== n) { t.name = n; new_ = true; } }); return new_; }
+  /** Name a voice; an empty name goes back to the one in the file. The MIDI files are not touched. */
+  async function nameVoice(i, name) {
+    const s = P.song, t = s.tracks[i]; if (!s.file) { t.name = name || t.src; return; }
+    const names = { ...(project.voiceNames || {}) }; if (name && name !== t.src) names[t.key] = name; else delete names[t.key];
+    const r = await api('/api/voices', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ names }) });
+    if (!r.ok) throw new Error((await r.json()).error); t.name = names[t.key] || t.src; applyProject({ ...project, voiceNames: names });
   }
   /** A new title for the song. Its files keep their names. */
   async function rename(title) {
@@ -80,7 +89,7 @@ window.OOMPAH = (() => {
     const m2 = splitName(file); s.name = m2.name; s.ver = m2.ver;
     s.midiIdx = m.tracks.map((t, i) => (t.notes.length ? i : -1)).filter((i) => i >= 0);
     const spec = lyricSpec(); if (spec) s.lyrSpec = spec;
-    s.map = sectionMap(s.bars.length);
+    s.map = sectionMap(s.bars.length); voiceNames(s);
     return s;
   }
   /* the first version opened has nothing to compare with yet: read the one before it from the folder */
@@ -133,8 +142,8 @@ window.OOMPAH = (() => {
         const cur = new Map(tr.notes.map((n) => [n.id, n]));
         (tr.orig || []).forEach((o) => {
           const n = cur.get(o.id);
-          if (!n) ops.push({ op: 'delete', voice: tr.name, at: P.posOf(o.t), pitch: ascii(P.nn(o.p)) });
-          else if (n.p !== o.p || Math.abs(n.t - o.t) > 1e-6) ops.push({ op: 'move', voice: tr.name, at: P.posOf(o.t), pitch: ascii(P.nn(o.p)), toAt: P.posOf(n.t), toPitch: ascii(P.nn(n.p)) });
+          if (!n) ops.push({ op: 'delete', voice: tr.src, at: P.posOf(o.t), pitch: ascii(P.nn(o.p)) });
+          else if (n.p !== o.p || Math.abs(n.t - o.t) > 1e-6) ops.push({ op: 'move', voice: tr.src, at: P.posOf(o.t), pitch: ascii(P.nn(o.p)), toAt: P.posOf(n.t), toPitch: ascii(P.nn(n.p)) });
         });
       });
       if (lines.length) held = { version: s.file, edits: lines.filter((l) => !lyric(l)).map(text), lyrics: lines.filter(lyric).map(text), ops };
@@ -383,5 +392,5 @@ window.OOMPAH = (() => {
     if (server) listen();
   }
 
-  return { boot, enter, rename, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
+  return { boot, enter, rename, nameVoice, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
 })();

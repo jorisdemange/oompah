@@ -1,7 +1,7 @@
 // The voice rows, and putting a song on screen (setSong).
 function renderTracks(){
   $('#tracks').innerHTML=song.tracks.map((t,i)=>`<div class="trk" data-i="${i}" style="--c:${t.color}">
-    <span class="chip"></span><input class="tname" value="${esc(t.name)}" aria-label="${tt('vName',{n:i+1})}">
+    <span class="chip"></span><input class="tname" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(t.name)}" aria-label="${tt('vName',{n:i+1})}">
     <span class="rng">${nnD(t.lo)}–${nnD(t.hi)}</span><b class="now">·</b>
     <span class="ms"><button data-a="m" aria-pressed="false" title="${tt('muteTitle')}">M</button><button data-a="s" aria-pressed="false" title="${tt('soloTitle')}">S</button><button data-a="f" aria-pressed="false" title="${tt('focusTitle')}" aria-label="${tt('focusAria',{n:i+1})}">F</button></span>
     <button class="vbtn" data-a="v" aria-label="${tt('vVol',{n:i+1})}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
