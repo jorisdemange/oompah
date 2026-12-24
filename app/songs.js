@@ -165,7 +165,7 @@ window.SONGS = (() => {
     catch (e) { say(/no folder window/.test(e.message) ? t('noPicker') : e); return; }
     quiet(); if (!j.path) return;
     if (what === 'open') { if (j.song) await openSong(j.path); else toast(t('notASong', { where: j.where }), 8000); return; }
-    await post('/api/songs/home', { path: j.path }); await refresh(); places(); toast(t('newSongsIn', { where: home.where }), 5000);
+    await post('/api/songs/home', { path: j.path }); await refresh(); toast(t('newSongsIn', { where: home.where }), 5000);
   }
   /* the website has no agent: Edit is grey, and says where editing happens */
   function noAgent() {
@@ -176,7 +176,6 @@ window.SONGS = (() => {
     keys(d, shut);
     $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
   }
-  const places = () => { $('#emWhere').innerHTML = st.where ? `${esc(t('newSongsIn', { where: home ? home.where : '' }))} <button class="linkish" id="emHome">${esc(t('change'))}</button>` : esc(t(INSTALL.installed ? 'inApp' : 'inBrowser')); if (st.where) $('#emHome').onclick = () => pick('home').catch(say); };
 
   /** `state` is what /api/project answered. */
   async function init(call, state) {
@@ -191,8 +190,8 @@ window.SONGS = (() => {
     if (!st.where && st.id && $('#toast').hidden && INSTALL.hint()) toast(t('installHint'), 15000, { label: t(INSTALL.how() === 'steps' ? 'installHow' : 'installDo'), run: () => install() });
   }
   /** The first screen: no song yet. */
-  function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) { places(); scene = scene || SPLASH.scene($('#emScene'), true, paceFree); } if (scene) scene.walk(on); }
+  function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) { scene = scene || SPLASH.scene($('#emScene'), true, paceFree); } if (scene) scene.walk(on); placeMore(); }
   // without a song, the player's shortcuts have nothing to act on
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('empty') && !e.target.closest?.('#songMenu,#keysheet') && !['Tab', 'Enter', ' ', 'Escape', '?'].includes(e.key)) e.stopImmediatePropagation(); else if (document.body.classList.contains('empty') && e.key === ' ') e.stopImmediatePropagation(); }, true);
-  return { init, importFile, empty, lang: () => { VIEWERS.lang(); if (!$('#empty').hidden) places(); } };
+  return { init, importFile, empty, lang: () => VIEWERS.lang() };
 })();

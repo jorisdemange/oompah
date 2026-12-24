@@ -67,7 +67,7 @@ SPLASH.parts={INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}; // for gaits.js
 SPLASH.scene=(el,themed,own)=>{const id='c'+uid++;let on=false,last=0;
   el.innerHTML=`<svg viewBox="96 -14 1084 684" aria-hidden="true"><defs>${goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
   const walkers=d=>{const[lines,b]=own(d).map(x=>x.replaceAll(INK,'currentColor'));return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${lines}</g>${themed?`<g class="halo">${b}</g>`:''}${b}</g>`}; // halo: the yellow outline of the dark logo
-  const behind=()=>themed&&document.querySelector('.scrim.in'); // under a blurred veil: wait
+  const behind=()=>themed&&document.querySelector('.scrim.in:not(.plain)'); // under a blurred veil: wait
   const draw=(d=0)=>{if(!behind())g.innerHTML=walkers(d)},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);last=now;draw(d);requestAnimationFrame(frame)};draw();
   return{walk(v){if(v===on||calm)return;on=v;last=0;if(on)requestAnimationFrame(frame)}}};
 class Splash{

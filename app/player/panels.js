@@ -16,7 +16,7 @@ function setSheet2(open){vsheet=open;$('#vside').classList.toggle('open',open);b
 let spinned=false;try{spinned=localStorage.getItem('spin')==='1'}catch(e){}
 let sFits=true;const sTall=()=>innerHeight>=600;
 function spLabel(){const b=$('#spPin');if(!b)return;const d=document.body.classList.contains('sdocked'),can=vWide()&&sTall()&&(sFits||!spinned);b.hidden=!can&&!d;const k=d?'sUnpin':'sPin';b.setAttribute('aria-label',t(k));b.title=t(k);b.dataset.mode=d?'hide':'pin';b.setAttribute('aria-pressed',d)}
-function placeVoices(){const side=$('#side'),vs=$('#vside'),mp=$('#morePanel');const vd=vWide()&&!vcollapsed,sd=vWide()&&sTall()&&spinned;
+function placeVoices(){const side=$('#side'),vs=$('#vside'),mp=$('#morePanel');const vd=vWide()&&!vcollapsed,sd=vWide()&&sTall()&&spinned&&!document.body.classList.contains('empty');
   document.body.classList.add('vpinned');
   if(vd){if(vs.parentNode!==side)side.prepend(vs);vs.classList.add('docked');vs.classList.remove('open');if(vsheet)setSheet2(false)}
   else if(vs.classList.contains('docked')||vs.parentNode===side||vs.closest('.stage')){document.body.appendChild(vs);vs.classList.remove('docked')}
@@ -43,10 +43,12 @@ $('#vside').addEventListener('scroll',closeVol);addEventListener('resize',placeV
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(song)draw()});ro.observe($('#rollbox'));ro.observe($('#lyrbox'))}
 // settings popover (F3)
 const _mp=$('#morePanel');document.body.appendChild(_mp);
-function placeMore(){const b=$('#moreBtn').getBoundingClientRect(),w=_mp.offsetWidth,h=_mp.offsetHeight,m=12;
-  let left=Math.min(Math.max(m,b.right-w),innerWidth-w-m),top=b.top-h-10;if(top<m)top=Math.min(b.bottom+10,innerHeight-h-m);
-  _mp.style.left=Math.max(m,left)+'px';_mp.style.top=Math.max(m,top)+'px'}
-function setMore(open){if(_mp.classList.contains('docked'))return;if(open){_mp.style.left=_mp.style.top='';animShow(_mp)}else animHide(_mp);backdrop('more',open);$('#moreBtn').setAttribute('aria-expanded',open)}
+// the first screen has the same button and panel: the button moves next to Info while no song is open, the panel keeps only what
+// needs no song (styles.css, "settings on the first screen"); with room it drops down under the button, on phones it stays a sheet
+const noSong=()=>document.body.classList.contains('empty'),_moreHome=document.createComment('settings button');$('#moreBtn').before(_moreHome);
+function placeMore(){noSong()?$('#helpBtn').after($('#moreBtn')):_moreHome.after($('#moreBtn'));placeVoices();
+  const b=$('#moreBtn').getBoundingClientRect();_mp.style.setProperty('--under',b.bottom+8+'px');_mp.style.setProperty('--edge',innerWidth-b.right+'px')}
+function setMore(open){if(_mp.classList.contains('docked'))return;if(open){placeMore();animShow(_mp)}else animHide(_mp);backdrop('more',open);$('#moreBtn').setAttribute('aria-expanded',open)}
 
 $('#moreBtn').onclick=()=>setMore(!isOpen(_mp));
 document.addEventListener('pointerdown',e=>{if(isOpen(_mp)&&!e.target.closest('#moreBtn,#morePanel,#scrim'))setMore(false)});
@@ -55,7 +57,7 @@ placeVoices();
 // drawers: swipe to close (down on phones, right on wider screens), like vaul
 const sideDrawer=()=>matchMedia('(min-width:768px)').matches;
 function dragClose(el,close){let d=null;
-  const begin=(x,y,t)=>{if(el.classList.contains('docked'))return;const b=el.getBoundingClientRect();
+  const begin=(x,y,t)=>{if(el.classList.contains('docked')||(noSong()&&sideDrawer()))return;const b=el.getBoundingClientRect();
     d={x0:x,y0:y,t0:performance.now(),dx:0,dy:0,side:sideDrawer(),size:sideDrawer()?b.width:b.height,on:false,dead:false,
        scrolled:(()=>{for(let n=t;n&&n!==el.parentNode;n=n.parentNode)if(n.scrollTop>0)return true;return false})()};};
   const move=(x,y,e)=>{if(!d||d.dead)return;d.dx=x-d.x0;d.dy=y-d.y0;
@@ -87,6 +89,7 @@ const KS={fr:[['Espace','Lecture / pause'],['Entrée','Revenir au début'],['←
   en:[['Space','Play / pause'],['Return','Back to the start'],['← →','Previous / next bar'],['P','Edit: change notes, comment'],['C','Write a comment'],['⌘ + Return','Review and send to agent (in the comment)'],['D','Compare with the previous version'],['N  ⇧N','Next, previous change'],['Esc','Leave a mode, close'],['Hold Space','Drag the roll (Edit)'],['Shift / ⌘ + click','Add to the selection'],['Delete','Delete the selected notes (Edit)'],['J E Y','Lyrics for the selected range (Edit)'],['⌘Z  ⇧⌘Z','Undo, redo'],['?','Show this panel']]};
 function renderKS(){$('#ksList').innerHTML=(KS[LANG]||KS.en).filter((_,i)=>!document.body.classList.contains('website')||![3,4,5,9,10,11,12,13].includes(i)).map(([k,d])=>`<dt>${k.split('  ').map(x=>`<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(d)}</dd>`).join('')}
 let ksScene;function setSheet(open){const k=$('#keysheet');ksScene=ksScene||SPLASH.scene($('#ksTitle'),false,paceStep);ksScene.walk(open);if(open)k.scrollTop=0;if(open){renderKS();animShow(k)}else animHide(k);backdrop('help',open);$('#helpBtn').setAttribute('aria-expanded',open);if(open)$('#ksClose').focus({preventScroll:true})}
+$('.ksbody').append($('.credit').cloneNode(true)); // who made it, here too
 $('#helpBtn').onclick=()=>setSheet(!isOpen($('#keysheet')));$('#ksClose').onclick=()=>{setSheet(false);$('#helpBtn').focus()};
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(isOpen($('#keysheet'))){e.stopImmediatePropagation();setSheet(false);$('#helpBtn').focus();return}if(isOpen(_mp)){e.stopImmediatePropagation();setMore(false);$('#moreBtn').focus();return}}

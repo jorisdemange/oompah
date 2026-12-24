@@ -32,6 +32,9 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   arrives or when changing version (it would interrupt the rehearsal), nor after an automatic update. A tap or a key goes straight to
   the wave and does nothing else. Always yellow. With "reduce motion": a still picture and a fade, only when the app opens.
   Tests set `sessionStorage.splash` to `off`.
+- **First screen**: most visitors see only this, so its text says what a singer gets (learn your part before the next rehearsal), not what the app opens. Where
+  songs are kept is said in the Songs menu, not here (Joris). the main button is made like the play button (yellow, raised, its triangle), the others like the dock's keys (Joris). Settings is the
+  dock's own button and panel, moved next to Info while no song is open (`placeMore` in `panels.js`), showing only what needs no song.
 - **Info panel**: the same three walk over the name at its top, on the theme's accent with its own dark (`--acc`, `--on-acc`; teeth, tongue and eyes stay white), as the brand guide does for the logo and the characters; the splash stays Clock's yellow and black, like the app icon (`SPLASH.scene`, same drawing code,
   runs only while the panel is open). They also walk above the name on the first screen (same drawing, `paceFree` in `pace.js`), with the same wave slider: 170 to begin with, and it stays where it is put; here they walk out of step, one after the other (Joris),
   in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel they march to the song, all three on the beat

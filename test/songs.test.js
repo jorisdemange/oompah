@@ -50,7 +50,7 @@ test('songs on the computer: first screen, import, switch, choose where', opt, a
   const b = await launch(); t.after(() => b.close());
   const errors = [], page = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await page.goto(url);
   await page.locator('#emImport').waitFor(); assert.equal(await page.locator('.dock').isVisible(), false);
-  assert.match(await page.textContent('#emWhere'), new RegExp(path.basename(dir)));
+  await page.click('#songsBtn'); assert.match(await page.locator('#songMenu p').textContent(), new RegExp(path.basename(dir))); await page.keyboard.press('Escape');
 
   await page.setInputFiles('#file', { name: 'My tune.mid', mimeType: 'audio/midi', buffer: fs.readFileSync(MID) });
   await ready(page, 'My tune'); assert.ok(fs.existsSync(path.join(dir, 'My tune', 'My tune v1.mid')));
@@ -427,5 +427,19 @@ test('the language: the browser’s own at first, then the one chosen in the set
     await page.reload(); await page.waitForFunction(() => window.P && P.song); assert.equal(await lang(), pick);
     const again = await newPage(page.context(), errors); await again.goto(at); await again.waitForFunction(() => window.P && P.song); assert.equal(await again.evaluate(() => document.documentElement.lang), pick);
     assert.equal(await again.evaluate(() => document.querySelector('#emDemo').textContent), then); assert.deepEqual(errors, []);
+  }));
+});
+
+test('settings on the first screen: the same button and panel, without what needs a song', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  await Promise.all([[1200, true], [1200, false], [390, false]].map(async ([width, pinned]) => {
+    const errors = [], ctx = await b.newContext({ locale: 'en-GB', viewport: { width, height: 800 } }), page = await newPage(ctx, errors); if (pinned) await ctx.addInitScript(() => localStorage.setItem('spin', '1'));
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('#morePanel .srow')].filter((x) => x.offsetHeight).map((x) => x.querySelector('.slbl').textContent)), shut = () => page.waitForFunction(() => document.querySelector('#morePanel').hidden);
+    await page.goto(at); await page.locator('.hright #helpBtn + #moreBtn').click(); await page.waitForFunction(() => document.querySelector('#morePanel').classList.contains('in')); assert.deepEqual(await rows(), ['Theme', 'Language']);
+    await page.click('[data-pal=forest]'); assert.equal(await page.evaluate(() => document.documentElement.dataset.palette), 'forest'); await page.click('[data-lang=fr]'); assert.match(await page.textContent('#emDemo'), /^Charger/);
+    await page.keyboard.press('Escape'); await shut(); await page.click('#moreBtn'); await page.mouse.click(20, 300); await shut();
+    assert.deepEqual(await page.locator('.app>.credit a:visible').evaluateAll((l) => l.map((x) => x.href)), ['https://jorisdemange.fr/', 'https://github.com/jorisdemange/oompah']); // who made it: first screen only
+    await page.click('#emDemo'); await ready(page, DEMO); assert.equal(await page.locator('.dock #moreBtn').count(), 1); assert.equal(await page.locator('.app>.credit').isVisible(), false); await page.click('#helpBtn'); await page.locator('.ksbody .credit').scrollIntoViewIfNeeded(); assert.equal(await page.locator('.ksbody .credit a:visible').count(), 2); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#scrim').hidden); assert.equal(await page.locator('#moreBtn').count(), 1); assert.equal(await page.evaluate(() => document.body.classList.contains('sdocked')), pinned);
+    if (!pinned) await page.click('.dock #moreBtn'); assert.ok((await rows()).length >= 9); assert.equal(await page.evaluate(() => document.documentElement.dataset.palette + document.documentElement.lang), 'forestfr'); assert.deepEqual(errors, []);
   }));
 });
