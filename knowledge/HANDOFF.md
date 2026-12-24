@@ -34,7 +34,7 @@ Built and tested end to end in a browser (Playwright) on the waltz example:
   plans to rewrite the skill, and that needs no change to the installer.
 - The agent skill (`skill/oompah/`) and the project-folder instructions (`templates/AGENTS.md`).
 
-Not done yet (see the roadmap): MCP server, Joris's rebrand, broader unit tests for `lib/`, the static/browser-only build.
+Not done yet (see the roadmap): MCP server, Joris's rebrand, the same song on several devices. Where songs live, and why not on GitHub: end of `docs/SPEC.md`.
 
 ## The code in one minute
 

@@ -1,11 +1,12 @@
-/* Link between the player and a project folder served by `oompah`.
+/* Link between the player and a song: a project folder served by `oompah`, or one kept in this browser (library.js).
    - loads the newest version from the folder (no MIDI is built into the app)
    - follows the folder live: a version saved by the agent opens by itself, with a count of what changed
    - mirrors the singer's marks, edits and lyric changes into feedback.json for the agent
    - saves edits made in the player as the next version
-   Without the server (the page opened as a file, or a static host) the player still works: open or drop a MIDI file. */
+   Both answer the same requests, through `api`. Without the server there is no agent: no Send button, no live changes. */
 window.OOMPAH = (() => {
-  let server = false, folder = '', project = null, versions = [], head = null, held = null, base = null, lyrRev = 0, agent = null, given = new Set(), fbTimer = null, lyrTimer = null, lastFeedbackJSON = '';
+  let server = false, linked = false, ns = '', api = null, // server: an `oompah` server is there; linked: a song is open
+     folder = '', project = null, versions = [], head = null, held = null, base = null, lyrRev = 0, agent = null, given = new Set(), fbTimer = null, lyrTimer = null, lastFeedbackJSON = '';
   const loaded = new Map(); // file -> song
   const $ = (s, in_ = document) => in_.querySelector(s);
   const toast = (msg, ms = 6000, action = null) => {
@@ -65,7 +66,7 @@ window.OOMPAH = (() => {
 
   /* build a song from a version file */
   async function loadVersion(file, { quiet = false } = {}) {
-    const res = await fetch('/api/file/' + encodeURIComponent(file), { cache: 'no-store' });
+    const res = await api('/api/file/' + encodeURIComponent(file), { cache: 'no-store' });
     if (!res.ok) throw new Error(file + ': ' + res.status);
     const buf = await res.arrayBuffer();
     const m = new Midi(buf);
@@ -143,7 +144,7 @@ window.OOMPAH = (() => {
   const items = (fb) => (fb ? [...fb.marks, ...fb.edits, ...fb.lyrics].map((x) => x.text + '\n' + (x.comment || '')) : []);
   const waiting = () => items(feedbackPayload()).filter((x) => agent !== 'working' || !given.has(x)).length; // not sent yet
   function agentUI() {
-    if (!server) return;
+    if (!server || !linked) return;
     document.body.dataset.agent = agent || '';
     const b = $('#sendBtn'), n = waiting(), busy = agent === 'working' && !n; b.hidden = false;
     b.classList.toggle('due', n > 0); $('.slbl', b).textContent = P.t(busy ? 'working' : 'send');
@@ -172,32 +173,37 @@ window.OOMPAH = (() => {
     agentUI();
   }
   function changed() {
-    if (!server) return;
+    if (!linked) return;
     agentUI();
-    clearTimeout(fbTimer);
-    fbTimer = setTimeout(() => {
-      const fb = feedbackPayload(); if (!fb) return;
-      const j = JSON.stringify(fb); if (j === lastFeedbackJSON) return; lastFeedbackJSON = j;
-      fetch('/api/feedback', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: j }).catch(() => {});
-    }, 400);
+    clearTimeout(fbTimer); fbTimer = setTimeout(saveFeedback, 400);
   }
+  async function saveFeedback() {
+    clearTimeout(fbTimer);
+    const fb = feedbackPayload(); if (!fb) return;
+    const j = JSON.stringify(fb); if (j === lastFeedbackJSON) return; lastFeedbackJSON = j;
+    await api('/api/feedback', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: j }).catch(() => {});
+  }
+  async function flush() { if (!linked) return; await saveFeedback(); if (lyrTimer) await saveLyrics(); }
   function lyricsChanged() {
-    if (!server) return;
+    if (!linked) return;
     changed();
     clearTimeout(lyrTimer);
     const s = P.song; if (!s || !s.lyr) return;
     s.lyrRev = ++lyrRev; // lyrics belong to the project: other versions pick them up when they are opened
-    lyrTimer = setTimeout(() => {
-      // the whole lyric line as spans that differ from the default token
-      const spans = []; const B = s.beats; const d = project.lyrics && project.lyrics.default;
-      for (let i = 0; i < B.length;) {
-        const k = s.lyr[i]; if (k === d) { i++; continue; }
-        let j = i; while (j + 1 < B.length && s.lyr[j + 1] === k) j++;
-        spans.push({ token: k, from: `${B[i].bar}.${B[i].b}`, to: `${B[j].bar}.${B[j].b}` }); i = j + 1;
-      }
-      project.lyrics = { ...(project.lyrics || {}), spans };
-      fetch('/api/lyrics', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spans }) }).catch(() => {});
-    }, 600);
+    lyrTimer = setTimeout(saveLyrics, 600);
+  }
+  async function saveLyrics() {
+    clearTimeout(lyrTimer); lyrTimer = null;
+    // the whole lyric line as spans that differ from the default token
+    const s = P.song; if (!s || !s.lyr) return;
+    const spans = []; const B = s.beats; const d = project.lyrics && project.lyrics.default;
+    for (let i = 0; i < B.length;) {
+      const k = s.lyr[i]; if (k === d) { i++; continue; }
+      let j = i; while (j + 1 < B.length && s.lyr[j + 1] === k) j++;
+      spans.push({ token: k, from: `${B[i].bar}.${B[i].b}`, to: `${B[j].bar}.${B[j].b}` }); i = j + 1;
+    }
+    project.lyrics = { ...(project.lyrics || {}), spans };
+    await api('/api/lyrics', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spans }) }).catch(() => {});
   }
   function feedbackFromDisk(fb) {
     if (!fb) return;
@@ -209,7 +215,7 @@ window.OOMPAH = (() => {
     if (!(fb.edits || []).length && !(fb.ops || []).length) {
       if (held && P.song && held.version !== P.song.file) held = null;
       [...loaded.keys()].forEach((f) => { if (f !== head && loaded.get(f) !== P.song) loaded.delete(f); });
-      try { Object.keys(localStorage).filter((k) => k.startsWith('edits:') && (!P.song || k !== 'edits:' + P.song.title)).forEach((k) => localStorage.removeItem(k)); } catch (_) { /* ignore */ }
+      try { Object.keys(localStorage).filter((k) => k.startsWith('edits:' + ns) && (!P.song || k !== 'edits:' + ns + P.song.title)).forEach((k) => localStorage.removeItem(k)); } catch (_) { /* ignore */ }
     }
     lastFeedbackJSON = JSON.stringify(feedbackPayload() || {});
     agentUI();
@@ -230,15 +236,12 @@ window.OOMPAH = (() => {
     const s = P.song; if (!s) return;
     if (!P.changes().filter((l) => !/^\s*Lyrics:/.test(l)).length) { P.emsg(P.t('noChanges')); return; }
     const bytes = currentMidi();
-    if (!server) { // no project folder: download the file instead
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'audio/midi' }));
-      a.download = (s.title || 'arrangement') + ' (edited).mid'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return;
-    }
-    const res = await fetch('/api/versions?from=' + encodeURIComponent(s.file || ''), { method: 'POST', body: bytes });
+    if (!s.file) return;
+    const res = await api('/api/versions?from=' + encodeURIComponent(s.file || ''), { method: 'POST', body: bytes });
     const j = await res.json();
     if (!res.ok) { P.emsg(j.error || 'error'); return; }
     versions = j.versions || versions;
-    try { localStorage.removeItem('edits:' + s.title); } catch (_) { /* ignore */ }
+    try { localStorage.removeItem('edits:' + ns + s.title); } catch (_) { /* ignore */ }
     P.emsg(P.t('savedAs', { file: title(j.file) }));
     await openVersion(j.file, true);
     loaded.delete(s.file); // its edits are in the new version now: opened again, it shows the file as saved
@@ -246,10 +249,12 @@ window.OOMPAH = (() => {
 
   function listen() {
     const es = new EventSource('/api/events');
+    es.addEventListener('song', () => location.reload()); // another song was opened
     es.addEventListener('versions', async (e) => {
       const d = JSON.parse(e.data); versions = d.versions || versions;
       const last = versions[versions.length - 1];
       versionUI();
+      if (!linked && last) { location.reload(); return; } // the folder's first song
       if (last && last.file !== head) { try { await openVersion(last.file, versions.some((v) => v.file === head)); } catch (err) { toast(String(err.message || err)); } }
     });
     es.addEventListener('feedback', (e) => { const d = JSON.parse(e.data); feedbackFromDisk(d.feedback);
@@ -309,32 +314,40 @@ window.OOMPAH = (() => {
     addEventListener('resize', () => closeMenu());
   }
 
-  function demoSong() { const s = P.demo(); s.title = P.t('demoTitle'); return s; }
+  // with nothing open, a silent song keeps the player's code going behind the first screen
+  function blank() { P.songs.push(P.blank()); P.switchTo(0); renderLyricButtons(); }
 
   async function boot() {
-    let st = null;
+    let st = null, problem = null;
     if (location.protocol.startsWith('http')) {
-      try { const r = await fetch('/api/project', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { /* no server */ }
+      try { const r = await fetch('/api/project', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { /* no server: the website */ }
     }
-    const saveBtn = $('#esave'); if (saveBtn) saveBtn.onclick = () => saveVersion().catch((e) => P.emsg(String(e.message || e)));
-    if (!st) { // standalone: demo until a file is opened
-      document.body.classList.add('standalone');
-      P.songs.push(demoSong()); P.switchTo(0); renderLyricButtons(); return;
+    server = !!(st && 'versions' in st); api = server ? fetch.bind(window) : LIBRARY.api;
+    if (!server) {
+      const inLink = SHARE.inLink();
+      if (inLink) try { await LIBRARY.add(await SHARE.unpack(inLink)); } catch (_) { problem = P.t('badLink'); }
+      st = await (await api('/api/project')).json();
+      addEventListener('hashchange', () => { if (SHARE.inLink()) location.reload(); });
     }
-    server = true; folder = st.dir; agent = st.agent; document.body.classList.add('linked');
+    linked = !!st.id; ns = linked ? st.id + '\n' : ''; folder = st.dir || ''; agent = st.agent; versions = st.versions || [];
+    document.body.classList.add(server ? 'linked' : 'website');
+    $('#esave').onclick = () => saveVersion().catch((e) => P.emsg(String(e.message || e)));
     $('#sendBtn').onclick = () => review().catch((e) => toast(String(e.message || e)));
-    menuEvents(); applyProject(st.project); versions = st.versions || [];
-    if (versions.length) {
+    menuEvents(); applyProject(st.project);
+    P.marks = ((st.feedback && st.feedback.marks) || []).map((m) => ({ text: m.text, com: m.comment || '' })); // this song's, not the last one's
+    if (linked) {
       // back where the singer was: on an older version if that is where the unsent feedback was made
       const f = st.feedback, back = f && f.newest === newest() && f.version !== newest() && versions.some((v) => v.file === f.version) && ['marks', 'edits', 'lyrics'].some((k) => (f[k] || []).length);
       if (back) { head = newest(); base = f.version; }
       try { await openVersion(back ? f.version : newest(), false); }
-      catch (e) { P.songs.push(demoSong()); P.switchTo(0); toast(String(e.message || e)); }
-    } else { P.songs.push(demoSong()); P.switchTo(0); toast(P.t('emptyFolder'), 10000); }
+      catch (e) { linked = false; blank(); problem = String(e.message || e); }
+    } else blank();
     if (st.feedback) feedbackFromDisk(st.feedback); else changed();
     given = new Set(items(feedbackPayload())); agentUI(); // reloaded while the agent works: what is there was sent
-    listen();
+    await SONGS.init(api, st);
+    if (problem) toast(problem, 10000);
+    if (server) listen();
   }
 
-  return { boot, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return server; }, get project() { return project; } };
+  return { boot, toast, flush, versionUI, changed, commented, lyricsChanged, saveVersion, currentMidi, get linked() { return linked; }, get ns() { return ns; }, get project() { return project; } };
 })();

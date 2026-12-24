@@ -12,6 +12,8 @@ import { sendToAgent, readAgent } from '../lib/agent.js';
 import { installSkill } from '../lib/skill.js';
 import { listVersions, nextVersionName, readProject, versionNumber } from '../lib/project.js';
 
+process.env.OOMPAH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-home-')); // not the singer's own list of songs
+
 const EX = new URL('../examples/symphonie-en-jean-majeur/', import.meta.url).pathname;
 const V29 = path.join(EX, 'Symphonie en Jean majeur v29.mid');
 
@@ -149,7 +151,7 @@ test('demo copies the example, reopens it later, and leaves other folders alone'
 test('skill --install: installs, updates an untouched copy, never overwrites an edited one', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-skill-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const env = { ...process.env, HOME: home, USERPROFILE: home, OOMPAH_HOME: path.join(home, '.oompah') };
   delete env.CLAUDE_CONFIG_DIR; delete env.CODEX_HOME;
   const run = (...a) => { const r = spawnSync(process.execPath, [BIN, 'skill', ...a], { env, encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
   const claude = path.join(home, '.claude', 'skills', 'oompah'), codex = path.join(home, '.agents', 'skills', 'oompah');

@@ -10,6 +10,7 @@ import { check, formatIssues } from '../lib/check.js';
 import { diff, formatDiff } from '../lib/diff.js';
 import { applyOps } from '../lib/apply.js';
 import { waitForFeedback, clearAgent, takenFeedback, versionToEdit } from '../lib/agent.js';
+import { createSong, remember } from '../lib/songs.js';
 import { agents, installSkill } from '../lib/skill.js';
 import {
   resolveTarget, logVersion, madeFrom, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
@@ -97,7 +98,7 @@ async function main() {
   if (cmd === 'serve' || cmd === 'demo') {
     const dir = path.resolve(pos[0] || '.');
     if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${dir}`);
-    if (!listVersions(dir).length) console.log(`No .mid file in ${dir} yet. Drop one in the player, or run: oompah init ${pos[0] || '.'} --from your-file.mid`);
+    if (!listVersions(dir).length) console.log(`No .mid file in ${dir} yet. The player will ask for one.`);
     const { startServer } = await import('../server/server.js');
     const { url } = await startServer({ dir, port: +(opt.port || 4321) });
     console.log(`Oompah is playing ${path.basename(dir)} at ${url}\nNew versions saved in this folder appear in the player by themselves. Ctrl+C to stop.`);
@@ -113,24 +114,8 @@ async function main() {
     fs.mkdirSync(dir, { recursive: true });
     if (!opt.from) throw new Error('init needs --from your-file.mid');
     const src = path.resolve(opt.from);
-    const midi = loadMidi(src);
-    const title = opt.title || baseName(src);
-    const name = versionNumber(src) !== null ? path.basename(src) : `${title} v1.mid`;
-    fs.copyFileSync(src, path.join(dir, name));
-    const proj = readProject(dir) || {
-      title,
-      versionPrefix: title,
-      voices: voices(midi).map((v) => { const ps = v.track.notes.map((n) => n.midi); return { name: v.name, range: [noteName(Math.min(...ps)), noteName(Math.max(...ps))] }; }),
-      constraints: { lowest: opt.lowest || null, highest: opt.highest || null, maxLeap: 9, monophonic: true, keepBelow: [] },
-      sections: [],
-      lyrics: null,
-      notes: 'Anything the agent should know about this arrangement: style, singers, what to avoid.',
-    };
-    writeProject(dir, proj);
-    for (const f of ['AGENTS.md', 'CLAUDE.md']) {
-      const to = path.join(dir, f);
-      if (!fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, 'templates', 'AGENTS.md'), to);
-    }
+    const { file: name } = createSong({ dir, bytes: fs.readFileSync(src), name: path.basename(src), title: opt.title, lowest: opt.lowest, highest: opt.highest });
+    remember(dir);
     console.log(`Project ready in ${dir}\n  ${name}\n  project.json (set the singers' ranges and rules here)\n  AGENTS.md, CLAUDE.md (instructions for Codex and Claude Code)\nOpen it: oompah ${pos[0] || '.'}`);
     return;
   }

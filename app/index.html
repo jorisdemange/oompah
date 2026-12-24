@@ -12,8 +12,9 @@
   <div class="ttl"><h1 id="ftitle"></h1><div class="meta"><button id="verBtn" class="vertag" aria-haspopup="menu" aria-expanded="false" aria-controls="verMenu" hidden><span id="verTxt"></span><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><p class="sub" id="sub" data-i18n="loading">Loading the six-voice arrangement…</p></div></div>
   <div class="tabs" id="tabs" role="tablist" data-i18n-aria="tabsAria" aria-label="Open MIDI files"></div>
   <div class="hright"><div class="modesw"><button id="editBtn" class="iconbtn" aria-keyshortcuts="P" aria-pressed="false" data-i18n-title="editTitle" data-i18n-aria="editBtn" title="Change notes, or say what should change (P)" aria-label="Edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button id="sendBtn" class="iconbtn sendbtn" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 10.5 13.5"/><path d="M20.5 3.5 14.3 20.5l-3.8-7-7-3.8z"/></svg><span class="slbl"></span><b class="sn" hidden></b></button></div>
-  <button id="helpBtn" class="helpbtn" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keysheet" data-i18n-aria="helpAria" aria-label="Keyboard shortcuts" data-i18n-title="helpTitle" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01" stroke-width="2.4"/></svg></button><label class="load"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-6l-2-2.5H6a2 2 0 0 0-2 2z"/></svg><span data-i18n="open">Open MIDI</span><input type="file" id="file" accept=".mid,.midi,audio/midi"></label></div>
+  <button id="helpBtn" class="helpbtn" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keysheet" data-i18n-aria="helpAria" aria-label="Keyboard shortcuts" data-i18n-title="helpTitle" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01" stroke-width="2.4"/></svg></button><button id="songsBtn" class="load" aria-haspopup="menu" aria-expanded="false" aria-controls="songMenu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-6l-2-2.5H6a2 2 0 0 0-2 2z"/></svg><span data-i18n="songs">Songs</span></button><input type="file" id="file" accept=".mid,.midi,audio/midi" hidden></div>
 </header>
+<section id="empty" class="empty" hidden><h2 data-i18n="emTitle"></h2><p data-i18n="emText"></p><div class="embtns"><button id="emImport" class="emmain" data-i18n="importMidi">Import MIDI file</button><button id="emDemo" data-i18n="loadDemo">Load demo</button></div><p id="emWhere" class="emwhere"></p></section>
 <main class="stage">
 <section class="deck" data-i18n-aria="playerAria" aria-label="Player">
   <div class="lcd">
@@ -50,6 +51,13 @@
   <p id="rcBase"></p><div id="rcBody"></div><p id="rcNote" role="status"></p>
   <div class="rcfoot"><button id="rcCancel" data-i18n="cancel">Cancel</button><button id="rcSend"></button></div>
 </div>
+<div id="songMenu" class="vermenu songmenu" role="menu" data-i18n-aria="songs" aria-label="Songs" hidden></div>
+<div id="folders" class="sheet" role="dialog" aria-modal="true" aria-labelledby="fdTitle" aria-describedby="fdHint" tabindex="-1" hidden>
+  <div class="sheethead"><h2 id="fdTitle"></h2><button id="fdClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="fdHint"></p><div class="fdbar"><button id="fdUp" data-i18n-aria="folderUp" aria-label="Parent folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.5l6 6"/></svg></button><span id="fdPath"></span></div>
+  <ul id="fdList"></ul>
+  <div class="rcfoot"><button id="fdCancel" data-i18n="cancel">Cancel</button><button id="fdOk"></button></div>
+</div>
 <button id="vfab" class="fab" aria-controls="vside" aria-expanded="false" data-i18n-aria="voices" aria-label="Voices" data-i18n-title="voices" title="Voices"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 18V9M10 18V5M15 18v-7M20 18V8"/></svg></button>
 <div class="scrim" id="scrim" hidden></div>
 <div id="morePanel" class="morep drawer" role="dialog" data-i18n-aria="more" aria-label="Settings" hidden>
@@ -76,7 +84,10 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
 <script src="vendor/Midi.js"></script>
 <script src="compare.js"></script>
+<script src="library.js"></script>
+<script src="share.js"></script>
 <script src="link.js"></script>
+<script src="songs.js"></script>
 <script src="player/util.js"></script>
 <script src="player/i18n.js"></script>
 <script src="player/song.js"></script>

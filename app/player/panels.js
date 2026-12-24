@@ -6,7 +6,7 @@ const vWide=()=>innerWidth>=900;
 function pinLabel(){const b=$('#pinBtn');if(!b)return;const st=document.body.classList.contains('vstatic');const k=st?'vHide':(vWide()?'vPin':'close');b.setAttribute('aria-label',t(k));b.title=t(k);b.dataset.mode=st?'hide':(vWide()?'pin':'close');b.setAttribute('aria-pressed',st)}
 // shared backdrop and open/close animation for panels (sheet, popover, dialog)
 const _owners=new Set();
-function backdrop(owner,on){const el=$('#scrim');on?_owners.add(owner):_owners.delete(owner);el.classList.toggle('plain',!_owners.has('help')&&!_owners.has('recap'));
+function backdrop(owner,on){const el=$('#scrim');on?_owners.add(owner):_owners.delete(owner);el.classList.toggle('plain',!['help','recap','#folders'].some(x=>_owners.has(x)));
   if(_owners.size){if(el.hidden){el.hidden=false;void el.offsetWidth}el.classList.add('in')}
   else{el.classList.remove('in');setTimeout(()=>{if(!_owners.size)el.hidden=true},220)}}
 const isOpen=el=>el.classList.contains('in');

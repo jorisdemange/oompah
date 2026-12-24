@@ -5,6 +5,9 @@
 //   POST /api/versions           body = MIDI bytes; saved as the next version (?from=<the version it was edited from>)
 //   PUT  /api/feedback           body = feedback JSON from the app
 //   POST /api/send               body = feedback JSON; saved, and handed to the agent running `oompah wait`
+//   GET  /api/songs              the singer's songs on this computer, and where new ones go
+//   POST /api/songs?name=        body = MIDI bytes; a new song folder is made for it, and opened
+//   POST /api/songs/open|remove|home|demo, /api/reveal, GET /api/folders?path=   switch, forget, choose folders
 //   PUT  /api/lyrics             body = { spans: [...] } -> project.json lyrics.spans
 //   GET  /api/events             server-sent events: versions | project | feedback | agent
 //
@@ -12,12 +15,14 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
   readProject, writeProject, versionsWithOrigin, logVersion, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
 } from '../lib/project.js';
 import { readAgent, sendToAgent } from '../lib/agent.js';
+import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, browse, isSong, tidy } from '../lib/songs.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(here, '..', 'app');
@@ -25,8 +30,13 @@ const require = createRequire(import.meta.url);
 const MIDI_LIB = require.resolve('@tonejs/midi/build/Midi.js');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.mid': 'audio/midi' };
 
+function showFolder(dir) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+  spawn(cmd, [dir], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
 export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = false } = {}) {
-  dir = path.resolve(dir);
+  dir = path.resolve(dir); // changes when the singer opens another song
   const clients = new Set();
   // file -> its content as the app last saw it (written by us, or already announced). A change is "outside" when the
   // content differs. Not a time window: an agent may write right after the app does, and that must not be missed.
@@ -41,7 +51,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
 
   const agentState = () => readAgent(dir)?.state || null;
   const state = () => ({
-    dir, name: path.basename(dir),
+    id: isSong(dir) ? dir : null, where: tidy(dir), dir, name: path.basename(dir),
     project: readProject(dir),
     versions: versionsWithOrigin(dir),
     feedback: readFeedback(dir),
@@ -57,7 +67,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
   // watch the folder (debounced per file)
   const timers = new Map();
   let watcher = null;
-  try {
+  const watch = () => { try {
     watcher = fs.watch(dir, (ev, f) => {
       if (!f) return;
       clearTimeout(timers.get(f));
@@ -67,7 +77,13 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         else if (f === FEEDBACK_FILE && !isSeen(f)) sendFeedback();
       }, 250));
     });
-  } catch (e) { log('  (could not watch the folder; reload the page to see new versions)'); }
+  } catch (e) { log('  (could not watch the folder; reload the page to see new versions)'); } };
+  watch(); if (isSong(dir)) remember(dir);
+  // another song: every page showing this one starts again on it
+  const openSong = (to) => {
+    watcher?.close(); timers.forEach(clearTimeout); timers.clear(); seen.clear();
+    dir = to; agent = agentState(); markSeen(FEEDBACK_FILE); remember(dir); watch(); log(`  opened: ${dir}`); send('song', { id: dir });
+  };
 
   const body = (req, limit = 20e6) => new Promise((res, rej) => {
     const chunks = []; let n = 0;
@@ -83,6 +99,8 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
       const p = url.pathname;
       // only accept requests from this machine's pages (no other website can drive the API)
       const origin = req.headers.origin;
+      // a name that points here from elsewhere (DNS rebinding) sends no Origin on reads: check the address too
+      if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return json(res, 403, { error: 'forbidden host' });
       if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return json(res, 403, { error: 'forbidden origin' });
 
       if (p === '/api/project' && req.method === 'GET') return json(res, 200, state());
@@ -108,6 +126,20 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         if (p === '/api/send') sendToAgent(dir);
         return json(res, 200, { ok: true });
       }
+      if (p === '/api/songs' && req.method === 'GET') { const home = songsHome(dir); return json(res, 200, { songs: knownSongs(), home: { path: home, where: tidy(home) } }); }
+      if (p === '/api/folders' && req.method === 'GET') return json(res, 200, browse(url.searchParams.get('path')));
+      if (p === '/api/songs' && req.method === 'POST') {
+        const made = createSong({ parent: songsHome(dir), bytes: await body(req), name: safeName(url.searchParams.get('name') || '') || 'Song.mid' });
+        openSong(made.dir); return json(res, 200, { id: dir, where: tidy(dir) });
+      }
+      if (p.startsWith('/api/songs/') && req.method === 'POST') {
+        const b = JSON.parse((await body(req, 1e5)).toString('utf8') || '{}'), act = p.slice(11);
+        if (act === 'open') { if (!path.isAbsolute(b.id || '') || !isSong(b.id)) return json(res, 404, { error: `no song in ${b.id}` }); openSong(b.id); return json(res, 200, { id: dir }); }
+        if (act === 'demo') { openSong(createDemo(songsHome(dir))); return json(res, 200, { id: dir, where: tidy(dir) }); }
+        if (act === 'home') { setHome(b.path || ''); return json(res, 200, { ok: true }); }
+        if (act === 'remove') { forget(b.id); return json(res, 200, { ok: true }); } // only from the list
+      }
+      if (p === '/api/reveal' && req.method === 'POST') { showFolder(dir); return json(res, 200, { ok: true }); }
       if (p === '/api/lyrics' && req.method === 'PUT') {
         const { spans } = JSON.parse((await body(req, 2e6)).toString('utf8'));
         const proj = readProject(dir) || {};

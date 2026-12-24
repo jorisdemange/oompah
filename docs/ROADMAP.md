@@ -36,13 +36,13 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - Done: **quieter `oompah check`**: errors and what is new since the last version; syllables and breaths are hints;
   parallel fifths and octaves removed (a classical rule, not how these arrangements work).
+- Done: **Songs menu and first screen** (import, demo, switch songs, choose folders, share link, download); each song has
+  its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
+- Rehearse with a real friend on a real phone, from a link.
+- **One song on all of Joris's devices.** Today a new version needs a new link, and phone comments don't reach the agent.
+  Not on GitHub (songs stay private, no commit per change). iCloud is possible for the folders on a Mac. To decide after using links.
 - Small gaps the agent reported: no op makes existing notes softer; `dump` reads one range of bars at a time.
 - Try the whole loop with Codex.
-
-## Then: a link to practise with
-
-- **Browser-only player** with the song inside: send people a link, they practise in Oompah itself. Their part is the F
-  (focus) button: one voice forward, the others back. No agent, no install, nothing to export.
 
 ## Wanted, not now
 
@@ -52,6 +52,8 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 ## Wishlist, much later
 
+- **Two songs in tabs**, switching at the same bar (Joris: the full orchestral score against his six voices). The code is kept
+  and tested (`openBeside` in `app/player/files.js`), not in the interface.
 - Choir features: several singers per voice, ranges per singer, part assignment.
 - Comparing versions when bars were inserted or removed (today everything after the insertion counts as changed).
 

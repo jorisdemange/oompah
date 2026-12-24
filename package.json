@@ -17,7 +17,8 @@
   ],
   "scripts": {
     "start": "node bin/oompah.js examples/symphonie-en-jean-majeur",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "site": "node scripts/build-site.js"
   },
   "engines": {
     "node": ">=18"

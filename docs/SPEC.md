@@ -45,7 +45,7 @@ Requests with an `Origin` other than localhost are refused.
 ## Player (`app/`)
 
 `index.html`, `styles.css`, `player/` (one file per part: song, audio, transport, roll, marking, editing, lyrics...),
-`main.js` (starts it), plus `link.js` for the project folder. Without the server it runs standalone: a demo, and Open/drop a MIDI file; "Save as new version" downloads.
+`main.js` (starts it), plus `link.js` for the project folder. `songs.js` is the Songs menu and the first screen, `share.js` puts a song in a link. Without the server (the website, `npm run site`) `library.js` answers the same `/api` requests from IndexedDB: songs and versions stay in that browser, and there is no agent.
 
 ## CLI (`bin/oompah.js`)
 
@@ -85,3 +85,14 @@ up with the notes (a word nobody sings or that starts before its first note, an 
 exist). Notes: seconds between voices sounding together; fewer notes than a word's `syllables`; no rest before a word with
 `breath`. `skip` spans are ignored. The report lists errors and what is new since the version the file was made from;
 `--all` lists everything.
+
+## Where songs live (Joris, 24 Dec 2026)
+
+- GitHub hosts the player (GitHub Pages) and the demo, never anyone's songs. No commit is needed to change a song.
+- **On a computer** (`oompah`): one folder per song, anywhere. `~/.oompah/songs.json` lists the folders opened before and
+  where new songs go (`home`; if not chosen, beside the open song). Removing a song from the list never touches its folder.
+- **On the website**: in that browser's own storage. Deleting is final, so it asks twice.
+- **Between people and devices**: a link. The song (one version, lyrics, sections) is compressed into the part after `#`,
+  which browsers don't send to servers. It is a snapshot: a new version is a new link. Opening the same link twice is the
+  same song. What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
+- Nothing is loaded by default: the first screen offers "Import MIDI file" and "Load demo".

@@ -15,6 +15,8 @@ const BIN = path.join(ROOT, 'bin', 'oompah.js');
 const EXAMPLE = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur');
 const SONG = 'Symphonie en Jean majeur';
 
+process.env.OOMPAH_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-home-')); // not the singer's own list of songs
+
 let chromium = null;
 try { ({ chromium } = await import('playwright')); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
 
@@ -178,11 +180,12 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   assert.equal(await page.locator('#toastBtn').isVisible(), true);
   assert.equal(await page.getAttribute('.trk[data-i="0"] [data-a="s"]', 'aria-pressed'), 'true');
 
-  // a file opened by hand gets its own tab; the song's tab can't be closed
-  await page.setInputFiles('#file', path.join(EXAMPLE, `${SONG} v29.mid`));
+  // tabs, off in the interface for now: a file beside the song, at the same bar, and the song's tab can't be closed
+  await page.evaluate(async (b) => openBeside(new File([Uint8Array.from(b)], 'Full score.mid')), [...fs.readFileSync(path.join(EXAMPLE, `${SONG} v29.mid`))]);
   await page.waitForFunction(() => document.querySelectorAll('#tabs .tab').length === 2);
   assert.equal(await page.locator('#tabs .x').count(), 1);
   assert.equal(await page.locator('#verBtn').isVisible(), false);
+  assert.match(await page.textContent('#pos'), /^10\.1/);
 
   // saving from the player makes the next version, and the old one shows as it was saved
   await page.locator('#tabs button[data-t="0"]').click(); await version('v31');

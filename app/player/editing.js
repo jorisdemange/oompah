@@ -17,18 +17,21 @@ function revertChanges(L){pushUndo();L.forEach(c=>{if(c.kind==='lyr'){for(let i=
   if(L.some(c=>c.kind==='lyr'))saveLyr();esel=new Set();commit()}
 function editInfo(){renderMarks()}
 function refitT(tr){tr.notes.sort((a,b)=>a.t-b.t);if(tr.notes.length){tr.lo=Math.min(...tr.notes.map(n=>n.p));tr.hi=Math.max(...tr.notes.map(n=>n.p))}}
+const ek=(s={title:''})=>'edits:'+(window.OOMPAH&&OOMPAH.ns||'')+s.title; // kept per song: two songs can both have a "v2"
 /* edits are saved with each note's original pitch and time, so a new version of the arrangement can pick up the ones not baked in yet */
 function saveEdits(){if(window.OOMPAH)OOMPAH.changed();if(!song.title)return;const tr=song.tracks.map(t=>{const cur=new Map(t.notes.map(n=>[n.id,n]));const o={};t.orig.forEach(x=>{const n=cur.get(x.id);if(!n)o[x.id]={f:[x.p,x.t],to:0};else if(n.p!==x.p||n.t!==x.t)o[x.id]={f:[x.p,x.t],to:[n.p,n.t]}});return o});
   const any=tr.some(o=>Object.keys(o).length);
-  try{if(any||localStorage.getItem('edits:'+song.title))localStorage.setItem('edits:'+song.title,JSON.stringify({v:2,at:Date.now(),names:song.tracks.map(t=>t.name),tr}))}catch(_){}}
-function restoreEdits(s){if(!s.title)return;let e=null;try{e=JSON.parse(localStorage.getItem('edits:'+s.title)||'null')}catch(_){}
+  try{if(any||localStorage.getItem(ek(song)))localStorage.setItem(ek(song),JSON.stringify({v:2,at:Date.now(),names:song.tracks.map(t=>t.name),tr}))}catch(_){}}
+function restoreEdits(s){if(!s.title)return;let e=null;
+  try{const old='edits:'+s.title,v=localStorage.getItem(old);if(ek(s)!==old&&v){if(!localStorage.getItem(ek(s)))localStorage.setItem(ek(s),v);localStorage.removeItem(old)}}catch(_){} // saved before songs had their own keys
+  try{e=JSON.parse(localStorage.getItem(ek(s))||'null')}catch(_){}
   if(e&&e.v===2){s.tracks.forEach((tr,i)=>{const o=(e.tr||[])[i];if(!o)return;tr.notes=tr.notes.filter(n=>!(o[n.id]&&o[n.id].to===0));tr.notes.forEach(n=>{const v=o[n.id];if(v&&Array.isArray(v.to)){n.p=v.to[0];n.t=v.to[1]}});refitT(tr)});return}
   if(Array.isArray(e)){s.tracks.forEach((tr,i)=>{const o=e[i];if(!o)return;tr.notes=tr.notes.filter(n=>o[n.id]!==0);tr.notes.forEach(n=>{const v=o[n.id];if(Array.isArray(v)){n.p=v[0];n.t=v[1]}});refitT(tr)});return}
   carryEdits(s)}
 function carryEdits(s){if(s.older)return;let best=null;
-  try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(!key||!key.startsWith('edits:')||key==='edits:'+s.title)continue;let e;try{e=JSON.parse(localStorage.getItem(key))}catch(_){continue}
+  try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(!key||!key.startsWith(ek())||key===ek(s))continue;let e;try{e=JSON.parse(localStorage.getItem(key))}catch(_){continue}
     if(!e||e.v!==2||!Array.isArray(e.tr)||!e.tr.some(o=>o&&Object.keys(o).length))continue;if(!best||e.at>best.e.at)best={key,e}}}catch(_){}
-  if(!best)return;const from=best.key.slice(6),E=best.e,lost=[],near=(a,b)=>Math.abs(a-b)<.02;let n=0;
+  if(!best)return;const from=best.key.slice(ek().length),E=best.e,lost=[],near=(a,b)=>Math.abs(a-b)<.02;let n=0;
   E.tr.forEach((o,i)=>{if(!o)return;const name=(E.names||[])[i];const tr=s.tracks.find(t=>t.name===name)||s.tracks[i];
     Object.values(o).forEach(v=>{if(!v||!v.f)return;const[fp,ft]=v.f;if(!tr){lost.push({name:name||'?',...v});return}
       const hit=tr.notes.find(x=>x.p===fp&&near(x.t,ft)&&!x._c);

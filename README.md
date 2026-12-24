@@ -15,7 +15,7 @@ checks they're singable and saves the next version. It opens in the player by it
 
 ```bash
 npx oompah demo                                       # try it: copies the example song into ./oompah-demo
-npx oompah init my-song --from song.mid --lowest G3    # start your own
+npx oompah init my-song --from song.mid --lowest G3    # start your own (or: Songs > Import MIDI file, in the player)
 npx oompah my-song
 ```
 
