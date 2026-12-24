@@ -48,6 +48,10 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   - Lamps: physical-looking, translucent tinted plastic with an LED behind (Braun x Beams travel clock):
     tint visible when off, no inner glow, a soft light spill onto the black board when on ("bit less glow").
 - Lyrics strip and piano roll share **one frame and one time axis**.
+- **The two bars are one object** (chosen by Joris from four versions, "screen in a frame"): pale plates, dark grey in dark mode, with a
+  sunken black screen set in: the display strip on top, the progress line and its time below. Black = display, pale = what you press:
+  the buttons are raised keys, and Click / Count-in / Loop turn black when on (light in dark mode). Both bars are 64px high, 58px on phones.
+  Before, a flat black strip had no visible depth in light mode.
 - Play bar: home, play, a progress bar with the time centred under it (dimmed), quick toggles for Click /
   Count-in / Loop (see "Narrow screens" below), and a Settings button on the right.
 

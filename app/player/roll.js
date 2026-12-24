@@ -2,7 +2,7 @@
 /* view */
 function frame(){if(!playing)return;const n=ctx.currentTime;while(beatQ.length&&beatQ[0].c<=n)lit=beatQ.shift();update();requestAnimationFrame(frame)}
 function update(){
-  const p=curPos();$('#seek').value=p;{const f=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};$('#dockTime').textContent=f(p/rate)+' / '+f(song.dur/rate)}
+  const p=curPos();$('#seek').value=p;$('#seek').style.setProperty('--p',song.dur?Math.min(1,p/song.dur).toFixed(4):0);{const f=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};$('#dockTime').textContent=f(p/rate)+' / '+f(song.dur/rate)}
   const bi=Math.max(0,lb(song.beats,p+1e-4)-1),b=song.beats[bi]||{bar:1,b:1,num:3};
   const L=lit&&lit.count?lit:null;
   $('#pos').innerHTML=L?`${L.left}<small>${t('countin')}</small>`:`${b.bar}.${b.b}<small>${t('barbeat')}</small>`;
