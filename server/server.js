@@ -22,13 +22,20 @@ import {
   readProject, writeProject, versionsWithOrigin, logVersion, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
 } from '../lib/project.js';
 import { readAgent, sendToAgent } from '../lib/agent.js';
-import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, browse, isSong, tidy } from '../lib/songs.js';
+import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, browse, isSong, tidy, readShare, writeShare } from '../lib/songs.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(here, '..', 'app');
 const require = createRequire(import.meta.url);
 const MIDI_LIB = require.resolve('@tonejs/midi/build/Midi.js');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.mid': 'audio/midi' };
+
+/** app/where.js with the addresses from the environment, to try sharing without Cloudflare. */
+export function whereJs(env = process.env) {
+  let s = fs.readFileSync(path.join(APP, 'where.js'), 'utf8');
+  for (const [k, v] of [['store', env.OOMPAH_STORE], ['site', env.OOMPAH_SITE]]) if (v) s = s.replace(new RegExp(`${k}: '[^']*'`), () => `${k}: ${JSON.stringify(v)}`);
+  return s;
+}
 
 function showFolder(dir) {
   const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
@@ -55,6 +62,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
     project: readProject(dir),
     versions: versionsWithOrigin(dir),
     feedback: readFeedback(dir),
+    share: readShare(dir),
     next: nextVersionName(dir),
     agent: agentState(),
   });
@@ -139,6 +147,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         if (act === 'home') { setHome(b.path || ''); return json(res, 200, { ok: true }); }
         if (act === 'remove') { forget(b.id); return json(res, 200, { ok: true }); } // only from the list
       }
+      if (p === '/api/share' && req.method === 'PUT') { writeShare(dir, JSON.parse((await body(req, 1e4)).toString('utf8'))); return json(res, 200, { ok: true }); }
       if (p === '/api/reveal' && req.method === 'POST') { showFolder(dir); return json(res, 200, { ok: true }); }
       if (p === '/api/lyrics' && req.method === 'PUT') {
         const { spans } = JSON.parse((await body(req, 2e6)).toString('utf8'));
@@ -155,6 +164,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         return;
       }
       // static app
+      if (p === '/where.js' && (process.env.OOMPAH_STORE || process.env.OOMPAH_SITE)) { res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-cache' }); return res.end(whereJs()); }
       if (p === '/vendor/Midi.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return fs.createReadStream(MIDI_LIB).pipe(res); }
       const fp = path.normalize(path.join(APP, p === '/' ? 'index.html' : p));
       if (!fp.startsWith(APP) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('not found'); }

@@ -39,9 +39,10 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Done: **Songs menu and first screen** (import, demo, switch songs, choose folders, share link, download); each song has
   its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
 - Rehearse with a real friend on a real phone, from a link.
-- **One song on all of Joris's devices.** Today a new version needs a new link, and phone comments don't reach the agent.
-  A way back that needs no server: comment on the phone, share a link that carries the comments, open it on the computer.
-  Not on GitHub (songs stay private, no commit per change). iCloud is possible for the folders on a Mac. To decide after using links.
+- Done: **living links**: one short link per song, always the version shared last. Locked in the browser, no accounts.
+- **One song on all of Joris's devices** (next, after living links are used for real): connect a phone with a private link or
+  code that can also edit; comments go through the same storage, locked, and reach the agent. Accounts: only if Oompah grows
+  far beyond ten people (they bring most of the GDPR work).
 - Try the whole loop with Codex.
 
 ## Wanted, not now

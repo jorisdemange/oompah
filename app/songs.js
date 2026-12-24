@@ -21,11 +21,43 @@ window.SONGS = (() => {
     } catch (e) { toast(t('readErr') + ' ' + (e.message || e), 8000); }
   }
   async function loadDemo() { await flush(); const j = await post('/api/songs/demo'); if (j.where) later(t('songIn', { where: j.where })); restart(); }
-  async function share() {
-    const s = P.song, url = await SHARE.link({ name: s.file, bytes: s.bytes, project: OOMPAH.project });
-    const done = () => toast(t(P.changes().length ? 'sharedEdits' : 'shared', { v: s.ver || t('verOrig') }), 9000);
-    if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: OOMPAH.project.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); done(); } catch (_) { prompt(t('copyLink'), url); }
+
+  // while a dialog is open, keys are its own: Escape closes it wherever the focus went, and the player's shortcuts wait
+  const keys = (d, shut) => window.addEventListener('keydown', (e) => { if (!P.isOpen(d)) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); shut(); } }, true);
+
+  /* sharing: one link per song, made once. It opens the version shared last, until the owner shares another or stops */
+  const what = () => { const s = P.song; return { name: s.file, bytes: s.bytes, project: OOMPAH.project }; };
+  const label = (file) => (file && (file.match(/[\s_-](v\d+)\.midi?$/i) || [])[1]) || t('verOrig');
+  const keep = async (sh) => { const r = await api('/api/share', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sh) }); if (!r.ok) throw new Error('share'); st.share = sh; };
+  const shSay = (key, v) => { $('#shNote').textContent = key ? t(key, v) : ''; };
+  const why = (e) => shSay(e.status === 0 ? 'shOffline' : e.status === 413 ? 'shBig' : e.status === 429 ? 'shBusy' : e.status === 403 ? 'shNotYours' : 'shFailed');
+  async function send() { // the first time, or a newer version
+    const packed = await SHARE.pack(what()), first = !st.share, sh = st.share || SHARE.fresh();
+    if (first) await keep(sh); // before sending: a link whose update key was lost could never be changed
+    await SHARE.put(sh, packed); await keep({ ...sh, file: P.song.file, sum: await SHARE.sum(packed) });
+  }
+  async function drawShare(busy) {
+    const mine = st.share && st.share.file ? st.share : null, sh = mine || st.from, now = label(P.song.file);
+    const changed = !!mine && !busy && await SHARE.sum(await SHARE.pack(what())) !== mine.sum;
+    $('#shBody').hidden = !sh; $('#shText').textContent = busy && !sh ? t('shMaking') : !sh ? '' : mine ? t('shMine', { v: label(mine.file) }) : t('shTheirs');
+    if (sh) $('#shLink').value = SHARE.link(sh);
+    $('#shSend').hidden = !navigator.share; $('#shNew').hidden = !changed; $('#shStop').hidden = !mine; delete $('#shStop').dataset.sure; $('#shStop').textContent = t('shStop');
+    if (changed) { const other = mine.file !== P.song.file; $('#shNewTxt').textContent = other ? t('shDiffers', { v: now }) : t('shWords'); $('#shUpdate').textContent = other ? t('shUpdate', { v: now }) : t('shUpdateSame'); }
+    $('#shEdits').hidden = !(mine && P.changes().length); $('#shRetry').hidden = !!sh || busy;
+  }
+  async function trySend(done) { shSay(null); for (const b of ['#shUpdate', '#shRetry']) $(b).disabled = true; try { await drawShare(true); await send(); await drawShare(); if (done) shSay(done, { v: label(P.song.file) }); } catch (e) { await drawShare(); why(e); } finally { for (const b of ['#shUpdate', '#shRetry']) $(b).disabled = false; } }
+  async function share() { quiet(); shSay(null); await flush(); let had = (st.share && st.share.file) || st.from;
+    if (st.share && had && await SHARE.gone(st.share)) { had = null; st.share.file = null; } // expired: the same link comes back to life
+    await drawShare(!had); P.sheet('#sharing', true); $('#sharing').focus({ preventScroll: true }); if (!had) await trySend(); }
+  function shareEvents() {
+    const d = $('#sharing'), shut = () => { P.sheet('#sharing', false); btn().focus({ preventScroll: true }); };
+    $('#shClose').onclick = shut; $('#shLink').onclick = (e) => e.target.select();
+    $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#shLink').value); shSay('copied'); } catch (_) { $('#shLink').focus(); $('#shLink').select(); shSay('shSelect'); } };
+    $('#shSend').onclick = () => navigator.share({ title: OOMPAH.project.title, url: $('#shLink').value }).catch(() => {});
+    $('#shUpdate').onclick = () => trySend('shUpdated'); $('#shRetry').onclick = () => trySend();
+    $('#shStop').onclick = async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('shSure'); shSay('shStopWarn'); return; } try { await SHARE.stop(st.share); await keep(null); await drawShare(); $('#shRetry').hidden = true; shSay('shStopped'); } catch (x) { why(x); } };
+    keys(d, shut);
+    $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
   }
   function download() {
     const s = P.song, edited = P.changes().some((l) => !/^\s*Lyrics:/.test(l)), a = document.createElement('a');
@@ -78,7 +110,7 @@ window.SONGS = (() => {
     $('#fdUp').onclick = () => go(at.parent).catch(say); $('#fdClose').onclick = $('#fdCancel').onclick = closeFolders;
     $('#fdList').onclick = (e) => { const b = e.target.closest('button'); if (b) (mode === 'open' && 'song' in b.dataset ? openSong(b.dataset.path) : go(b.dataset.path)).catch(say); };
     $('#fdOk').onclick = async () => { try { if (mode === 'open') { await openSong(at.path); return; } await post('/api/songs/home', { path: at.path }); await refresh(); places(); closeFolders(); toast(t('newSongsIn', { where: home.where }), 5000); } catch (e) { say(e); } };
-    $('#folders').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeFolders(); } });
+    keys($('#folders'), closeFolders);
     $('#scrim').addEventListener('click', () => { if (P.isOpen($('#folders'))) closeFolders(); });
   }
   /* the website has no agent: Edit is grey, and says where editing happens */
@@ -87,7 +119,7 @@ window.SONGS = (() => {
     b.dataset.i18nTitle = 'aiTitle'; b.title = t('aiTitle'); b.setAttribute('aria-haspopup', 'dialog'); b.removeAttribute('aria-pressed');
     b.onclick = () => { P.sheet('#agentinfo', true); d.focus({ preventScroll: true }); };
     $('#aiClose').onclick = $('#aiCancel').onclick = $('#aiGo').onclick = shut;
-    d.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); shut(); } });
+    keys(d, shut);
     $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
   }
   const places = () => { $('#emWhere').innerHTML = st.where ? `${esc(t('newSongsIn', { where: home ? home.where : '' }))} <button class="linkish" id="emHome">${esc(t('change'))}</button>` : esc(t('inBrowser')); if (st.where) $('#emHome').onclick = () => choose('home').catch(say); };
@@ -103,7 +135,7 @@ window.SONGS = (() => {
       if (to !== undefined) { e.preventDefault(); L[(to + L.length) % L.length].focus(); } else if (e.key === 'Escape') close(true); else if (e.key === 'Tab') close();
     };
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#songMenu,#songsBtn')) close(); }, true); addEventListener('resize', () => close());
-    folderEvents(); if (!st.where) noAgent(); await refresh(); empty(!st.id);
+    folderEvents(); shareEvents(); if (!st.where) noAgent(); await refresh(); empty(!st.id);
     try { const m = sessionStorage.getItem('hello'); if (m) { sessionStorage.removeItem('hello'); toast(m, 8000); } } catch (_) { /* none */ }
   }
   /** The first screen: no song yet. */

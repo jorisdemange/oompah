@@ -317,6 +317,21 @@ window.OOMPAH = (() => {
   // with nothing open, a silent song keeps the player's code going behind the first screen
   function blank() { P.songs.push(P.blank()); P.switchTo(0); renderLyricButtons(); }
 
+  /* a song someone shared: the version they shared last, at each opening and when coming back to the page */
+  let news = null;
+  const name = (file) => splitName(file).ver || title(file);
+  async function latest(from, ms = 15000) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+    try { const r = await LIBRARY.join(from, await SHARE.get(from, stop.signal)); if (r.version) news = name(r.version); return r; } finally { clearTimeout(t); }
+  }
+  function lookAgain(from) {
+    let last = Date.now();
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden || Date.now() - last < 60000) return; last = Date.now();
+      try { const r = await latest(from); if (r.updated) toast(P.t('newWaiting', { v: news || '' }), 20000, { label: P.t('open'), run: () => location.reload() }); } catch (_) { /* offline or stopped: nothing to say */ }
+    });
+  }
+
   async function boot() {
     let st = null, problem = null;
     if (location.protocol.startsWith('http')) {
@@ -325,8 +340,15 @@ window.OOMPAH = (() => {
     server = !!(st && 'versions' in st); api = server ? fetch.bind(window) : LIBRARY.api;
     if (!server) {
       const inLink = SHARE.inLink();
-      if (inLink) try { await LIBRARY.add(await SHARE.unpack(inLink)); } catch (_) { problem = P.t('badLink'); }
+      if (inLink) try {
+        if (inLink.broken) throw new Error('cut short');
+        if (inLink.old) await LIBRARY.add(await SHARE.unpackOld(inLink.old)); else await latest(inLink);
+      } catch (e) { // a song opened here before still opens, as it was
+        const had = inLink.id && (await api('/api/songs/open', { method: 'POST', body: JSON.stringify({ id: 'o' + inLink.id }) })).ok;
+        if (!had || e.status === undefined) problem = P.t(e.status === 404 ? 'linkGone' : e.status === undefined ? 'badLink' : 'linkOffline');
+      }
       st = await (await api('/api/project')).json();
+      if (!inLink && st.from) { await latest(st.from, 4000).catch(() => { /* offline: practise with what is here */ }); st = await (await api('/api/project')).json(); }
       addEventListener('hashchange', () => { if (SHARE.inLink()) location.reload(); });
     }
     linked = !!st.id; ns = linked ? st.id + '\n' : ''; folder = st.dir || ''; agent = st.agent; versions = st.versions || [];
@@ -345,7 +367,8 @@ window.OOMPAH = (() => {
     if (st.feedback) feedbackFromDisk(st.feedback); else changed();
     given = new Set(items(feedbackPayload())); agentUI(); // reloaded while the agent works: what is there was sent
     await SONGS.init(api, st);
-    if (problem) toast(problem, 10000);
+    if (problem) toast(problem, 10000); else if (news) toast(P.t('newShared', { v: news }), 8000);
+    if (st.from) lookAgain(st.from);
     if (server) listen();
   }
 

@@ -346,11 +346,11 @@ body.vstatic .fab{display:none}
 .morep{opacity:0;transform:translateY(8px) scale(.97);transform-origin:bottom right;transition:opacity .16s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
 .morep.in{opacity:1;transform:none}
 /* help: a centred dialog */
-:is(#keysheet,#recap,#folders,#agentinfo).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing).sheet{top:50%;left:50%;right:auto;bottom:auto;width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:18px 22px 20px;border-radius:20px;
   transform:translate(-50%,-50%) scale(.95);opacity:0;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 24px 64px rgb(0 0 0/.3)}
-:is(#keysheet,#recap,#folders,#agentinfo).sheet.in{opacity:1;transform:translate(-50%,-50%)}
-:is(#keysheet,#recap,#folders,#agentinfo) .sheethead h2{font-size:20px}
-@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#folders,#agentinfo).sheet{transition:none!important}}
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing).sheet.in{opacity:1;transform:translate(-50%,-50%)}
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing) .sheethead h2{font-size:20px}
+@media(prefers-reduced-motion:reduce){.scrim,.morep,:is(#keysheet,#recap,#folders,#agentinfo,#sharing).sheet{transition:none!important}}
 /* ---- voice rows: name + note, then volume always visible, then M S F (left) and octave (right) ---- */
 .vside{container-type:inline-size}
 body.vpinned .trk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n now" "vol vol val" "ms oct oct";align-items:center;column-gap:6px;row-gap:4px;position:relative;padding:5px 6px 6px 20px}
@@ -580,9 +580,9 @@ body.sdocked .quick{display:none!important}
 .top .appname{display:none}
 .top{grid-template-areas:"ttl act" "tabs tabs"!important;grid-template-columns:minmax(0,1fr) auto!important}
 /* info dialog: who we are first, then shortcuts and tips */
-:is(#keysheet,#recap,#folders,#agentinfo).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
-:is(#keysheet,#recap,#folders,#agentinfo) .sheethead{margin-bottom:6px}
-:is(#keysheet,#recap,#folders,#agentinfo) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing).sheet{width:min(520px,calc(100vw - 32px));max-height:min(82dvh,760px);padding:20px 22px 22px}
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing) .sheethead{margin-bottom:6px}
+:is(#keysheet,#recap,#folders,#agentinfo,#sharing) .sheethead h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.01em}
 #keysheet .about{margin:0 0 4px;font-size:15px;line-height:1.5;color:var(--ink);max-width:60ch;text-wrap:pretty}
 #keysheet .ksec{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);font:600 12.5px/1 Inter,sans-serif;letter-spacing:.01em;color:var(--mute)}
 #keysheet .kstips{margin:0 0 8px;font-size:14px;line-height:1.5;text-wrap:pretty}
@@ -704,3 +704,13 @@ body.empty .app{width:100%}body.empty .top .hright{display:flex}
 #aiText{margin:4px 0 0;font-size:15px;line-height:1.5;text-wrap:pretty}
 #agentinfo .rcfoot{margin-top:18px}
 #aiGo{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--ink);color:var(--bg);font:600 15px/1 Inter,sans-serif;text-decoration:none}
+/* sharing a song */
+#shText{margin:4px 0 14px;font-size:15px;line-height:1.5;text-wrap:pretty}
+.shrow{display:flex;gap:8px}.shrow input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--key);color:var(--ink);font:500 14px/1 Inter,sans-serif;text-overflow:ellipsis}
+.shrow button,#shUpdate,#shRetry{flex:none;min-height:44px;padding:0 16px}#shCopy,#shUpdate,#shRetry{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+#shNew{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 12px 12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14.5px;line-height:1.4}
+#shBody[hidden],#shNew[hidden],#shRetry[hidden],#shSend[hidden],#shStop[hidden]{display:none}
+#shEdits{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--mute)}
+#shNote{min-height:20px;margin:12px 0 0;font-size:14px;line-height:1.4}
+.shfoot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mute)}.shfoot a{color:inherit}
+@media(max-width:480px){.shrow{flex-wrap:wrap}.shrow input{flex:1 0 100%}.shrow button{flex:1}#shNew{flex-direction:column;align-items:stretch}}

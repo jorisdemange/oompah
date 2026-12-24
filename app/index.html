@@ -51,6 +51,14 @@
   <p id="rcBase"></p><div id="rcBody"></div><p id="rcNote" role="status"></p>
   <div class="rcfoot"><button id="rcCancel" data-i18n="cancel">Cancel</button><button id="rcSend"></button></div>
 </div>
+<div id="sharing" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" aria-describedby="shText" tabindex="-1" hidden>
+  <div class="sheethead"><h2 id="shTitle" data-i18n="shTitle"></h2><button id="shClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="shText"></p>
+  <div id="shBody" hidden><div class="shrow"><input id="shLink" type="text" readonly data-i18n-aria="shareLink" aria-label="Share link"><button id="shCopy" data-i18n="shCopy">Copy</button><button id="shSend" data-i18n="shSend">Send…</button></div>
+  <div id="shNew" hidden><span id="shNewTxt"></span><button id="shUpdate"></button></div><p id="shEdits" data-i18n="shEdits" hidden></p></div>
+  <button id="shRetry" data-i18n="shRetry" hidden>Try again</button><p id="shNote" role="status"></p>
+  <div class="shfoot"><a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy">Privacy</a><button id="shStop" class="linkish" hidden></button></div>
+</div>
 <div id="agentinfo" class="sheet" role="dialog" aria-modal="true" aria-labelledby="aiTitle" aria-describedby="aiText" tabindex="-1" hidden>
   <div class="sheethead"><h2 id="aiTitle" data-i18n="aiTitle"></h2><button id="aiClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="aiText" data-i18n="aiText"></p>
@@ -89,6 +97,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
 <script src="vendor/Midi.js"></script>
 <script src="compare.js"></script>
+<script src="where.js"></script>
 <script src="library.js"></script>
 <script src="share.js"></script>
 <script src="link.js"></script>

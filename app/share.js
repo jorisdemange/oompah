@@ -1,9 +1,11 @@
-/* A song inside a link. Everything after # stays in the browser: nothing is uploaded, no server sees the song.
-   #s=1<data>: "1" is the format, <data> is base64url( deflate( 4 bytes: length of the JSON | JSON | the MIDI file ) ).
-   The JSON holds what a singer needs besides the notes: title, version, lyrics, sections. */
+/* Sharing a song: #o=<id>.<key>. The song is locked in this browser (AES-GCM) and kept at WHERE.store under <id>; <key> opens
+   it, and is in the part of the address that browsers don't send. Whoever holds the third part, the update key (`secret`,
+   kept with the song on the owner's side only), can replace it or stop sharing: the link stays the same.
+   What is locked: deflate( 4 bytes: length of the JSON | JSON | the MIDI file ), the JSON holding what a singer needs
+   besides the notes: title, version, lyrics, sections.
+   Older links, #s=1<base64url of the same bytes>, carried the song itself. They still open. */
 window.SHARE = (() => {
-  const SITE = 'https://jorisdemange.github.io/oompah/', MAX = 5e6;
-  const local = () => !location.protocol.startsWith('http') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const MAX = 5e6;
   const through = async (stream, bytes, max = Infinity) => {
     const r = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = []; let n = 0;
     for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel(); throw new Error('too large'); } parts.push(value); }
@@ -13,12 +15,15 @@ window.SHARE = (() => {
     const { title, lyrics, sections } = project || {}, json = new TextEncoder().encode(JSON.stringify({ name, title, lyrics: lyrics || undefined, sections: sections && sections.length ? sections : undefined }));
     const all = new Uint8Array(4 + json.length + bytes.byteLength);
     new DataView(all.buffer).setUint32(0, json.length); all.set(json, 4); all.set(new Uint8Array(bytes), 4 + json.length);
-    const z = await through(new CompressionStream('deflate-raw'), all); let s = ''; z.forEach((b) => { s += String.fromCharCode(b); });
-    return '1' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return through(new CompressionStream('deflate-raw'), all);
   }
-  async function unpack(data) {
+  async function unpackOld(data) {
     if (data[0] !== '1') throw new Error('unknown format');
-    const z = Uint8Array.from(atob(data.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), all = await through(new DecompressionStream('deflate-raw'), z, MAX);
+    let h = 5381, g = 52711; for (let i = 0; i < data.length; i++) { h = (h * 33) ^ data.charCodeAt(i); g = (g * 31) ^ data.charCodeAt(i); h |= 0; g |= 0; }
+    return { id: 'l' + (h >>> 0).toString(36) + (g >>> 0).toString(36), ...await unpack(Uint8Array.from(atob(data.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))) };
+  }
+  async function unpack(z) {
+    const all = await through(new DecompressionStream('deflate-raw'), z, MAX);
     const n = new DataView(all.buffer).getUint32(0), j = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + n))), midi = all.slice(4 + n);
     if (String.fromCharCode(...midi.subarray(0, 4)) !== 'MThd') throw new Error('not a song');
     // someone else wrote this: keep only what is expected, as the type that is expected
@@ -31,10 +36,35 @@ window.SHARE = (() => {
       if (!known(project.lyrics.default)) project.lyrics.default = Object.keys(project.lyrics.tokens)[0];
       if (!project.lyrics.default) delete project.lyrics;
     }
-    let h = 5381, g = 52711; for (let i = 0; i < data.length; i++) { h = (h * 33) ^ data.charCodeAt(i); g = (g * 31) ^ data.charCodeAt(i); h |= 0; g |= 0; }
-    return { id: 'l' + (h >>> 0).toString(36) + (g >>> 0).toString(36), name: str(j.name).replace(/[\\/]/g, '-') || project.title + ' v1.mid', bytes: midi.buffer, project };
+    return { name: str(j.name).replace(/[\\/]/g, '-') || project.title + ' v1.mid', bytes: midi.buffer, project };
   }
-  const inLink = () => (location.hash.match(/^#s=([\w-]+)/) || [])[1] || null;
-  const link = async (song) => (local() ? SITE : location.origin + location.pathname) + '#s=' + await pack(song);
-  return { link, unpack, inLink };
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; // no - or _: chat apps cut or restyle them
+  const random = (n) => { let r = ''; while (r.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && r.length < n) r += letters[b % 62]; return r; };
+  const digest = async (x) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x));
+  const lock = async (sh) => [{ name: 'AES-GCM', additionalData: new TextEncoder().encode(sh.id) }, await crypto.subtle.importKey('raw', await digest(sh.key), 'AES-GCM', false, ['encrypt', 'decrypt'])];
+  async function call(sh, init = {}) { // errors carry `status`: 0 when the storage can't be reached
+    let r; try { r = await fetch(`${WHERE.store}/s/${sh.id}`, { cache: 'no-store', ...init, headers: sh.secret ? { Authorization: 'Bearer ' + sh.secret } : {} }); } catch (_) { r = { ok: false, status: 0 }; }
+    if (!r.ok) throw Object.assign(new Error('sharing: ' + r.status), { status: r.status }); return r;
+  }
+  const fresh = () => ({ id: random(12), key: random(22), secret: random(22) });
+  async function put(sh, packed) {
+    const [how, key] = await lock(sh), iv = crypto.getRandomValues(new Uint8Array(12)), data = await crypto.subtle.encrypt({ ...how, iv }, key, packed);
+    await call(sh, { method: 'PUT', body: new Blob([iv, data]) });
+  }
+  async function get({ id, key: k }, signal) {
+    const all = new Uint8Array(await (await call({ id }, { signal })).arrayBuffer()), [how, key] = await lock({ id, key: k });
+    return unpack(new Uint8Array(await crypto.subtle.decrypt({ ...how, iv: all.subarray(0, 12) }, key, all.subarray(12))));
+  }
+  /** Whether the storage no longer has it. Unsure (offline, slow) counts as no. */
+  async function gone({ id }) { const c = new AbortController(), t = setTimeout(() => c.abort(), 3000); try { await call({ id }, { signal: c.signal }); return false; } catch (e) { return e.status === 404; } finally { clearTimeout(t); } }
+  const stop = (sh) => call(sh, { method: 'DELETE' }).catch((e) => { if (e.status !== 404) throw e; }); // already gone is fine
+  const sum = async (packed) => [...(await digest(packed)).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // from the website, its own address; from a computer, the website's
+  const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
+  const link = (sh) => `${here()}#o=${sh.id}.${sh.key}`;
+  function inLink() {
+    const o = location.hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = location.hash.match(/^#s=([\w-]+)/);
+    return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(location.hash) ? { broken: true } : null;
+  }
+  return { pack, unpackOld, fresh, put, get, gone, stop, sum, link, inLink };
 })();

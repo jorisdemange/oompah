@@ -92,8 +92,14 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
 - **On a computer** (`oompah`): one folder per song, anywhere. `~/.oompah/songs.json` lists the folders opened before and
   where new songs go (`home`; if not chosen, beside the open song). Removing a song from the list never touches its folder.
 - **On the website**: in that browser's own storage. Deleting is final, so it asks twice.
-- **Between people and devices**: a link. The song (one version, lyrics, sections) is compressed into the part after `#`,
-  which browsers don't send to servers. It is a snapshot: a new version is a new link. Opening the same link twice is the
-  same song. What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
+- **Between people and devices**: one short link per song (`app/share.js`). The song (one version, lyrics, sections; no
+  comments) is locked in the browser and kept on Cloudflare (`cloud/`, a Worker and a D1 database in the EU). The key is in the
+  part after `#`, which browsers don't send, so the storage can't read songs. No accounts: whoever has the link can open it.
+  - The owner's side also has an update key (`<song>/.oompah/share.json`, or the browser's record): it can share another
+    version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
+  - Singers get the version shared last at each opening; offline, the one they have. Unopened for 90 days, a song is deleted.
+  - Links from before 0.3 (`#s=`) carried the song itself. WhatsApp broke them (3,100 characters); they still open.
+  - What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
+  - To try it without Cloudflare (Node 22.13+): `node cloud/local.js 4322`, then `OOMPAH_STORE=http://localhost:4322 npm start`.
 - The website is for rehearsing: no agent, so Edit is grey and explains how to edit on a computer (links to the README).
 - Nothing is loaded by default: the first screen offers "Import MIDI file" and "Load demo".
