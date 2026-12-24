@@ -44,7 +44,7 @@ window.SHARE = (() => {
   const digest = async (x) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x));
   const lock = async (sh) => [{ name: 'AES-GCM', additionalData: new TextEncoder().encode(sh.id) }, await crypto.subtle.importKey('raw', await digest(sh.key), 'AES-GCM', false, ['encrypt', 'decrypt'])];
   async function call(sh, init = {}) { // errors carry `status`: 0 when the storage can't be reached
-    let r; try { r = await fetch(`${WHERE.store}/s/${sh.id}`, { cache: 'no-store', ...init, headers: sh.secret ? { Authorization: 'Bearer ' + sh.secret } : {} }); } catch (_) { r = { ok: false, status: 0 }; }
+    let r; try { r = await fetch(`${WHERE.store}/s/${sh.id}${init.at || ''}`, { cache: 'no-store', ...init, headers: sh.secret ? { Authorization: 'Bearer ' + sh.secret } : {} }); } catch (_) { r = { ok: false, status: 0 }; }
     if (!r.ok) throw Object.assign(new Error('sharing: ' + r.status), { status: r.status }); return r;
   }
   const fresh = () => ({ id: random(12), key: random(22), secret: random(22) });
@@ -59,6 +59,10 @@ window.SHARE = (() => {
   /** Whether the storage no longer has it. Unsure (offline, slow) counts as no. */
   async function gone({ id }) { const c = new AbortController(), t = setTimeout(() => c.abort(), 3000); try { await call({ id }, { signal: c.signal }); return false; } catch (e) { return e.status === 404; } finally { clearTimeout(t); } }
   const stop = (sh) => call(sh, { method: 'DELETE' }).catch((e) => { if (e.status !== 404) throw e; }); // already gone is fine
+  // who has it open: see viewers.js. No headers and no body, so the browser doesn't ask for permission first (one request, not two)
+  const visit = () => random(12), stillHere = ({ id }, v, more) => call({ id }, { method: 'POST', at: `/live?v=${v}${more}` });
+  const bye = ({ id }, v) => navigator.sendBeacon(`${WHERE.store}/s/${id}/live?v=${v}&bye=1`); // the one kind of request that survives closing the page
+  const viewers = async ({ id, secret }) => (await call({ id, secret }, { at: '/live' })).json();
   const sum = async (packed) => [...(await digest(packed)).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
   // from the website, its own address; from a computer, the website's
   const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
@@ -67,5 +71,5 @@ window.SHARE = (() => {
     const o = hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = hash.match(/^#s=([\w-]+)/);
     return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(hash) ? { broken: true } : null;
   }
-  return { pack, unpackOld, fresh, put, get, gone, stop, sum, link, inLink };
+  return { pack, unpackOld, fresh, put, get, gone, stop, visit, here: stillHere, bye, viewers, sum, link, inLink };
 })();

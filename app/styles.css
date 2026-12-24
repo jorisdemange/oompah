@@ -687,6 +687,12 @@ body.empty .sheet{text-align:left}
 .shrow button,#shUpdate,#shRetry{flex:none;min-height:44px;padding:0 16px}#shCopy,#shUpdate,#shRetry{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
 #shNew{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 12px 12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14.5px;line-height:1.4}
 #shBody[hidden],#shNew[hidden],#shRetry[hidden],#shSend[hidden],#shStop[hidden]{display:none}
+/* who has the shared song open: a count on the button, a line in the panel */
+#shareBtn{position:relative}
+.livedot{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;display:grid;place-items:center;background:#c62f21;color:#fff;font:700 12px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.livedot[hidden],#shView[hidden]{display:none}
+#shView{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14.5px;line-height:1.4;font-variant-numeric:tabular-nums}
+#shView.on::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#c62f21}
 #shEdits{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--mute)}
 #shNote{min-height:20px;margin:12px 0 0;font-size:14px;line-height:1.4}
 .shfoot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mute)}.shfoot a{color:inherit}

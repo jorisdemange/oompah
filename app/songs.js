@@ -30,7 +30,7 @@ window.SONGS = (() => {
   const label = (file) => (file && (file.match(/[\s_-](v\d+)\.midi?$/i) || [])[1]) || t('verOrig');
   const keep = async (sh) => { const r = await api('/api/share', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sh) }); if (!r.ok) throw new Error('share'); st.share = sh; };
   const shSay = (key, v) => { $('#shNote').textContent = key ? t(key, v) : ''; };
-  const why = (e) => shSay(e.status === 0 ? 'shOffline' : e.status === 413 ? 'shBig' : e.status === 429 ? 'shBusy' : e.status === 403 ? 'shNotYours' : 'shFailed');
+  const why = (e) => shSay(e.status === 0 ? 'shOffline' : e.status === 413 ? 'shBig' : e.status === 507 ? 'shFull' : e.status === 429 ? 'shBusy' : e.status === 403 ? 'shNotYours' : 'shFailed');
   async function send() { // the first time, or a newer version
     const packed = await SHARE.pack(what()), first = !st.share, sh = st.share || SHARE.fresh();
     if (first) await keep(sh); // before sending: a link whose update key was lost could never be changed
@@ -48,15 +48,16 @@ window.SONGS = (() => {
   async function trySend(done) { shSay(null); for (const b of ['#shUpdate', '#shRetry']) $(b).disabled = true; try { await drawShare(true); await send(); await drawShare(); if (done) shSay(done, { v: label(P.song.file) }); } catch (e) { await drawShare(); why(e); } finally { for (const b of ['#shUpdate', '#shRetry']) $(b).disabled = false; } }
   async function share() { quiet(); shSay(null); await flush(); let had = (st.share && st.share.file) || st.from;
     if (st.share && had && await SHARE.gone(st.share)) { had = null; st.share.file = null; } // expired: the same link comes back to life
-    await drawShare(!had); P.sheet('#sharing', true); $('#sharing').focus({ preventScroll: true }); if (!had) await trySend(); }
+    await drawShare(!had); VIEWERS.look(); P.sheet('#sharing', true); $('#sharing').focus({ preventScroll: true }); if (!had) { await trySend(); VIEWERS.look(); } }
   function shareEvents() {
     const d = $('#sharing'), shut = () => { P.sheet('#sharing', false); $('#shareBtn').focus({ preventScroll: true }); };
+    if (st.from) VIEWERS.singer(st.from); else VIEWERS.owner(() => (st.share && st.share.file ? st.share : null));
     $('#shareBtn').hidden = !st.id; $('#shareBtn').onclick = () => share().catch(say);
     $('#shClose').onclick = shut; $('#shLink').onclick = (e) => e.target.select();
     $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#shLink').value); shSay('copied'); } catch (_) { $('#shLink').focus(); $('#shLink').select(); shSay('shSelect'); } };
     $('#shSend').onclick = () => navigator.share({ title: OOMPAH.project.title, url: $('#shLink').value }).catch(() => {});
     $('#shUpdate').onclick = () => trySend('shUpdated'); $('#shRetry').onclick = () => trySend();
-    $('#shStop').onclick = async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('shSure'); shSay('shStopWarn'); return; } try { await SHARE.stop(st.share); await keep(null); await drawShare(); $('#shRetry').hidden = true; shSay('shStopped'); } catch (x) { why(x); } };
+    $('#shStop').onclick = async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('shSure'); shSay('shStopWarn'); return; } try { await SHARE.stop(st.share); await keep(null); VIEWERS.look(); await drawShare(); $('#shRetry').hidden = true; shSay('shStopped'); } catch (x) { why(x); } };
     keys(d, shut);
     $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
   }
@@ -165,5 +166,5 @@ window.SONGS = (() => {
   function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) places(); }
   // without a song, the player's shortcuts have nothing to act on
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('empty') && !e.target.closest?.('#songMenu,#folders,#keysheet') && !['Tab', 'Enter', ' ', 'Escape', '?'].includes(e.key)) e.stopImmediatePropagation(); else if (document.body.classList.contains('empty') && e.key === ' ') e.stopImmediatePropagation(); }, true);
-  return { init, importFile, empty, lang: () => { if (!$('#empty').hidden) places(); } };
+  return { init, importFile, empty, lang: () => { VIEWERS.lang(); if (!$('#empty').hidden) places(); } };
 })();

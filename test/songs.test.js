@@ -117,13 +117,30 @@ test('storage: the update key decides, what is old goes, only our pages write', 
   assert.equal((await call('PUT', { k: key, body: song(1) })).status, 204); assert.equal(await read(), 1);
   assert.equal((await call('PUT', { k: other, body: song(2) })).status, 403); assert.equal((await call('DELETE', { k: other })).status, 404); assert.equal(await read(), 1);
   assert.equal((await call('PUT', { k: key, body: song(3) })).status, 204); assert.equal(await read(), 3);
-  assert.equal((await call('PUT', { k: key, body: song(4, 1000001) })).status, 413); assert.equal((await call('PUT', { k: key, body: song(4, 5) })).status, 400);
+  assert.equal((await call('PUT', { k: key, body: song(4, 100001) })).status, 413); assert.equal((await call('PUT', { k: key, body: song(4, 5) })).status, 400);
   assert.equal((await call('GET', { at: 'short' })).status, 404); assert.equal(await read(), 3);
   // opening keeps it 90 days; the nightly sweep takes only what is past its date
   const days = () => Math.round((s.db.prepare('SELECT expires FROM songs').get().expires - Date.now()) / 86400e3);
   s.db.exec(`UPDATE songs SET expires = ${Date.now() + 5 * 86400e3}`); await s.sweep(); assert.equal(days(), 5); await read(); assert.equal(days(), 90);
   s.db.exec(`UPDATE songs SET expires = ${Date.now() - 1}`); assert.equal((await call('GET')).status, 404); await s.sweep(); assert.equal(s.db.prepare('SELECT count(*) n FROM songs').get().n, 0);
   await call('PUT', { k: key, body: song(1) }); assert.equal((await call('DELETE', { k: key })).status, 204); assert.equal((await call('GET')).status, 404);
+  // full: no new song, but the ones there can still change
+  await call('PUT', { k: key, body: song(1) }); s.db.exec("WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < 999) INSERT INTO songs (id, data, owner, expires) SELECT 'x' || i, x'00', '', 9e15 FROM c");
+  assert.equal((await call('PUT', { k: key, body: song(1), at: 'another12345' })).status, 507); assert.equal((await call('PUT', { k: key, body: song(6) })).status, 204); assert.equal(await read(), 6);
+});
+
+test('storage: counts who has a song open, for its owner only', { skip: startStore ? false : noStore }, async (t) => {
+  const s = await startStore(); t.after(s.close);
+  const id = 'abcdefGHIJ12', key = 'k'.repeat(22), Origin = 'https://jorisdemange.github.io', at = `${s.url}/s/${id}`;
+  const beat = async (v, more = '', o = Origin) => (await fetch(`${at}/live?v=${v.repeat(12)}${more}`, { method: 'POST', headers: { Origin: o } })).status;
+  const ask = (k) => fetch(`${at}/live`, { headers: { Origin, ...(k ? { Authorization: 'Bearer ' + k } : {}) } }), counts = async () => (await ask(key)).json();
+  const put = () => fetch(at, { method: 'PUT', body: new Uint8Array(40), headers: { Origin, Authorization: 'Bearer ' + key } });
+  assert.equal(await beat('a', '&new=1'), 404); await put(); assert.deepEqual(await counts(), { live: 0, total: 0 });
+  assert.equal(await beat('a', '&new=1'), 204); assert.equal(await beat('a'), 204); assert.equal(await beat('b', '&new=1'), 204); assert.deepEqual(await counts(), { live: 2, total: 2 });
+  assert.equal(await beat('b', '&bye=1'), 204); await put(); assert.deepEqual(await counts(), { live: 1, total: 2 }); // a new version keeps the count
+  assert.equal((await ask()).status, 401); assert.equal((await ask('x'.repeat(22))).status, 404); assert.equal(await beat('c', '', 'https://evil.example'), 403); assert.equal(await beat('!'), 400);
+  s.db.exec(`UPDATE live SET seen = ${Date.now() - 151e3}`); assert.deepEqual(await counts(), { live: 0, total: 2 }); await s.sweep(); assert.equal(s.db.prepare('SELECT count(*) n FROM live').get().n, 0);
+  s.db.exec(`WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < 300) INSERT INTO live SELECT '${id}', i, 9e15 FROM c`); assert.equal(await beat('d'), 404);
 });
 
 test('sharing: one short link that opens the version shared last, until it is stopped', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
@@ -181,6 +198,14 @@ test('sharing: one short link that opens the version shared last, until it is st
 
   // nobody opened it for 90 days: opening Share brings the same link back
   await shut(); store.db.exec('DELETE FROM songs'); await openShare(); assert.equal(await page.inputValue('#shLink'), link); assert.equal(store.db.prepare('SELECT count(*) n FROM songs').get().n, 1);
+
+  // who is listening: a badge and a line for the owner, nothing for the singer; one person counts once
+  const live = async (n) => { let is; for (let i = 0; i < 40; i++) { is = await page.evaluate(async () => { await VIEWERS.look(); const b = document.querySelector('#shLive'); return b.hidden ? '' : b.textContent; }); if (is === n) return; await page.waitForTimeout(200); } assert.equal(is, n); }, line = () => page.textContent('#shView');
+  store.db.exec('UPDATE songs SET views = 1'); // the storage was emptied above, the phone knows it was counted
+  await phone.reload(); await ready(phone, SONG); await live('1'); const total = +(await line()).match(/1 live, (\d+) in total/)[1];
+  assert.equal(await phone.locator('#shLive').isVisible(), false); await phone.reload(); await ready(phone, SONG); await live('1'); assert.match(await line(), new RegExp(`1 live, ${total} in total`));
+  const two = await b.newContext({ locale: 'en-GB' }), friend = await newPage(two, errors); await friend.goto(link); await ready(friend, SONG); await live('2'); assert.match(await line(), new RegExp(`2 live, ${total + 1} in total`));
+  await friend.goto('about:blank'); await phone.goto('about:blank'); await live(''); assert.match(await line(), new RegExp(`0 live, ${total + 1} in total`)); await two.close(); await phone.goto(at); await ready(phone, SONG);
 
   // stop: gone from the storage, the friend keeps a copy, a newcomer is told, and sharing again makes a new link
   await page.click('#shStop'); assert.equal(store.db.prepare('SELECT count(*) n FROM songs').get().n, 1); await page.click('#shStop');

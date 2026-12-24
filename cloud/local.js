@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import worker from './worker.js';
 
 export function startStore(port = 0) {
-  const db = new DatabaseSync(':memory:'); db.exec(fs.readFileSync(new URL('./migrations/0001_songs.sql', import.meta.url), 'utf8'));
+  const db = new DatabaseSync(':memory:'); const all = new URL('./migrations/', import.meta.url); for (const f of fs.readdirSync(all).sort()) db.exec(fs.readFileSync(new URL(f, all), 'utf8'));
   const DB = { prepare: (sql) => ({ bind: (...a) => { const args = a.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x)), s = db.prepare(sql); return { first: async () => s.get(...args) || null, run: async () => ({ meta: { changes: Number(s.run(...args).changes) } }) }; } }) };
   const server = http.createServer(async (q, r) => {
     const parts = []; for await (const c of q) parts.push(c);

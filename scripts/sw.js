@@ -4,6 +4,8 @@
 const VERSION = '__VERSION__', FILES = __FILES__;
 const NAME = 'oompah-' + VERSION, HOME = new URL('./', self.location).href;
 
+// "I'm leaving" (viewers.js) is sent while the page closes, and dies if it has to wait for this file: POST goes straight out
+self.addEventListener('install', (e) => { try { e.addRoutes({ condition: { requestMethod: 'POST' }, source: 'network' }).catch(() => {}); } catch (_) { /* Safari, Firefox: gone after 2.5 minutes at worst */ } });
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(NAME);
   try { await c.addAll(Object.entries(FILES).map(([f, integrity]) => new Request(new URL(f, HOME), { cache: 'reload', integrity }))); }

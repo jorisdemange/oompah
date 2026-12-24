@@ -16,5 +16,10 @@ name = "LIMIT"
 namespace_id = "4321"
 simple = { limit = 30, period = 60 }
 
+[[ratelimits]]
+name = "LIVE"
+namespace_id = "4322"
+simple = { limit = 120, period = 60 }
+
 [observability]
 enabled = false

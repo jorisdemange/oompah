@@ -106,6 +106,10 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
     version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
   - Singers get the version shared last at each opening; offline, the one they have. Unopened for 90 days, a song is deleted.
   - Links from before 0.3 (`#s=`) carried the song itself. WhatsApp broke them (3,100 characters); they still open.
+  - Viewers (`app/viewers.js`): an open page says "still here" once a minute, with a random number per visit; the owner sees
+    how many are live (badge on Share) and how many browsers opened the link in total. Counts only, never who.
+  - Must stay free: Cloudflare's free plan refuses requests past its daily limits, it never charges. Limits in `worker.js`:
+    100 KB a song, 1000 songs, requests per address. Don't add a payment method or the paid Workers plan.
   - What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
   - To try it without Cloudflare (Node 22.13+): `node cloud/local.js 4322`, then `OOMPAH_STORE=http://localhost:4322 npm start`.
 - The website is for rehearsing: no agent, so Edit is grey and explains how to edit on a computer (links to the README).
