@@ -420,6 +420,10 @@ test('the opening: in full, short on reload, a key skips it without playing the 
   // not after an update, which restarts the page by itself
   await page.evaluate(() => sessionStorage.setItem('splash', 'next')); await page.reload(); assert.equal(await up(), 0);
   // less movement asked for: a still picture that leaves by itself
+  // an iPhone takes a strip off the top without telling: the drawing follows, no edges at the sides
+  await page.evaluate(() => sessionStorage.setItem('splash', '1')); await page.reload(); await page.addStyleTag({ content: '#splash{top:59px!important}' });
+  await page.waitForFunction(() => { const e = document.querySelector('#splash'); return e && e.firstChild.getAttribute('viewBox') === `0 0 ${e.clientWidth} ${e.clientHeight}` && e.clientHeight === innerHeight - 59; }, null, { timeout: 2000 }); await gone();
+  assert.equal(await page.evaluate(() => document.documentElement.style.backgroundColor), '');
   // the same three walk in the info panel, only while it is open
   const legs = () => page.evaluate(() => document.querySelector('#ksTitle g').innerHTML), moves = async () => { const was = await legs(); await page.waitForTimeout(150); return was !== await legs(); };
   await page.click('#helpBtn'); await page.locator('#ksTitle svg').waitFor(); assert.equal(await moves(), true); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); assert.equal(await moves(), false);

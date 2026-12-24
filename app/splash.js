@@ -78,16 +78,20 @@ class Splash{
 if (seen === 'off' || seen === 'next' || (seen && calm)) return;
 const root = document.documentElement, el = document.createElement('div'), metas = [...document.querySelectorAll('meta[name=theme-color]')].map(m => [m, m.content]);
 el.id = 'splash'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none';
+// iPhone app: the strip behind the clock is outside the page, and takes the colour of what is fixed at the top, else the page's own.
+el.style.backgroundColor = root.style.backgroundColor = YEL;
 root.append(el); metas.forEach(([m]) => { m.content = YEL; });
 const splash = new Splash(el), HOLD = LOAD * .85; // where the line waits for the song
 let t = 0, walk = 0, last = 0, gone = false, ready = false, over;
 SPLASH.over = new Promise(ok => { over = ok; }); SPLASH.ready = () => { ready = true; };
 const plain = () => { metas.forEach(([m, c]) => { m.content = c; }); el.style.pointerEvents = 'none'; removeEventListener('keydown', key, true); };
-const end = () => { if (gone) return; gone = true; plain(); removeEventListener('resize', size); el.remove(); over(); };
+const end = () => { if (gone) return; gone = true; plain(); watch.disconnect(); root.style.backgroundColor = ''; el.remove(); over(); };
 const skip = () => { ready = true; if (!calm) t = max(t, LOAD); else end(); };
 const key = e => { if (e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); skip(); };
 const size = () => { splash.size(); if (calm) splash.draw(LOAD - .01); };
-addEventListener('keydown', key, true); addEventListener('resize', size); el.addEventListener('click', skip);
+// the size of the splash itself: on an iPhone it changes just after the start, without a 'resize'
+const watch = new ResizeObserver(size); watch.observe(el);
+addEventListener('keydown', key, true); el.addEventListener('click', skip);
 if (calm) { // no movement: the picture, then a fade
   size(); requestAnimationFrame(() => { size(); setTimeout(() => { plain(); el.style.transition = 'opacity .4s'; el.style.opacity = 0; setTimeout(end, 420); }, 900); });
 } else {
@@ -96,7 +100,7 @@ if (calm) { // no movement: the picture, then a fade
     if (gone) return;
     if (!last) { size(); setTimeout(SPLASH.ready, 6000); setTimeout(end, 9000); } // the window's real size; and never in the way for long, however slow the phone or the network
     const d = min(.05, (now - (last || now)) / 1000); last = now; walk += d; t = ready || t + d < HOLD ? t + d : max(t, HOLD);
-    if (t >= LOAD) plain();
+    if (t >= LOAD) { plain(); el.style.webkitBackgroundClip = el.style.backgroundClip = 'text'; } // see-through for the wave, but still yellow for the strip
     if (t > LOAD + WAVE) return end();
     splash.draw(t, walk); requestAnimationFrame(frame);
   });

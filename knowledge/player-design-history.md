@@ -155,6 +155,8 @@ tips. It replaced a "keyboard shortcuts" sheet.
   `styles.css` (an invisible fixed strip in the page colour) is what switches it off. Don't remove it, don't add
   `black-translucent` for the status bar, and keep narrow fixed elements away from the top centre.
   Rules: https://github.com/rexdotsh/ios-pwa-top-blur
+  The splash gives that strip its yellow (`backgroundColor` on `#splash` and `html`), and follows its own size with a ResizeObserver:
+  the installed iPhone app loses 59 points of height just after the start, without a `resize` event.
 - **Menus** (Songs, versions) follow shadcn's dropdown menu, which Joris called excellent: an icon per action, a check on the
   current item, group lines, one highlight that is the focus (mouse and arrows), first letters to jump, red for deleting.
   Shared behaviour: `menuKeys` in `link.js`. He kept Download and Show folder in the Songs menu (no "..." per song).
