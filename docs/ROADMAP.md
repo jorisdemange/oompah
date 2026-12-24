@@ -40,6 +40,11 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
   its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
 - Rehearse with a real friend on a real phone, from a link.
 - Done: **living links**: one short link per song, always the version shared last. Locked in the browser, no accounts.
+- **Website as an installable app (PWA)** (Joris, 24 Dec 2026: no native iOS or Android app): on the Home Screen, full screen,
+  opens offline. Needs a manifest, an icon (a simple one until the rebrand), a service worker that never leaves people on an
+  old version, a short "Add to Home Screen" hint, and a place to paste a share link: on iPhone links open in Safari, and the
+  installed app doesn't see songs saved there. Also protects songs: Safari may delete a site's data after 7 days of use
+  without a visit. To test on a real iPhone.
 - Try the whole loop with Codex.
 
 ## Wanted, not now
