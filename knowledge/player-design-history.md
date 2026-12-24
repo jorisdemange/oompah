@@ -19,7 +19,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
     (`--acc-line` is for that). What sits on it is `--on-acc`, never white.
   - Voices take `--v1` to `--v8` from the theme, and `--v1-on` to `--v8-on` for what is written on them.
   - Bar lines (`--grid`) are a mid-tone in the light themes, lighter than the brand guide's: the playhead is dark there and must stand out.
-  - The tongue has a line cut out of it (Joris), in the logo, icons and walkers alike. Only `favicon.svg`, drawn for 16 px, leaves it out: a smudge at that size.
+  - The tongue has a line cut out of it (Joris), in the logo, icons and walkers alike, the browser-tab icon included (`favicon.svg` left it out at first, for 16 px; on sharp screens that showed).
   - The app icon is always Clock's yellow. A theme doesn't travel with a share link.
   - Lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity). They belong to the song, not to the theme.
 - Fonts: Special Gothic Expanded One (titles, position, note names; one weight, so `font-weight:400`) and Special Gothic (all the rest).
