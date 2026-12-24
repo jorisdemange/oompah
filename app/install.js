@@ -2,7 +2,7 @@
    Only on the website: with the `oompah` server, the player is on the singer's own computer already.
    On iPhone the installed app keeps its own songs, apart from Safari's, and links open in Safari. So there:
    - no manifest: the Home Screen then keeps the page's address, link included, and the app opens on that song the first time;
-   - "Paste a link" in the songs menu brings in the others. */
+   - "Open a shared song" in the songs menu brings in the others. */
 window.INSTALL = (() => {
   const apple = 'standalone' in navigator, touch = matchMedia('(pointer:coarse)').matches;
   const installed = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
@@ -13,8 +13,8 @@ window.INSTALL = (() => {
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { touched = true; }, { capture: true, once: true });
 
   /** The link the app was put on the Home Screen with is in its address at every start: it counts once. */
-  const seen = (l) => apple && installed && !!l && !!l.id && store('startLink') === l.id;
-  const opened = (l) => { if (apple && installed && l.id && !store('startLink')) store('startLink', l.id); };
+  const seen = (l) => apple && installed && !!l && !l.broken && store('startLink') === (l.code || l.id);
+  const opened = (l) => { if (apple && installed && !store('startLink')) store('startLink', l.code || l.id); };
 
   function init(from) {
     if (!location.protocol.startsWith('http')) return;

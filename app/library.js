@@ -2,7 +2,7 @@
    It answers the same requests as server/server.js, so link.js and songs.js don't need to know which one they talk to.
    IndexedDB, one record per song: { id, project, feedback, updated, versions: [{ file, bytes, mtime, size, from }] }.
    `gone`: deleted, but still possible to undo.
-   A song from someone else's link also has `from` { id, key }; one shared from here has `share` { id, key, secret, file, sum }. */
+   A song from someone else's link also has `from` { code, id, key }; one shared from here has `share` { code, id, key, secret, file, sum }. */
 window.LIBRARY = (() => {
   let db = null; const memory = new Map(); // private windows can refuse storage: the song still plays, until the page closes
   const open = (v) => new Promise((ok) => {
@@ -93,7 +93,7 @@ window.LIBRARY = (() => {
   async function api(path, { method = 'GET', body } = {}) {
     const url = new URL(path, 'http://x'), p = url.pathname, id = current(), s = id ? await get(id) : null, json = () => JSON.parse(body);
     if (s && id === 'demo' && p === '/api/project') await renewDemo(s);
-    if (p === '/api/project') return reply(s ? { id, where: null, agent: null, project: s.project, versions: list(s), feedback: s.feedback, share: s.share || null, from: s.from || null } : { id: null, where: null, agent: null, project: null, versions: [], feedback: null });
+    if (p === '/api/project') return reply(s ? { id, where: null, agent: null, project: s.project, versions: list(s), feedback: s.feedback, share: s.share || null, from: s.from && s.from.code ? s.from : null } : { id: null, where: null, agent: null, project: null, versions: [], feedback: null });
     if (p === '/api/songs' && method === 'GET') return reply({ songs: (await all()).filter((x) => !x.gone).map((x) => ({ id: x.id, title: x.project.title, shared: !!(x.share && x.share.file), ...details(x) })), home: null });
     if (p === '/api/songs') return reply({ id: await add({ name: url.searchParams.get('name'), bytes: body }) });
     if (p === '/api/songs/demo') {

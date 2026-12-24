@@ -661,12 +661,18 @@ body.empty .app{width:100%}
 /* the website as an app */
 #paText,#inText{margin:4px 0 14px;font-size:15px;line-height:1.5;text-wrap:pretty}
 body.empty .sheet{text-align:left}
-#paLink{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--key);color:var(--ink);font:500 16px/1 var(--ui);text-overflow:ellipsis}
+#paCode{position:relative}#paCode #paLink{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;font:16px/1 var(--ui);outline:0;cursor:text}#paLink::selection{background:transparent;color:transparent}
+.otp{display:flex;align-items:center}.otp span{display:flex}.otp span:nth-of-type(odd){flex:3}.otp span:nth-of-type(2){flex:4}.otp>b{flex:none;width:8px;height:2px;margin:0 5px;border-radius:1px;background:var(--mute)}
+.otp i{flex:1;min-width:0;height:52px;margin-left:-1px;display:grid;place-items:center;border:1px solid var(--line);background:var(--key);color:var(--ink);font:400 clamp(14px,4.6vw,19px)/1 var(--display);font-style:normal}
+.otp i:first-child{margin-left:0;border-radius:10px 0 0 10px}.otp i:last-child{border-radius:0 10px 10px 0}
+.otp i.on{position:relative;border-color:var(--acc-line);box-shadow:0 0 0 2px var(--acc-line)}.otp i.on:empty::after{content:'';width:2px;height:22px;background:var(--ink);animation:otp 1.1s steps(1) infinite}@keyframes otp{50%{opacity:0}}
+#pasting{--red:light-dark(#b3261e,#ff8f80)}.bad .otp i{border-color:var(--red)}.bad+#paNote{color:var(--red)}#paOk:disabled{opacity:.45}@media(prefers-reduced-motion:reduce){.otp i.on:empty::after{animation:none}}
 #paNote{min-height:20px;margin:10px 0 0;font-size:14px;line-height:1.4}
 #paOk,#inOk{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
 #installing ol{margin:0 0 18px;padding-left:22px;font-size:16px;line-height:1.5}#installing li{padding:4px 0 4px 4px}#installing svg{vertical-align:-4px}#installing .rcfoot{justify-content:flex-end}
 /* sharing a song */
 #shText{margin:4px 0 14px;font-size:15px;line-height:1.5;text-wrap:pretty}
+#shCode{margin:0 0 14px}#shCode[hidden]{display:none}#shCodeBtn{display:block;width:100%;min-height:68px;padding:0 10px;border-radius:12px;background:var(--acc-soft);border-color:var(--acc-line);color:var(--ink)}#shCodeTxt{font:400 clamp(22px,7vw,32px)/1 var(--display);letter-spacing:.01em;white-space:nowrap}#shCodeHint{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--mute);text-wrap:pretty}
 .shrow{display:flex;gap:8px}.shrow input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--key);color:var(--ink);font:500 14px/1 var(--ui);text-overflow:ellipsis}
 .shrow button,#shUpdate,#shRetry{flex:none;min-height:44px;padding:0 16px}#shCopy,#shUpdate,#shRetry{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
 #shNew{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 12px 12px 14px;border:1px solid var(--line);border-radius:12px;font-size:14.5px;line-height:1.4}

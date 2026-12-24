@@ -2,7 +2,7 @@
    and to the player through window.P and window.OOMPAH. Changing song reloads the page: nothing of one can end up in another. */
 window.SONGS = (() => {
   const $ = (s, in_ = document) => in_.querySelector(s), t = (k, v) => P.t(k, v), esc = (s) => P.esc(s);
-  let paste = null, api = null, st = {}, home = null, songs = [];
+  let paste = null, former = null, api = null, st = {}, home = null, songs = [];
   const toast = (...a) => OOMPAH.toast(...a), say = (e) => toast(String(e.message || e), 8000);
   const quiet = () => OOMPAH.toast.hide?.(); // a message must not cover what is being opened
   const later = (msg, undo) => { try { sessionStorage.setItem('hello', msg); if (undo) sessionStorage.setItem('undo', JSON.stringify(undo)); } catch (_) { /* no message, then */ } };
@@ -33,16 +33,16 @@ window.SONGS = (() => {
   const shSay = (key, v) => { $('#shNote').textContent = key ? t(key, v) : ''; };
   const why = (e) => shSay(e.status === 0 ? 'shOffline' : e.status === 413 ? 'shBig' : e.status === 507 ? 'shFull' : e.status === 429 ? 'shBusy' : e.status === 403 ? 'shNotYours' : 'shFailed');
   async function send() { // the first time, or a newer version
-    const packed = await SHARE.pack(what()), first = !st.share, sh = st.share || SHARE.fresh();
+    const packed = await SHARE.pack(what()), first = !st.share, sh = st.share || await SHARE.fresh();
     if (first) await keep(sh); // before sending: a link whose update key was lost could never be changed
-    await SHARE.put(sh, packed); await keep({ ...sh, file: P.song.file, sum: await SHARE.sum(packed) });
+    await SHARE.put(sh, packed); await keep({ ...sh, file: P.song.file, sum: await SHARE.sum(packed) }); if (former) { SHARE.stop(former).catch(() => {}); former = null; }
   }
   const nth = (f) => +(String(f).match(/v(\d+)\.midi?$/i) || [])[1], isDemo = () => nth(P.song.file) <= nth(OOMPAH.project.demo); // the versions it came with: one saved since is the singer's own
   async function drawShare(busy) {
     const mine = st.share && st.share.file ? st.share : null, sh = mine || st.from || (isDemo() ? { demo: true } : null), now = label(P.song.file);
     const changed = !!mine && !busy && await SHARE.sum(await SHARE.pack(what())) !== mine.sum;
     $('#shBody').hidden = !sh; $('#shText').textContent = busy && !sh ? t('shMaking') : !sh ? '' : mine ? t('shMine', { v: label(mine.file) }) : sh.demo ? t('shDemo') : t('shTheirs');
-    if (sh) $('#shLink').value = SHARE.link(sh);
+    if (sh) { $('#shLink').value = SHARE.link(sh); $('#shCode').hidden = !sh.code; $('#shCodeTxt').textContent = sh.code || ''; $('#shCodeHint').textContent = t('shCodeHint', { site: SHARE.link({ code: '' }).replace(/^https?:\/\/|\/?#$/g, '') }); }
     $('#shSend').hidden = !navigator.share; $('#shNew').hidden = !changed; $('#shStop').hidden = !mine; delete $('#shStop').dataset.sure; $('#shStop').textContent = t('shStop');
     if (changed) { const other = mine.file !== P.song.file; $('#shNewTxt').textContent = other ? t('shDiffers', { v: now }) : t('shWords'); $('#shUpdate').textContent = other ? t('shUpdate', { v: now }) : t('shUpdateSame'); }
     $('#shEdits').hidden = !(mine && P.changes().length); $('#shRetry').hidden = !!sh || busy;
@@ -53,24 +53,46 @@ window.SONGS = (() => {
     await drawShare(!had); VIEWERS.look(); P.sheet('#sharing', true); $('#sharing').focus({ preventScroll: true }); if (!had) { await trySend(); VIEWERS.look(); } }
   function shareEvents() {
     const d = $('#sharing'), shut = () => { P.sheet('#sharing', false); $('#shareBtn').focus({ preventScroll: true }); };
+    if (st.share && !st.share.code) { former = st.share; st.share = null; } // a link from before the codes: sharing again makes a code, and takes the old one down
     if (st.from) VIEWERS.singer(st.from); else VIEWERS.owner(() => (st.share && st.share.file ? st.share : null));
     $('#shareBtn').hidden = !st.id; $('#shareBtn').onclick = () => share().catch(say);
     $('#shClose').onclick = shut; $('#shLink').onclick = (e) => e.target.select();
     $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#shLink').value); shSay('copied'); } catch (_) { $('#shLink').focus(); $('#shLink').select(); shSay('shSelect'); } };
+    $('#shCodeBtn').onclick = async () => { try { await navigator.clipboard.writeText($('#shCodeTxt').textContent); shSay('copied'); } catch (_) { /* it can be read aloud */ } };
     $('#shSend').onclick = () => navigator.share({ title: OOMPAH.project.title, url: $('#shLink').value }).catch(() => {});
     $('#shUpdate').onclick = () => trySend('shUpdated'); $('#shRetry').onclick = () => trySend();
     $('#shStop').onclick = async (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t('shSure'); shSay('shStopWarn'); return; } try { await SHARE.stop(st.share); await keep(null); VIEWERS.look(); await drawShare(); $('#shRetry').hidden = true; shSay('shStopped'); } catch (x) { why(x); } };
     keys(d, shut);
     $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
   }
-  /* a link pasted in the installed app, where tapping one opens the browser instead */
+  /* a code typed letter by letter, or a link pasted (in the installed app, tapping a link opens the browser instead).
+     One real field, invisible, lies over the ten boxes: pasting, phone keyboards and screen readers work as usual */
   function pasteEvents() {
-    const d = $('#pasting'), shut = () => { P.sheet('#pasting', false); btn().focus({ preventScroll: true }); }, say = (m) => { $('#paNote').textContent = m || ''; };
-    paste = () => { quiet(); $('#paLink').value = ''; say(); P.sheet('#pasting', true); $('#paLink').focus({ preventScroll: true }); };
+    const d = $('#pasting'), f = $('#paLink'), ok = $('#paOk'), boxes = [...d.querySelectorAll('.otp i')], shut = () => { P.sheet('#pasting', false); btn().focus({ preventScroll: true }); };
+    const say = (m) => { $('#paNote').textContent = m || ''; $('#paCode').classList.toggle('bad', !!m); f.setAttribute('aria-invalid', !!m); };
+    const pickBox = (i) => { const n = f.value.length; i = Math.max(0, Math.min(i, n, 9)); f.setSelectionRange(i, Math.min(i + 1, n)); };
+    const draw = () => {
+      const n = f.value.length, on = document.activeElement === f; if (on && f.selectionStart === f.selectionEnd && f.selectionStart < n) pickBox(f.selectionStart); // on a letter: the next one typed replaces it
+      const from = Math.min(f.selectionStart, 9), to = Math.max(from + 1, f.selectionEnd);
+      boxes.forEach((b, i) => { b.textContent = f.value[i] || ''; b.classList.toggle('on', on && i >= from && i < to); }); ok.disabled = !!SHARE.find(f.value).broken;
+    };
+    if (st.where) $('#paText').dataset.i18n = 'paTextWeb'; $('#paText').textContent = t(st.where ? 'paTextWeb' : 'paText');
+    paste = () => { quiet(); f.value = ''; say(); P.sheet('#pasting', true); f.focus({ preventScroll: true }); draw(); };
     $('#paClose').onclick = $('#paCancel').onclick = shut; keys(d, shut); $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); });
+    f.oninput = () => {
+      const raw = f.value, l = raw.length > 10 ? SHARE.find(raw) : {}, demo = l.demo; let v = raw.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10), cut = false;
+      if (l.code) v = l.code.replace(/-/g, ''); else if (demo) v = 'demo'; else if (/[#/:]/.test(raw)) { v = ''; cut = true; } // a link with a piece missing
+      if (v !== raw) f.value = v; say(cut && t('paNotLink')); draw(); if (v.length === 10 || demo) $('#paForm').requestSubmit();
+    };
+    document.addEventListener('selectionchange', () => { if (document.activeElement === f) draw(); }); f.onfocus = f.onblur = f.onselect = draw;
+    f.onclick = (e) => { const i = boxes.findIndex((b) => e.clientX < b.getBoundingClientRect().right); pickBox(i < 0 ? 9 : i); draw(); };
+    f.onkeydown = (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); const at = f.selectionStart + by; if (at >= f.value.length) f.setSelectionRange(f.value.length, f.value.length); else pickBox(at); draw(); } };
+    let busy = false;
     $('#paForm').onsubmit = async (e) => {
-      e.preventDefault(); const l = SHARE.inLink(($('#paLink').value.match(/#(?:[os]=\S*|demo\b)/) || [''])[0]); if (!l || l.broken) { say(t('paNotLink')); return; }
-      const b = $('#paOk'); b.disabled = true; say(t('paOpening')); try { await flush(); const wrong = await OOMPAH.enter(l); if (wrong) say(wrong); else restart(); } catch (x) { say(String(x.message || x)); } finally { b.disabled = false; }
+      e.preventDefault(); if (busy) return; const l = SHARE.find(f.value); if (l.broken) { say(t('paNotLink')); return; }
+      if (st.where) { window.open(SHARE.link(l), '_blank', 'noopener'); shut(); return; } // on a computer: the website keeps songs from others up to date
+      busy = ok.disabled = true; say(); $('#paNote').textContent = t('paOpening');
+      try { await flush(); const wrong = await OOMPAH.enter(l); if (wrong) say(wrong); else restart(); } catch (x) { say(String(x.message || x)); } finally { busy = ok.disabled = false; }
     };
   }
   /* putting Oompah on the Home Screen: the browser asks, or (iPhone, iPad) we say how */
@@ -107,7 +129,7 @@ window.SONGS = (() => {
     const folder = !!st.where, has = !!st.id, gone = (s) => esc(t(folder ? 'songForget' : 'songDelete', { s: s.title }));
     const row = (s) => `<div class="songrow"><button role="menuitemradio" aria-checked="${s.id === st.id}" data-id="${esc(s.id)}"${s.where ? ` title="${esc(s.where)}"` : ''}><i>${s.id === st.id ? OOMPAH.CHECK : ''}</i><b>${esc(s.title)}</b><span>${esc(about(s))}</span></button>${s.id === st.id && folder ? '' : `<button class="x${folder ? '' : ' danger'}" data-del="${esc(s.id)}" aria-label="${gone(s)}" title="${gone(s)}">${icon(ICONS[folder ? 'remove' : 'trash'])}</button>`}</div>`;
     box().innerHTML = (songs.length ? `<div class="songlist">${songs.map(row).join('')}</div><hr>` : '')
-      + item('import', t('importMidi')) + (!folder && INSTALL.installed ? item('paste', t('paste')) : '') + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.id === 'demo' || /oompah-demo$/.test(s.id)) ? '' : item('demo', t('loadDemo')))
+      + item('import', t('importMidi')) + item('paste', t('paste')) + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.id === 'demo' || /oompah-demo$/.test(s.id)) ? '' : item('demo', t('loadDemo')))
       + (has ? `<hr><h3>${esc(t('thisSong'))}</h3>` + item('download', t('downloadMidi')) + (folder ? item('reveal', t('reveal')) : '') : '')
       + (!folder && INSTALL.how() ? '<hr>' + item('install', t(INSTALL.how() === 'steps' ? 'installPhone' : 'install')) : '')
       + `<hr><p>${folder ? `${esc(t('newSongsIn', { where: home.where }))} <button data-act="home" class="linkish">${esc(t('change'))}</button>` : esc(t(INSTALL.installed ? 'inApp' : 'inBrowser'))}</p>`;
@@ -164,7 +186,7 @@ window.SONGS = (() => {
     box().onclick = (e) => onClick(e).catch(say);
     OOMPAH.menuKeys(box(), close);
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#songMenu,#songsBtn,#toast')) close(); }, true); addEventListener('resize', () => close());
-    titleEvents(); shareEvents(); if (!st.where) { noAgent(); pasteEvents(); installEvents(); $('#emPaste').hidden = !INSTALL.installed; $('#emPaste').onclick = () => paste(); } await refresh(); empty(!st.id);
+    titleEvents(); shareEvents(); pasteEvents(); $('#emPaste').hidden = false; $('#emPaste').onclick = () => paste(); if (!st.where) { noAgent(); installEvents(); } await refresh(); empty(!st.id);
     try { const m = sessionStorage.getItem('hello'); const u = JSON.parse(sessionStorage.getItem('undo') || 'null'); if (m) { sessionStorage.removeItem('hello'); sessionStorage.removeItem('undo'); toast(m, 8000, u && undoing(u)); } } catch (_) { /* none */ }
     if (!st.where && st.id && $('#toast').hidden && INSTALL.hint()) toast(t('installHint'), 15000, { label: t(INSTALL.how() === 'steps' ? 'installHow' : 'installDo'), run: () => install() });
   }

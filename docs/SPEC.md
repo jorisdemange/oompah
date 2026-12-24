@@ -99,13 +99,18 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
 - **On a computer** (`oompah`): one folder per song, anywhere. `~/.oompah/songs.json` lists the folders opened before and
   where new songs go (`home`; if not chosen, beside the open song). Folders are chosen in the computer's own window (`lib/pick.js`). Removing a song from the list never touches its folder.
 - **On the website**: in that browser's own storage. Deleting can be undone for 12 seconds; then the song goes for good, and its share link with it.
-- **Between people and devices**: one short link per song (`app/share.js`). The song (one version, lyrics, sections; no
-  comments) is locked in the browser and kept on Cloudflare (`cloud/`, a Worker and a D1 database in the EU). The key is in the
-  part after `#`, which browsers don't send, so the storage can't read songs. No accounts: whoever has the link can open it.
+- **Between people and devices**: one code of ten letters per song, like Google Meet's: `…/oompah/#jkt-zoyy-kom` (`app/share.js`). It can be said aloud and typed in
+  Songs > Open a shared song (Joris's idea). The song (one version, lyrics, sections; no
+  comments) is locked in the browser and kept on Cloudflare (`cloud/`, a Worker and a D1 database in the EU). The id and the key
+  are both worked out from the code (PBKDF2, slow on purpose), and the code is in the part after `#`, which browsers don't send: the storage
+  can't read songs. 24 letters (no i or l) make 63 million million codes; keep ten, because the code is also the lock: with fewer, someone holding
+  a copy of the storage could try them all. No accounts: whoever has the code can open it.
+  - Codes are typed in ten boxes, 3-4-3 (Joris), under Songs and on the first screen. It is one real field under drawn boxes, so pasting,
+    phone keyboards and screen readers work; the tenth letter opens the song. With the `oompah` server, it opens on the website.
   - The owner's side also has an update key (`<song>/.oompah/share.json`, or the browser's record): it can share another
     version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
   - Singers get the version shared last at each opening; offline, the one they have. Unopened for 90 days, a song is deleted.
-  - Links from before 0.3 (`#s=`) carried the song itself. WhatsApp broke them (3,100 characters); they still open.
+  - Links from before the codes (`#o=`, `#s=`) no longer open (Joris: nobody had really shared a song yet). Very long links break in WhatsApp.
   - The demo has one fixed link, `…/oompah/#demo`: the website opens its own copy, so nothing is stored and nothing expires.
     Its `project.json` has `demo: <file>`; while that version or an earlier one is open, Share gives this link. A version saved since is
     the singer's own and gets a normal link. (Joris: no pile of demo copies in the storage, and it must still open in years.)

@@ -1,10 +1,11 @@
-/* Sharing a song: #o=<id>.<key>. The song is locked in this browser (AES-GCM) and kept at WHERE.store under <id>; <key> opens
-   it, and is in the part of the address that browsers don't send. Whoever holds the third part, the update key (`secret`,
-   kept with the song on the owner's side only), can replace it or stop sharing: the link stays the same.
+/* Sharing a song: a code of ten letters, easy to say and to type, like Google Meet's: …/oompah/#jkt-zoyy-kom
+   The song is locked in this browser (AES-GCM) and kept at WHERE.store under an id. Both the id and the key come from the code
+   (`whole`), by a sum that is slow on purpose: trying codes one by one against the storage would take far too long. The code is
+   in the part of the address that browsers don't send, and the storage only ever sees the id. Whoever holds the update key
+   (`secret`, kept with the song on the owner's side only) can replace the song or stop sharing: the code stays the same.
    What is locked: deflate( 4 bytes: length of the JSON | JSON | the MIDI file ), the JSON holding what a singer needs
    besides the notes: title, version, names of the voices, lyrics, sections.
-   The demo has a link of its own, #demo.
-   Older links, #s=1<base64url of the same bytes>, carried the song itself. They still open. */
+   The demo has a link of its own, #demo. */
 window.SHARE = (() => {
   const MAX = 5e6;
   const through = async (stream, bytes, max = Infinity) => {
@@ -17,11 +18,6 @@ window.SHARE = (() => {
     const all = new Uint8Array(4 + json.length + bytes.byteLength);
     new DataView(all.buffer).setUint32(0, json.length); all.set(json, 4); all.set(new Uint8Array(bytes), 4 + json.length);
     return through(new CompressionStream('deflate-raw'), all);
-  }
-  async function unpackOld(data) {
-    if (data[0] !== '1') throw new Error('unknown format');
-    let h = 5381, g = 52711; for (let i = 0; i < data.length; i++) { h = (h * 33) ^ data.charCodeAt(i); g = (g * 31) ^ data.charCodeAt(i); h |= 0; g |= 0; }
-    return { id: 'l' + (h >>> 0).toString(36) + (g >>> 0).toString(36), ...await unpack(Uint8Array.from(atob(data.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))) };
   }
   async function unpack(z) {
     const all = await through(new DecompressionStream('deflate-raw'), z, MAX);
@@ -40,15 +36,21 @@ window.SHARE = (() => {
     }
     return { name: str(j.name).replace(/[\\/]/g, '-') || project.title + ' v1.mid', bytes: midi.buffer, project };
   }
-  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; // no - or _: chat apps cut or restyle them
-  const random = (n) => { let r = ''; while (r.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < 248 && r.length < n) r += letters[b % 62]; return r; };
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', spoken = 'abcdefghjkmnopqrstuvwxyz'; // codes have no i or l: they look alike
+  const random = (n, from = letters) => { const top = 256 - 256 % from.length; let r = ''; while (r.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n))) if (b < top && r.length < n) r += from[b % from.length]; return r; };
+  const dashes = (c) => `${c.slice(0, 3)}-${c.slice(3, 7)}-${c.slice(7)}`;
+  /** Where the song of a code is kept, and what opens it: { code, id, key }. Half a second on a phone. */
+  async function whole(code) {
+    const text = new TextEncoder(), bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-512', salt: text.encode('oompah song'), iterations: 500000 }, await crypto.subtle.importKey('raw', text.encode(code), 'PBKDF2', false, ['deriveBits']), 512), b = [...new Uint8Array(bits)];
+    return { code, id: b.slice(32, 44).map((x) => letters[x % 62]).join(''), key: b.slice(0, 32).map((x) => x.toString(16).padStart(2, '0')).join('') };
+  }
   const digest = async (x) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x));
   const lock = async (sh) => [{ name: 'AES-GCM', additionalData: new TextEncoder().encode(sh.id) }, await crypto.subtle.importKey('raw', await digest(sh.key), 'AES-GCM', false, ['encrypt', 'decrypt'])];
   async function call(sh, init = {}) { // errors carry `status`: 0 when the storage can't be reached
     let r; try { r = await fetch(`${WHERE.store}/s/${sh.id}${init.at || ''}`, { cache: 'no-store', ...init, headers: sh.secret ? { Authorization: 'Bearer ' + sh.secret } : {} }); } catch (_) { r = { ok: false, status: 0 }; }
     if (!r.ok) throw Object.assign(new Error('sharing: ' + r.status), { status: r.status }); return r;
   }
-  const fresh = () => ({ id: random(12), key: random(22), secret: random(22) });
+  const fresh = async () => ({ ...await whole(dashes(random(10, spoken))), secret: random(22) });
   async function put(sh, packed) {
     const [how, key] = await lock(sh), iv = crypto.getRandomValues(new Uint8Array(12)), data = await crypto.subtle.encrypt({ ...how, iv }, key, packed);
     await call(sh, { method: 'PUT', body: new Blob([iv, data]) });
@@ -67,11 +69,18 @@ window.SHARE = (() => {
   const sum = async (packed) => [...(await digest(packed)).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
   // from the website, its own address; from a computer, the website's
   const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
-  const link = (sh) => (sh.demo ? here() + '#demo' : `${here()}#o=${sh.id}.${sh.key}`);
+  const link = (sh) => here() + '#' + (sh.demo ? 'demo' : sh.code);
+  /** What an address asks for: { demo } | { code } | { broken } | null. Capitals, and no dashes, are fine. */
   function inLink(hash = location.hash) {
-    const o = hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = hash.match(/^#s=([\w-]+)/);
-    if (/^#demo\b/.test(hash)) return { id: 'demo', demo: true }; // part of the website: nothing stored, nothing that expires
-    return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(hash) ? { broken: true } : null;
+    if (/^#demo\b/i.test(hash)) return { id: 'demo', demo: true }; // part of the website: nothing stored, nothing that expires
+    const m = hash.match(/^#([a-z]{3})-?([a-z]{4})-?([a-z]{3})(?![\w=-])/i);
+    return m ? { code: m.slice(1).join('-').toLowerCase() } : hash.length > 1 ? { broken: true } : null;
   }
-  return { pack, unpackOld, fresh, put, get, gone, stop, visit, here: stillHere, bye, viewers, sum, link, inLink };
+  /** The same in what someone typed or pasted: a code, a link, or a message with one of them in it. */
+  function find(text) {
+    const x = text.replace(/[\u2010-\u2015\u2212]/g, '-').trim(), at = x.match(/#[\w=.-]+/); if (at) return inLink(at[0]);
+    const all = x.replace(/[\s-]/g, ''), one = x.match(/\b[a-z]{3}-[a-z]{4}-[a-z]{3}\b/i); if (/^demo$/i.test(all)) return inLink('#demo');
+    return /^[a-z]{10}$/i.test(all) ? inLink('#' + all) : one ? inLink('#' + one[0]) : { broken: true };
+  }
+  return { pack, fresh, whole, find, put, get, gone, stop, visit, here: stillHere, bye, viewers, sum, link, inLink };
 })();

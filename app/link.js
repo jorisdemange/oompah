@@ -360,11 +360,11 @@ window.OOMPAH = (() => {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
     try { const r = await LIBRARY.join(from, await SHARE.get(from, stop.signal)); if (r.version) news = name(r.version); return r; } finally { clearTimeout(t); }
   }
-  /** Open the song of a link. Returns what went wrong, in words, or null. */
+  /** Open the song of a link or code. Returns what went wrong, in words, or null. */
   async function enter(l) {
     try {
       if (l.broken) throw new Error('cut short');
-      if (l.demo) await LIBRARY.api('/api/songs/demo', { method: 'POST' }); else if (l.old) await LIBRARY.add(await SHARE.unpackOld(l.old)); else await latest(l);
+      if (l.demo) await LIBRARY.api('/api/songs/demo', { method: 'POST' }); else { l = await SHARE.whole(l.code); await latest(l); }
       INSTALL.opened(l); return null;
     } catch (e) { // a song opened here before still opens, as it was
       const had = l.id && (await api('/api/songs/open', { method: 'POST', body: JSON.stringify({ id: 'o' + l.id }) })).ok;
