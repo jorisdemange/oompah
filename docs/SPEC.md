@@ -51,7 +51,8 @@ The website is also an installable app (`install.js`, `manifest.webmanifest`). `
 `scripts/sw.js` with every file and its fingerprint: a new version is fetched whole or not at all, and shows at once if the
 page wasn't touched yet, else at the next opening. On iPhone there is no manifest on purpose: the Home Screen icon should
 keep the page's address, so the app opens on the song of the link the first time (`startLink` makes it count once). The
-installed app has its own songs, apart from Safari's, hence "Paste a link".
+installed app has its own songs, apart from Safari's, hence "Paste a link". Checked on Joris's iPhone, also in
+airplane mode (24 Dec 2026).
 
 ## CLI (`bin/oompah.js`)
 
