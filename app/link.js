@@ -265,12 +265,12 @@ window.OOMPAH = (() => {
 
   function listen() {
     const es = new EventSource('/api/events');
-    es.addEventListener('song', () => location.reload()); // another song was opened
+    es.addEventListener('song', () => SPLASH.away(() => location.reload())); // another song was opened
     es.addEventListener('versions', async (e) => {
       const d = JSON.parse(e.data); versions = d.versions || versions;
       const last = versions[versions.length - 1];
       versionUI();
-      if (!linked && last) { location.reload(); return; } // the folder's first song
+      if (!linked && last) { SPLASH.away(() => location.reload()); return; } // the folder's first song
       if (last && last.file !== head) { try { await openVersion(last.file, versions.some((v) => v.file === head)); } catch (err) { toast(String(err.message || err)); } }
     });
     es.addEventListener('feedback', (e) => { const d = JSON.parse(e.data); feedbackFromDisk(d.feedback);
@@ -375,7 +375,7 @@ window.OOMPAH = (() => {
     let last = Date.now();
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden || Date.now() - last < 60000) return; last = Date.now();
-      try { const r = await latest(from); if (r.updated) toast(P.t('newWaiting', { v: news || '' }), 20000, { label: P.t('open'), run: () => location.reload() }); } catch (_) { /* offline or stopped: nothing to say */ }
+      try { const r = await latest(from); if (r.updated) toast(P.t('newWaiting', { v: news || '' }), 20000, { label: P.t('open'), run: () => SPLASH.away(() => location.reload()) }); } catch (_) { /* offline or stopped: nothing to say */ }
     });
   }
 
@@ -390,7 +390,7 @@ window.OOMPAH = (() => {
       if (inLink) problem = await enter(inLink);
       st = await (await api('/api/project')).json();
       if (!inLink && st.from) { await latest(st.from, 4000).catch(() => { /* offline: practise with what is here */ }); st = await (await api('/api/project')).json(); }
-      addEventListener('hashchange', () => { if (SHARE.inLink()) location.reload(); });
+      addEventListener('hashchange', () => { if (SHARE.inLink()) SPLASH.away(() => location.reload()); });
     }
     linked = !!st.id; ns = linked ? st.id + '\n' : ''; folder = st.dir || ''; agent = st.agent; versions = st.versions || [];
     document.body.classList.add(server ? 'linked' : 'website');

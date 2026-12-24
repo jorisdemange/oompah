@@ -7,7 +7,7 @@ window.SONGS = (() => {
   const quiet = () => OOMPAH.toast.hide?.(); // a message must not cover what is being opened
   const later = (msg, undo) => { try { sessionStorage.setItem('hello', msg); if (undo) sessionStorage.setItem('undo', JSON.stringify(undo)); } catch (_) { /* no message, then */ } };
   const post = async (path, body) => { const r = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
-  const restart = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* file:// */ } location.reload(); };
+  const restart = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* file:// */ } SPLASH.away(() => location.reload()); };
   const flush = () => OOMPAH.flush(); // what was just typed is saved before leaving
 
   async function openSong(id) { await flush(); await post('/api/songs/open', { id }); restart(); }

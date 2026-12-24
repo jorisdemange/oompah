@@ -3,9 +3,10 @@
 // (opening a song, a file, a folder or a link always restarts the page). They walk on until the song is there.
 // A tap or a key goes straight to the wave. Always the brand's yellow. It covers the page from the head on, so the player loads behind it.
 // SPLASH.ready() is called by main.js once the song is there; SPLASH.over is a promise. sessionStorage.splash: none yet = the full one,
-// '1' = the short one, 'next' = not this time (after an update), 'off' = never (tests).
+// '1' = the short one, 'in 1.23' = the page before is already covered (and how far they had walked), 'next' = not this time (after an update), 'off' = never (tests).
+// SPLASH.away(go): from a page already on screen: the wave rises and covers it, then go() restarts the page, which carries on from there.
 // SPLASH.scene(el): the same three over the name, walking in place: info panel, and first screen (`themed`: in the page's colours).
-window.SPLASH = { ready() {}, over: Promise.resolve() };
+window.SPLASH = { ready() {}, over: Promise.resolve(), away: (go) => go() };
 (() => {
 let seen; try { seen = sessionStorage.getItem('splash'); if (seen !== 'off') sessionStorage.setItem('splash', '1'); } catch (_) { /* private window: the full one */ }
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -42,7 +43,7 @@ const LINES=[[-52,-92,150,0],[-62,-48,205,.55],[-66,-4,165,.27],[-300,108,130,.7
 function speed(t){let h='';for(const[x,y,L,p]of LINES){const u=fr(t/.46+p)/.86;if(u>=1)continue;
   const near=x-L*smooth(cl((u-.4)/.6)),far=x-L*smooth(cl(u/.6));if(near-far>14)h+=`<path d="M${n(near)} ${y}H${n(far)}" stroke="${INK}" stroke-width="11" stroke-linecap="round"/>`}return h}
 /* ---- the line ---- */
-const LOAD=seen?1:2.4,WAVE=1.4,ease=bezier(.42,0,.5,1);
+const LOAD=/^in/.test(seen)?.7:seen?1:2.4,RISE=.7,WAVE=1.4,ease=bezier(.42,0,.5,1);
 const poly=p=>p.map(q=>n(q[0])+' '+n(q[1])).join('L');
 /* w,h: the window. k: size of the drawing. a tall window stacks the name, a wide one keeps it on one line */
 function layout(w,h){const wide=w>h*1.05,k=wide?min(w/1280,h/800):min(w/390,h/760);
@@ -53,6 +54,11 @@ function wave(t,o){const a=smooth(cl(t/.34)),e=ease(cl((t-.2)/(WAVE-.2))),v=sin(
     len=mix(o.lw*k/Math.round(o.lw*k/(32*lk)),crest,a**.6),x0=mix(L0,-20,a),x1=mix(L0+o.lw*k,w+20,a),drift=t*2.6*a,p=[];
   for(let i=0;i<=240;i++){const x=mix(x0,x1,i/240),th=TAU*(x-L0)/len+drift;p.push([x,y-A*sin(th)-A*.22*a*sin(th*.5+1+drift)])}
   return{p,w:mix(6*lk,11*(o.wide?1.1:k),a)}}
+/* the same wave coming in: from under the window to over it, what is below it is covered */
+const inEase=bezier(.35,0,.35,1);
+function rise(u,o){const e=inEase(u),{w,h,k,lk}=o,L0=o.x+o.lx*k,len=o.wide?w*.6:w*1.12,big=o.wide?min(46,h*.045):20*k,A=big*(1+.65*sin(PI*u)),y=mix(h+big*2.6,-big*2.6,e),drift=1.6*u,p=[];
+  for(let i=0;i<=120;i++){const x=mix(-20,w+20,i/120),th=TAU*(x-L0)/len+drift;p.push([x,y-A*sin(th)-A*.22*sin(th*.5+1+drift)])}
+  return{p,w:11*(o.wide?1.1:k)}}
 let uid=0;
 const goo=(id,ink='0 0 0 0 .078 0 0 0 0 .078 0 0 0 0 .078')=>`<filter id="${id}" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB"><feGaussianBlur class="b" stdDeviation="5.6"/><feColorMatrix values="${ink} 0 0 0 16 -7.4"/></filter>`;
 const troupe=(walk,[x,y,k])=>`<g transform="translate(${x} ${n(y-G*k)}) scale(${k})">${speed(walk)}${band(walk/CYC)}</g>`;
@@ -69,20 +75,37 @@ class Splash{
     this.svg=el.firstChild;this.clip=el.querySelector('clipPath path');for(const k of'smntlb')this[k]=el.querySelector('.'+k);this.size()}
   size(){const o=this.o=layout(this.el.clientWidth||innerWidth,this.el.clientHeight||innerHeight);this.svg.setAttribute('viewBox',`0 0 ${o.w} ${o.h}`);
     this.s.setAttribute('transform',`translate(${n(o.x)} ${n(o.y)}) scale(${o.k.toFixed(4)})`);this.n.setAttribute('d',o.wide?NAME1:NAME);this.b.setAttribute('stdDeviation',o.wide?5.6:4.4)}
+  cover(u,walk){const{o}=this,q=rise(u,o),b=wave(0,o),d=poly(q.p);this.m.innerHTML=troupe(walk,o.band);
+    this.t.setAttribute('stroke-width',n(b.w));this.t.setAttribute('d','M'+poly(b.p));this.l.style.display=u<1?'':'none';this.l.setAttribute('stroke-width',n(q.w));this.l.setAttribute('d','M'+d);
+    this.clip.setAttribute('d',u<1?`M${d}V${o.h+30}H-20Z`:`M0 0H${o.w}V${o.h}H0Z`)}
   draw(t,walk=t){const{o}=this,{w,h}=o,u=t-LOAD,q=wave(max(0,min(u,WAVE)),o),d='M'+poly(q.p),full=`M0 0H${w}V${h}H0Z`;
     if(u<WAVE)this.m.innerHTML=troupe(walk,o.band);
     this.l.setAttribute('stroke-width',n(q.w));this.t.setAttribute('stroke-width',n(q.w));
     if(u<0){const g=smooth(cl(t/LOAD));this.t.style.display='';this.t.setAttribute('d',d);this.clip.setAttribute('d',full);this.l.style.display=g>.005?'':'none';this.l.setAttribute('d','M'+poly(q.p.slice(0,max(2,Math.round(241*g)))))}
     else{this.t.style.display='none';this.l.style.display=u>=WAVE?'none':'';this.l.setAttribute('d',d);this.clip.setAttribute('d',u<.2?full:`M-30 -400H${w+30}V${n(q.p.at(-1)[1])}L${poly([...q.p].reverse())}H-30Z`)}}}
 /* ---- playing it ---- */
-if (seen === 'off' || seen === 'next' || (seen && calm)) return;
-const root = document.documentElement, el = document.createElement('div'), metas = [...document.querySelectorAll('meta[name=theme-color]')].map(m => [m, m.content]);
-el.id = 'splash'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none';
+const root = document.documentElement, metas = [...document.querySelectorAll('meta[name=theme-color]')].map(m => [m, m.content]);
+const cloth = () => { const el = document.createElement('div'); el.id = 'splash'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none'; return el; };
 // iPhone app: the strip behind the clock is outside the page, and takes the colour of what is fixed at the top, else the page's own.
-el.style.backgroundColor = root.style.backgroundColor = YEL;
-root.append(el); metas.forEach(([m]) => { m.content = YEL; });
+const yellow = el => { el.style.backgroundColor = root.style.backgroundColor = YEL; metas.forEach(([m]) => { m.content = YEL; }); };
+let leaving = false;
+SPLASH.away = go => {
+  let off; try { off = sessionStorage.getItem('splash') === 'off'; } catch (_) { /* private window */ }
+  if (leaving) return; if (off || calm || document.hidden || document.querySelector('#splash')) { go(); return; }
+  leaving = true; const el = cloth(); root.append(el); const s = new Splash(el), hush = e => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  let t = 0, last = 0, went = false; addEventListener('keydown', hush, true); s.cover(0, 0);
+  const keep = () => { try { sessionStorage.setItem('splash', 'in ' + t.toFixed(2)); } catch (_) { /* the full one, then */ } };
+  const leave = () => { if (went) return; went = true; yellow(el); keep(); addEventListener('pagehide', keep); go(); setTimeout(back, 8000); };
+  const back = () => { leaving = false; removeEventListener('pagehide', keep); removeEventListener('keydown', hush, true); root.style.backgroundColor = ''; metas.forEach(([m, c]) => { m.content = c; }); el.remove(); }; // the page did not restart: give it back
+  setTimeout(leave, RISE * 1000 + 1500); // whatever happens to the animation
+  requestAnimationFrame(function frame(now) {
+    if (!el.isConnected) return; t += min(.05, (now - (last || now)) / 1000); last = now; s.cover(min(1, t / RISE), t);
+    if (t >= RISE && !went) setTimeout(leave, 20); requestAnimationFrame(frame); });
+};
+if (seen === 'off' || seen === 'next' || (seen && calm)) return;
+const el = cloth(); yellow(el); root.append(el);
 const splash = new Splash(el), HOLD = LOAD * .85; // where the line waits for the song
-let t = 0, walk = 0, last = 0, gone = false, ready = false, over;
+let t = 0, walk = +(/^in (.+)/.exec(seen) || [0, 0])[1] || 0, last = 0, gone = false, ready = false, over;
 SPLASH.over = new Promise(ok => { over = ok; }); SPLASH.ready = () => { ready = true; };
 const plain = () => { metas.forEach(([m, c]) => { m.content = c; }); el.style.pointerEvents = 'none'; removeEventListener('keydown', key, true); };
 const end = () => { if (gone) return; gone = true; plain(); watch.disconnect(); root.style.backgroundColor = ''; el.remove(); over(); };
@@ -95,7 +118,7 @@ addEventListener('keydown', key, true); el.addEventListener('click', skip);
 if (calm) { // no movement: the picture, then a fade
   size(); requestAnimationFrame(() => { size(); setTimeout(() => { plain(); el.style.transition = 'opacity .4s'; el.style.opacity = 0; setTimeout(end, 420); }, 900); });
 } else {
-  splash.draw(0);
+  splash.draw(0, walk);
   requestAnimationFrame(function frame(now) {
     if (gone) return;
     if (!last) { size(); setTimeout(SPLASH.ready, 6000); setTimeout(end, 9000); } // the window's real size; and never in the way for long, however slow the phone or the network

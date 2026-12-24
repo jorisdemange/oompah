@@ -424,6 +424,10 @@ test('the opening: in full, short on reload, a key skips it without playing the 
   await page.evaluate(() => sessionStorage.setItem('splash', '1')); await page.reload(); await page.addStyleTag({ content: '#splash{top:59px!important}' });
   await page.waitForFunction(() => { const e = document.querySelector('#splash'); return e && e.firstChild.getAttribute('viewBox') === `0 0 ${e.clientWidth} ${e.clientHeight}` && e.clientHeight === innerHeight - 59; }, null, { timeout: 2000 }); await gone();
   assert.equal(await page.evaluate(() => document.documentElement.style.backgroundColor), '');
+  // from a page on screen: a wave covers it from the bottom, then the page restarts and they carry on; asking twice is asking once
+  await page.evaluate(() => { window.before = true; window.went = 0; const go = () => { went++; location.reload(); }; SPLASH.away(go); SPLASH.away(go); }); await page.waitForTimeout(250);
+  assert.deepEqual(await page.evaluate(() => [window.before, went, document.querySelectorAll('#splash').length, getComputedStyle(document.querySelector('#splash')).backgroundColor]), [true, 0, 1, 'rgba(0, 0, 0, 0)']);
+  await page.waitForFunction(() => !window.before && document.querySelector('#splash'), null, { timeout: 5000 }); await gone(); assert.equal(await page.evaluate(() => sessionStorage.splash), '1');
   // the same three walk in the info panel, only while it is open
   const legs = () => page.evaluate(() => document.querySelector('#ksTitle g').innerHTML), moves = async () => { const was = await legs(); await page.waitForTimeout(150); return was !== await legs(); };
   await page.click('#helpBtn'); await page.locator('#ksTitle svg').waitFor(); assert.equal(await moves(), true); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); assert.equal(await moves(), false);
