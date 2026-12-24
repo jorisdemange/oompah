@@ -29,7 +29,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 
 - Done: `app/main.js` split into one file per part (`app/player/`, still no build step), so the redesign doesn't happen
   in one dense file.
-- Done: **brand** (logo, icon, fonts, three themes). The mascot is drawn but not used yet.
+- Done: **brand** (logo, icon, fonts, three themes) and an **opening** with the mascots (oom, pah, pah).
 
 ## Next
 

@@ -24,6 +24,9 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
 - Fonts: Special Gothic Expanded One (titles, position, note names; one weight, so `font-weight:400`) and Special Gothic (all the rest).
   They have no ♭ ♯ ✓: the system font draws those.
 - The logo is in the info dialog, on the first screen and in the README. Not in the header.
+- **Opening** (`app/splash.js`): oom, pah and pah walk over the name while a line fills, then the line becomes a wave that uncovers
+  the player. About 3.8 seconds; a tap or a key goes straight to the wave and does nothing else. Once per visit (not on reload),
+  always yellow, a still picture and a fade with "reduce motion". Tests set `sessionStorage.splash` to skip it.
 
 ## Layout
 

@@ -60,7 +60,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const outside = []; page.on('request', (r) => { if (/^http/.test(r.url()) && !r.url().startsWith(base)) outside.push(r.url()); });
-  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.addInitScript(() => { localStorage.setItem('lang', 'en'); sessionStorage.setItem('splash', '1'); });
   await page.goto(base);
 
   // 1. the newest version is loaded
@@ -142,7 +142,7 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.addInitScript(() => { localStorage.setItem('lang', 'en'); sessionStorage.setItem('splash', '1'); });
   await page.goto(await url);
   const version = (v) => page.waitForFunction((x) => document.querySelector('#verTxt').textContent === x, v, { timeout: 8000 });
   const pick = async (v) => { await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: v }).click(); await version(v); };
@@ -214,7 +214,7 @@ test('send to agent: a message to paste when none listens, then straight to `oom
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 1512, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.addInitScript(() => { localStorage.setItem('lang', 'en'); sessionStorage.setItem('splash', '1'); });
   await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
   const listen = () => { const c = spawn(process.execPath, [BIN, 'wait', dir]); t.after(() => c.kill()); let out = ''; c.stdout.on('data', (d) => { out += d; }); return new Promise((r) => c.on('exit', () => r(out))); };
   const agent = (s) => page.waitForFunction((x) => document.body.dataset.agent === x, s, { timeout: 8000 });
@@ -262,7 +262,7 @@ test('one edit mode: drag to change, type to comment, and everything unsent is c
   const base = await url;
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.addInitScript(() => { localStorage.setItem('lang', 'en'); sessionStorage.setItem('splash', '1'); });
   await page.goto(base); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
   const count = () => page.evaluate(() => +(document.querySelector('.sn').hidden ? 0 : document.querySelector('.sn').textContent));
   const at = (bar, voice) => page.evaluate(([bar, voice]) => { // where a note is on screen
@@ -310,7 +310,7 @@ test('the recap: what was not meant is removed before sending, and going back to
   const { child, url } = serve(dir); t.after(() => child.kill());
   const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1512, height: 900 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem('lang', 'en'));
+  await page.addInitScript(() => { localStorage.setItem('lang', 'en'); sessionStorage.setItem('splash', '1'); });
   await page.goto(await url);
   const version = (v) => page.waitForFunction((x) => document.querySelector('#verTxt').textContent === x, v, { timeout: 8000 });
   const pick = async (v) => { await page.click('#verBtn'); await page.locator('#verMenu button', { hasText: v }).first().click(); await version(v); };
@@ -397,4 +397,23 @@ test('count-in: 0 to 4 bars, 0 switches it off, and note names do not move the v
 
   const widths = await page.evaluate(() => { const r = document.querySelector('.trk'), n = r.querySelector('.now'), v = r.querySelector('input[type=range]'); return [...new Set(['·', 'C4', 'E♭4', 'F♯5', 'sol3', 'la♭3', 'fa♯4'].map((x) => { n.textContent = x; return v.getBoundingClientRect().width; }))]; });
   assert.equal(widths.length, 1);
+});
+
+test('the opening: once per visit, a key skips it without playing the song, and it never comes back on reload', { skip: chromium ? false : 'Playwright is not installed', timeout: 60000 }, async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-e2e-')); t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true });
+  const { child, url } = serve(dir); t.after(() => child.kill()); const at = await url;
+  const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
+  const page = await browser.newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  const up = () => page.locator('#splash').count(), gone = () => page.waitForFunction(() => !document.querySelector('#splash'), null, { timeout: 12000 });
+  const bars = () => page.evaluate(() => [...document.querySelectorAll('meta[name=theme-color]')].map((m) => m.content));
+  await page.goto(at); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5');
+  assert.equal(await up(), 1); assert.deepEqual(await bars(), ['#FFC71F', '#FFC71F']);
+  await page.keyboard.press('Space'); await gone();
+  assert.equal(await page.evaluate(() => P.playing), false); assert.deepEqual(await bars(), ['#E6E7E4', '#141414']);
+  await page.reload(); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v5'); assert.equal(await up(), 0);
+  // less movement asked for: a still picture that leaves by itself
+  const calm = await browser.newPage({ reducedMotion: 'reduce' }); await calm.goto(at); assert.equal(await calm.locator('#splash').count(), 1);
+  await calm.waitForFunction(() => !document.querySelector('#splash'), null, { timeout: 8000 });
+  assert.deepEqual(errors, []);
 });

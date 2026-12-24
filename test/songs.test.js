@@ -18,7 +18,7 @@ const opt = { skip: chromium ? false : 'Playwright is not installed', timeout: 9
 const launch = () => chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
 const temp = (t) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-songs-'))); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
 const ready = (page, title) => page.waitForFunction((x) => document.querySelector('#ftitle').textContent === x && !document.body.classList.contains('empty'), title, { timeout: 10000 });
-const newPage = async (ctx, errors) => { const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(e.message)); return page; };
+const newPage = async (ctx, errors) => { const page = await ctx.newPage(); await page.addInitScript(() => { try { sessionStorage.setItem('splash', '1'); } catch { /* a blank page */ } }); page.on('pageerror', (e) => errors.push(e.message)); return page; };
 
 async function website(t, env = {}, site = path.join(temp(t), 'site')) {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, ...env } });
