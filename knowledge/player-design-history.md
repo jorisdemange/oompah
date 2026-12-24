@@ -77,6 +77,8 @@ volume and octave carry over. No tab per version (Joris questioned it: ten round
 - **Share is always one tap away** (person with a +), not in the Songs menu. Hidden only when there is no song.
 - **Click the title to rename the song** (`title` in `project.json`; the files keep their names). A friend who renames a
   shared song keeps that name when a new version arrives.
+- **Voice names** in the panel work the same way (`voiceNames` in `project.json`). Display only: the MIDI track names stay, and
+  everything the agent gets (marks, edits, ops) uses those; `oompah feedback` and `info` say which is which.
 - Its styles are one block in `styles.css` ("the header"); change it there rather than adding rules further down.
 
 ## Comparing versions (Dec 2026)
@@ -128,3 +130,7 @@ tips. It replaced a "keyboard shortcuts" sheet.
 - A settings popover that opened off-screen and a broken dropdown; lyrics misaligned with the roll when the side
   panel was pinned (fixed by putting both in one frame).
 - Help text duplicated in two places.
+- The song title looked blurred on an iPhone: iOS 26+ draws its own blur over the top of a web page. `.topedge` in
+  `styles.css` (an invisible fixed strip in the page colour) is what switches it off. Don't remove it, don't add
+  `black-translucent` for the status bar, and keep narrow fixed elements away from the top centre.
+  Rules: https://github.com/rexdotsh/ios-pwa-top-blur
