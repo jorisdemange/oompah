@@ -4,7 +4,7 @@
    COLOUR charcoal ground, bone ink, terracotta lead, one colour per voice
    TYPE Archivo expanded black for display + Inter
    LAYOUT laptop: display strip, wide roll, transport keys, track mixer; phone: same order, sticky display */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4dd,#141312);--panel:light-dark(#f6f4ef,#1f1d1b);--ink:light-dark(#171513,#efeae2);--mute:light-dark(#6b665e,#9a948a);--line:light-dark(#cdc8bd,#34312d);--key:light-dark(#dcd8cf,#2a2724);--acc:#D97757;--lcd:light-dark(#20201d,#0c0c0b);--lcdink:#f3c9b5;--acc-soft:light-dark(#F6E2D9,#3A2620)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4dd,#141312);--panel:light-dark(#f6f4ef,#1f1d1b);--ink:light-dark(#171513,#efeae2);--mute:light-dark(#6b665e,#9a948a);--line:light-dark(#cdc8bd,#34312d);--key:light-dark(#dcd8cf,#2a2724);--grid:light-dark(#171513,#4a4640);--acc:#D97757;--lcd:light-dark(#20201d,#0c0c0b);--lcdink:#f3c9b5;--acc-soft:light-dark(#F6E2D9,#3A2620)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}

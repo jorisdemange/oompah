@@ -16,12 +16,12 @@ function draw(pp){
   if(!song)return;const cv=$('#roll'),W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
   const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,W,H);
-  const cs=getComputedStyle(document.body),ink=cs.color,line=cs.getPropertyValue('--line').trim()||'#888';
+  const cs=getComputedStyle(document.body),ink=cs.color,line=cssCol('--grid');
   const p=pp==null?curPos():pp,barDur=(song.bars[1]-song.bars[0])||2,win=zoomBars?barDur*zoomBars:Math.max(3,barDur*W/190),x0=p-win*.2;view={x0,win};
   const X=t=>(t-x0)/win*W;let lo=99,hi=40;const vis=song.tracks.filter(t=>t.on!==false);(vis.length?vis:song.tracks).forEach(t=>{lo=Math.min(lo,t.lo+t.oct*12);hi=Math.max(hi,t.hi+t.oct*12)});
   const D=cmpDiff();if(D)D.items.forEach(({i,ghost:g})=>{const tr=song.tracks[i];if(g&&tr.on!==false){lo=Math.min(lo,g.p+tr.oct*12);hi=Math.max(hi,g.p+tr.oct*12)}});lo+=transpose-1;hi+=transpose+1;
   const top=24,rh=(H-top-4)/(hi-lo+1),Y=q=>top+(hi-q)*rh;view={x0,win,lo,hi,top,rh,W};
-  for(let q=lo;q<=hi;q++){if([1,3,6,8,10].includes(((q%12)+12)%12)){c.fillStyle=line;c.globalAlpha=.13;c.fillRect(0,Y(q),W,rh)}}
+  for(let q=lo;q<=hi;q++){if([1,3,6,8,10].includes(((q%12)+12)%12)){c.fillStyle=ink;c.globalAlpha=.13;c.fillRect(0,Y(q),W,rh)}}
   const hov=hoverQ!=null&&editOn&&hoverQ>=lo&&hoverQ<=hi;if(hov){c.fillStyle=ink;c.globalAlpha=.07;c.fillRect(0,Y(hoverQ),W,rh)}
   c.globalAlpha=1;
   if(loopOn){const[A,B]=loopRange();c.fillStyle='#D97757';c.globalAlpha=.1;c.fillRect(X(A),0,X(B)-X(A),H);c.globalAlpha=1}
