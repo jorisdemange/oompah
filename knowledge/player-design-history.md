@@ -55,6 +55,8 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   sunken black screen set in: the display strip on top, the progress line and its time below. Black = display, pale = what you press:
   the buttons are raised keys, and Click / Count-in / Loop turn black when on (light in dark mode). Both bars are 64px high, 58px on phones.
   Before, a flat black strip had no visible depth in light mode.
+  The two black screens are old ones, at Joris's request: a slight grain (`app/grain.png`) and a very faint glow around their text, in its
+  own colour. This is the one exception to "no textures, no glow": keep it barely visible, and only there.
 - Play bar: home, play, a progress bar with the time centred under it (dimmed), quick toggles for Click /
   Count-in / Loop (see "Narrow screens" below), and a Settings button on the right.
 

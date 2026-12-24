@@ -417,8 +417,11 @@ body.sdocked .side{width:clamp(284px,17vw,330px)}
   --sunk:inset 0 3px 6px rgb(0 0 0/.8),inset 0 -1px 1px rgb(255 255 255/.1);
   --keyup:0 3px 5px light-dark(color-mix(in srgb,var(--ink) 26%,transparent),rgb(0 0 0/.5)),0 1px 1px light-dark(color-mix(in srgb,var(--ink) 22%,transparent),rgb(0 0 0/.5)),inset 0 1px 1px light-dark(#fff,rgb(255 255 255/.18)),inset 0 -2px 3px light-dark(color-mix(in srgb,var(--ink) 8%,transparent),rgb(0 0 0/.3))}
 /* top: the frame is a border, so the light of the lamps stays on the screen */
-.stage .lcd{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;min-height:64px;padding:0 16px;border:6px solid var(--plate);border-radius:18px;background:var(--lcd) padding-box;
+.stage .lcd{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;min-height:64px;padding:0 16px;border:6px solid var(--plate);border-radius:18px;background:var(--grain) padding-box,var(--lcd) padding-box;
   box-shadow:var(--sunk),0 -1px 0 light-dark(#fff,rgb(255 255 255/.12)),var(--lift)}
+/* both screens are old ones: a slight grain, and the light of the text leaks a little around it. Barely there (asked by Joris) */
+:root{--grain:url(grain.png) 0 0/80px}
+.stage .lcd :is(.pos,.tempo),.dock .dtime{text-shadow:0 0 .5em color-mix(in srgb,var(--lcdink) 30%,transparent),0 0 2px color-mix(in srgb,var(--lcdink) 22%,transparent)}
 /* bottom: raised keys, and the progress line on a screen of its own */
 .app .dock{border:0;background:var(--plate);color:var(--ink);box-shadow:var(--rim),var(--lift)}
 .dock button:not(.play){border:0;background:var(--cap);color:var(--ink);box-shadow:var(--keyup)}
@@ -427,7 +430,7 @@ body.sdocked .side{width:clamp(284px,17vw,330px)}
 .dock .play{box-shadow:0 3px 5px rgb(0 0 0/.3),0 1px 1px rgb(0 0 0/.3),inset 0 1.5px 1px rgb(255 255 255/.5),inset 0 -3px 4px rgb(0 0 0/.16)}
 .dock button:active{box-shadow:0 1px 2px rgb(0 0 0/.35),inset 0 2px 3px rgb(0 0 0/.16)}
 .dock button:focus-visible{outline-color:light-dark(var(--ink),var(--acc))}
-.dock .seekwrap{--in:14px;border-radius:12px;background:var(--lcd);box-shadow:var(--sunk),0 1px 1px light-dark(#fff,rgb(255 255 255/.14))}
+.dock .seekwrap{--in:14px;border-radius:12px;background:var(--grain),var(--lcd);box-shadow:var(--sunk),0 1px 1px light-dark(#fff,rgb(255 255 255/.14))}
 .dock #seek{--fill:linear-gradient(90deg,var(--acc) calc(9px + (100% - 18px)*var(--p,0)),color-mix(in srgb,var(--lcdink) 24%,var(--lcd)) 0);-webkit-appearance:none;appearance:none;background:none;border-radius:8px;left:var(--in);width:calc(100% - 2*var(--in));height:32px;top:calc(50% - 6px)}
 .dock #seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--fill)}
 .dock #seek::-moz-range-track{height:8px;border-radius:4px;background:var(--fill)}
