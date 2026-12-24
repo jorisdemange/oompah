@@ -64,15 +64,24 @@ test('lyrics: a word nobody sings, a missing breath, too few notes, a wrong word
   assert.match(lyricIssues([], span('E', '6.1', '5.1')).join(), /ends before it starts/);
 });
 
-test('parallel fifths and octaves are information; unisons are not reported', () => {
-  const m = new Midi();
-  m.header.timeSignatures = [{ ticks: 0, timeSignature: [4, 4], measures: 0 }];
-  const voice = (name, ps) => { const t = m.addTrack(); t.name = name; ps.forEach((p, i) => t.addNote({ midi: parseNote(p), ticks: i * 480, durationTicks: 440 })); };
-  voice('A', ['G4', 'A4', 'G4', 'G4']); voice('B', ['C4', 'D4', 'E4', 'E4']); voice('C', ['G3', 'A3', 'C4', 'C4']); voice('D', ['G4', 'A4', 'G4', 'G4']);
-  const found = check(new Midi(m.toArray()), {}).filter((i) => i.rule === 'parallels');
-  assert.ok(found.every((i) => i.level === 'info'));
-  assert.deepEqual(found.map((i) => i.msg.split(' (')[0]), ['2 parallel fifths', '2 parallel octaves']);
-  assert.match(found[0].msg, /1\.2 A G4→A4 \/ B C4→D4/);
+test('check reports errors and what is new, not what was there already', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-check-')); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(EX, dir, { recursive: true });
+  const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { encoding: 'utf8' });
+  const apply = (...ops) => { const f = path.join(dir, 'ops.json'); fs.writeFileSync(f, JSON.stringify(ops)); return cli('apply', f, dir).stdout; };
+  const first = cli('check', dir).stdout; // nothing to compare with: everything counts, the long list is cut
+  assert.match(first, /v29\.mid: 0 errors, 2 warnings, \d+ notes\n/); assert.match(first, /and \d+ more notes/); assert.ok(first.split('\n').length < 20);
+
+  // a change that adds nothing: two lines. The example has two known leaps
+  const quiet = apply({ op: 'delete', voice: 'Oom bass', at: '2.1' });
+  assert.match(quiet, /Check: 0 errors; new since v29: nothing\n  Already in v29: 2 warnings, \d+ notes/); assert.doesNotMatch(quiet, /leap/);
+  // a new second and an error show; the error keeps showing in the next version
+  const bad = apply({ op: 'add', voice: 'Melody 1', at: '5.2', pitch: 'F4', beats: 0.5 }, { op: 'set', voice: 'Oom bass', at: '3.1', to: 'C3' });
+  assert.match(bad, /1 error; new since v30: 1 error, \d+ notes?/); assert.match(bad, /NOTE +5\.2 +1\. Melody 1 \(lead\): F4 is a second away from 4\. Pah high \(G4\)/);
+  assert.match(apply({ op: 'delete', voice: 'Melody 1', at: '5.2' }), /1 error; new since v31: nothing\n  ERROR +3\.1[^]*Solved since v31: \d+ note/);
+  const again = cli('check', dir); assert.equal(again.status, 1); assert.match(again.stdout, /new since v31: nothing/);
+  assert.match(cli('check', dir, '--all').stdout, /leap of 10/);
+  assert.ok(cli('check', dir, '--all').stdout.split('\n').length > 150);
 });
 
 test('apply + diff report exactly the change', () => {

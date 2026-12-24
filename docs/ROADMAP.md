@@ -16,7 +16,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - Done: **changed notes highlighted on the roll** when a new version opens, with a "compare with previous" switch.
 - Done: **version menu in the player**: one view per song, any version in the folder, with the agent's note.
 - Done: **smarter checks**, so the agent needs less explaining: lyrics that don't line up with notes, a breath before
-  words that need one; parallel fifths and octaves (as information, not errors).
+  words that need one.
 - Done: **skill install in one command** (`oompah skill --install`) for Claude Code and Codex.
 - Done: **fonts bundled locally** (`app/fonts`), so the app works offline.
 - Done: **README visuals** (`docs/media`): a screenshot and a short clip of the loop.
@@ -32,29 +32,30 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
 - On hold (Joris, 24 Dec 2026: later): redesign with his personal brand (purple gradient, his logo as the info button). A deliberate redesign:
   update `knowledge/player-design-history.md` with the new rules.
 
-## v0.4: singers without an agent
+## Next
 
-- Static build on GitHub Pages: open a file, "Copy for AI" with a self-contained prompt, drop the result back.
-- Optional: the browser's File System Access API (Chrome, Edge) to follow a folder without the server.
+- Done: **quieter `oompah check`**: errors and what is new since the last version; syllables and breaths are hints;
+  parallel fifths and octaves removed (a classical rule, not how these arrangements work).
+- Small gaps the agent reported: no op makes existing notes softer; `dump` reads one range of bars at a time.
+- Try the whole loop with Codex.
 
-## v0.5: MCP server
+## Then: a link to practise with
 
-- On the same process (`oompah mcp` / an `/mcp` endpoint): tools `get_feedback`, `dump`, `check`, `apply_ops`,
-  `save_version`, `diff`. Same library as the CLI. For clients that can't run commands; Claude Code and Codex
-  already have the CLI and the skill.
+- **Browser-only player** with the song inside: send people a link, they practise in Oompah itself. Their part is the F
+  (focus) button: one voice forward, the others back. No agent, no install, nothing to export.
 
-## Later
+## Wanted, not now
 
-- **Refine `oompah check` with Joris.** The syllable and breath rules came from edge cases in the waltz and have real
-  exceptions: it isn't how people think and sing. Treat them as hints, not rules, until they are reworked.
-- From the agent's own report after that test: `check` repeats its long list of seconds every time (say what is new since
-  the last version instead); no op makes existing notes softer, and the guide says nothing about "make it lighter";
-  `dump` takes one range at a time, which makes comparing repeats slow.
-- Other people's theory skills (voice leading, harmony) next to our vocal-arranging guide.
-- A view in the agent's chat (MCP Apps) showing the piano roll.
+- **Other people's music theory skills** (voice leading, harmony) next to our vocal-arranging guide. A must for Joris.
+- **MCP server** (`feedback`, `dump`, `check`, `apply`, `diff` as tools, same library as the CLI): for singers who use the
+  Claude app and not Claude Code. To decide with Joris.
+
+## Wishlist, much later
+
 - Choir features: several singers per voice, ranges per singer, part assignment.
 - Comparing versions when bars were inserted or removed (today everything after the insertion counts as changed).
 
-## Decided against
+## Decided against (Joris, 24 Dec 2026)
 
-- Practice tracks (audio export of a voice): Joris, 24 Dec 2026. Oompah is where you practise; don't propose it again.
+- Practice tracks as audio files: F in the voices panel already does it, and people can be sent to Oompah.
+- A piano roll inside the agent's chat: possible (MCP Apps), but no use case.

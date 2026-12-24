@@ -12,7 +12,7 @@ import { applyOps } from '../lib/apply.js';
 import { waitForFeedback, clearAgent, takenFeedback, versionToEdit } from '../lib/agent.js';
 import { agents, installSkill } from '../lib/skill.js';
 import {
-  resolveTarget, logVersion, versionsWithOrigin, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
+  resolveTarget, logVersion, madeFrom, readProject, writeProject, listVersions, nextVersionName, readFeedback, archiveFeedback, versionNumber, baseName,
 } from '../lib/project.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +28,8 @@ const HELP = `oompah: a rehearsal player for a cappella arrangements, built to w
   oompah info [file|folder]          voices, ranges, sections
   oompah dump [file|folder] [--bars 30-40] [--voices 1,3]
                                      the arrangement as text: bar by bar, voice by voice
-  oompah check [file|folder]         singability checks against project.json (exit code 1 on errors)
+  oompah check [file|folder] [--all] singability checks against project.json (exit code 1 on errors);
+                                     lists errors and what is new since the version it was made from; --all: everything
   oompah diff <a.mid> <b.mid>        what changed between two versions (or: diff [folder] for the last two)
   oompah apply <ops.json> [folder] [--note "what changed"]
                                      apply note edits and save them as the next version
@@ -74,6 +75,7 @@ function printFeedback(fb) {
   if (fb.ops?.length) console.log(`\nThe edits as ops for "oompah apply" are in feedback.json under "ops".`);
 }
 
+const short = (file) => (versionNumber(file) !== null ? `v${versionNumber(file)}` : path.basename(file));
 const range = (s) => { const [a, b] = String(s).split(/[-–]/).map(Number); return [a || 1, b || a || Infinity]; };
 
 async function main() {
@@ -169,8 +171,8 @@ async function main() {
       const only = opt.voices ? String(opt.voices).split(',').map((x) => (/^\d+$/.test(x) ? +x : x)) : null;
       console.log(dump(midi, { file, proj, from, to, only })); return;
     }
-    const issues = check(midi, proj);
-    console.log(`${path.basename(file)}: ${formatIssues(issues)}`);
+    const issues = check(midi, proj), from = madeFrom(dir, file);
+    console.log(`${path.basename(file)}: ${formatIssues(issues, { all: !!opt.all, ...(from ? { before: check(loadMidi(path.join(dir, from)), proj), since: short(from) } : {}) })}`);
     if (issues.some((i) => i.level === 'error')) process.exitCode = 1;
     return;
   }
@@ -179,10 +181,9 @@ async function main() {
     let a, b;
     if (pos.length >= 2) { a = path.resolve(pos[0]); b = path.resolve(pos[1]); }
     else {
-      const dir = path.resolve(pos[0] || '.'); const v = versionsWithOrigin(dir), last = v[v.length - 1];
+      const dir = path.resolve(pos[0] || '.'); const v = listVersions(dir), last = v[v.length - 1];
       if (v.length < 2) throw new Error('Need two versions to compare');
-      const from = last.from && v.some((x) => x.file === last.from) ? last.from : v[v.length - 2].file; // what it was made from
-      a = path.join(dir, from); b = path.join(dir, last.file);
+      a = path.join(dir, madeFrom(dir, last.file)); b = path.join(dir, last.file);
     }
     console.log(`${path.basename(a)} → ${path.basename(b)}\n${formatDiff(diff(loadMidi(a), loadMidi(b)))}`);
     return;
@@ -198,8 +199,8 @@ async function main() {
     logVersion(dir, { version: path.basename(out), from: path.basename(file), note: opt.note });
     fs.writeFileSync(out, Buffer.from(midi.toArray()));
     console.log(`${path.basename(file)} → ${path.basename(out)}\n${log.map((l) => '  ' + l).join('\n')}`);
-    const issues = check(new Midi(fs.readFileSync(out)), readProject(dir) || {});
-    console.log(`Check: ${formatIssues(issues)}`);
+    const proj = readProject(dir) || {};
+    console.log(`Check: ${formatIssues(check(loadMidi(out), proj), { before: check(loadMidi(file), proj), since: short(file) })}`);
     return;
   }
 

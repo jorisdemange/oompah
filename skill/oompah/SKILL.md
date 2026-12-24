@@ -57,8 +57,9 @@ If the singer just says "apply my feedback", do one round of the loop, then offe
    For large rewrites, write a script with `@tonejs/midi` that reads the version to build on (see above) and writes
    `oompah next` (the next file name). Keep it reproducible.
 6. **Check**: `oompah check` must show no errors (range, overlaps, voices crossing a `keepBelow` rule).
-   Warnings (big leaps, words that don't line up with notes, a missing breath) and notes (seconds, parallel fifths and
-   octaves) need a reason if they stay. When the singer explains how a word is sung, record it in `project.json`
+   It lists errors and only what is **new** since the version you started from (`--all` lists everything). Warnings (big
+   leaps, words that don't line up with notes) need a reason if they stay. Notes (seconds, syllables, breaths) are hints:
+   people sing with exceptions, and what the singer has heard and kept is right. When the singer explains how a word is sung, record it in `project.json`
    (`syllables`, `breath`) so every later version is checked for it.
    `oompah diff` must show only what you intended.
 7. **File the feedback**: `oompah feedback --done "what you changed"`. The player then shows a clean slate; marks the

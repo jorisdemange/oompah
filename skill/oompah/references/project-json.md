@@ -50,7 +50,7 @@ Every field is optional.
 - `sections`: bar ranges with names, shown in marks ("section: Chorus 1"). `sourceBars` optionally maps to the bars
   of a source score/MIDI.
 - `lyrics`: what is sung on each beat. `default` fills every beat; `spans` override (inclusive, `bar.beat`).
-  Optional per word: `syllables` (`oompah check` warns when no voice has that many notes for it) and `breath: true`
+  Optional per word: `syllables` (`oompah check` mentions it when no voice has that many notes for it) and `breath: true`
   (it warns when a voice has less than half a beat of rest just before the word: for exclamations that must pop).
   `pick: false` hides a token from the player's lyric buttons. The player writes `spans` back when the singer edits
   lyrics.
