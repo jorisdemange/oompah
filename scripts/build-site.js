@@ -1,4 +1,5 @@
 // The website: the player, the MIDI library and the demo song, as plain files in site/. Nothing else from the project goes in.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -16,4 +17,10 @@ fs.copyFileSync(createRequire(import.meta.url).resolve('@tonejs/midi/build/Midi.
 const { file } = listVersions(demo).at(-1);
 fs.copyFileSync(path.join(demo, file), path.join(out, 'demo', 'song.mid'));
 fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ file, project: readProject(demo) }));
+
+// offline: the list of files with their fingerprints. './' is index.html, as the browser asks for it
+const files = {}, walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (!/^\.|\.(txt|md)$|^sw\.js$/.test(f.name)) { const at = path.relative(out, p).split(path.sep).join('/'); files[at === 'index.html' ? './' : at] = 'sha256-' + createHash('sha256').update(fs.readFileSync(p)).digest('base64'); } } };
+walk(out);
+const sw = fs.readFileSync(path.join(ROOT, 'scripts', 'sw.js'), 'utf8'), list = JSON.stringify(files, Object.keys(files).sort(), 1);
+fs.writeFileSync(path.join(out, 'sw.js'), sw.replace('__VERSION__', createHash('sha256').update(sw + list).digest('hex').slice(0, 12)).replace('__FILES__', () => list));
 console.log(`Website in ${out}`);

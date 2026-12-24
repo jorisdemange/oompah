@@ -47,6 +47,12 @@ Requests with an `Origin` other than localhost are refused.
 `index.html`, `styles.css`, `player/` (one file per part: song, audio, transport, roll, marking, editing, lyrics...),
 `main.js` (starts it), plus `link.js` for the project folder. `songs.js` is the Songs menu and the first screen, `share.js` puts a song in a link. Without the server (the website, `npm run site`) `library.js` answers the same `/api` requests from IndexedDB: songs and versions stay in that browser, and there is no agent.
 
+The website is also an installable app (`install.js`, `manifest.webmanifest`). `scripts/build-site.js` writes `sw.js` from
+`scripts/sw.js` with every file and its fingerprint: a new version is fetched whole or not at all, and shows at once if the
+page wasn't touched yet, else at the next opening. On iPhone there is no manifest on purpose: the Home Screen icon should
+keep the page's address, so the app opens on the song of the link the first time (`startLink` makes it count once). The
+installed app has its own songs, apart from Safari's, hence "Paste a link".
+
 ## CLI (`bin/oompah.js`)
 
 `demo`, `init`, `info`, `dump`, `check`, `diff`, `apply`, `feedback [--done]`, `next`, `skill`, and the default (serve).

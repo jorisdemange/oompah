@@ -15,6 +15,9 @@ checks they're singable and saves the next version. It opens in the player by it
 **Edit with your agent:** run it on your computer, below. *Songs > Share link* gives your singers one short link that
 always opens the version you shared last.
 
+**On your phone:** open the website or a share link, then *Songs > Add to Home Screen* (*Install Oompah* on Android). It opens
+like an app and works offline.
+
 ## Quick start
 
 ```bash

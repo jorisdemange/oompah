@@ -2,6 +2,9 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Oompah</title>
 <meta name="description" content="A rehearsal player for multi-voice a cappella arrangements, built to work with your AI agent.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Oompah">
+<meta name="theme-color" content="#e7e4dd" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#141312" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,7 +17,7 @@
   <div class="hright"><div class="modesw"><button id="editBtn" class="iconbtn" aria-keyshortcuts="P" aria-pressed="false" data-i18n-title="editTitle" data-i18n-aria="editBtn" title="Change notes, or say what should change (P)" aria-label="Edit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="elbl" data-i18n="editBtn">Edit</span></button><button id="sendBtn" class="iconbtn sendbtn" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 10.5 13.5"/><path d="M20.5 3.5 14.3 20.5l-3.8-7-7-3.8z"/></svg><span class="slbl"></span><b class="sn" hidden></b></button></div>
   <button id="helpBtn" class="helpbtn" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keysheet" data-i18n-aria="helpAria" aria-label="Keyboard shortcuts" data-i18n-title="helpTitle" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01" stroke-width="2.4"/></svg></button><button id="songsBtn" class="load" aria-haspopup="menu" aria-expanded="false" aria-controls="songMenu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-6l-2-2.5H6a2 2 0 0 0-2 2z"/></svg><span data-i18n="songs">Songs</span></button><input type="file" id="file" accept=".mid,.midi,audio/midi" hidden></div>
 </header>
-<section id="empty" class="empty" hidden><h2 data-i18n="emTitle"></h2><p data-i18n="emText"></p><div class="embtns"><button id="emImport" class="emmain" data-i18n="importMidi">Import MIDI file</button><button id="emDemo" data-i18n="loadDemo">Load demo</button></div><p id="emWhere" class="emwhere"></p></section>
+<section id="empty" class="empty" hidden><h2 data-i18n="emTitle"></h2><p data-i18n="emText"></p><div class="embtns"><button id="emImport" class="emmain" data-i18n="importMidi">Import MIDI file</button><button id="emPaste" data-i18n="paste" hidden>Paste a link</button><button id="emDemo" data-i18n="loadDemo">Load demo</button></div><p id="emWhere" class="emwhere"></p></section>
 <main class="stage">
 <section class="deck" data-i18n-aria="playerAria" aria-label="Player">
   <div class="lcd">
@@ -64,6 +67,18 @@
   <p id="aiText" data-i18n="aiText"></p>
   <div class="rcfoot"><button id="aiCancel" data-i18n="close">Close</button><a id="aiGo" href="https://github.com/jorisdemange/oompah#readme" target="_blank" rel="noopener" data-i18n="aiGo"></a></div>
 </div>
+<div id="pasting" class="sheet" role="dialog" aria-modal="true" aria-labelledby="paTitle" aria-describedby="paText" tabindex="-1" hidden>
+  <div class="sheethead"><h2 id="paTitle" data-i18n="paste"></h2><button id="paClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="paText" data-i18n="paText"></p>
+  <form id="paForm"><input id="paLink" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-aria="shareLink" aria-label="Share link"><p id="paNote" role="status"></p>
+  <div class="rcfoot"><button type="button" id="paCancel" data-i18n="cancel">Cancel</button><button id="paOk" data-i18n="open">Open</button></div></form>
+</div>
+<div id="installing" class="sheet" role="dialog" aria-modal="true" aria-labelledby="inTitle" tabindex="-1" hidden>
+  <div class="sheethead"><h2 id="inTitle" data-i18n="installPhone"></h2><button id="inClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="inText" data-i18n="inText"></p>
+  <ol><li><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.8L16 7M8 10.5H5.5v10h13v-10H16"/></svg> <span data-i18n="inStep1"></span></li><li data-i18n="inStep2"></li><li data-i18n="inStep3"></li></ol>
+  <div class="rcfoot"><button id="inOk" data-i18n="gotIt">OK</button></div>
+</div>
 <div id="songMenu" class="vermenu songmenu" role="menu" data-i18n-aria="songs" aria-label="Songs" hidden></div>
 <div id="folders" class="sheet" role="dialog" aria-modal="true" aria-labelledby="fdTitle" aria-describedby="fdHint" tabindex="-1" hidden>
   <div class="sheethead"><h2 id="fdTitle"></h2><button id="fdClose" data-i18n-aria="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -100,6 +115,7 @@
 <script src="where.js"></script>
 <script src="library.js"></script>
 <script src="share.js"></script>
+<script src="install.js"></script>
 <script src="link.js"></script>
 <script src="songs.js"></script>
 <script src="player/util.js"></script>

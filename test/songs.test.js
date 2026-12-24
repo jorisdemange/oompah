@@ -20,8 +20,8 @@ const temp = (t) => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpd
 const ready = (page, title) => page.waitForFunction((x) => document.querySelector('#ftitle').textContent === x && !document.body.classList.contains('empty'), title, { timeout: 10000 });
 const newPage = async (ctx, errors) => { const page = await ctx.newPage(); page.on('pageerror', (e) => errors.push(e.message)); return page; };
 
-async function website(t, env = {}) {
-  const site = path.join(temp(t), 'site'); execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, ...env } });
+async function website(t, env = {}, site = path.join(temp(t), 'site')) {
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, ...env } });
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const web = http.createServer((q, r) => { const p = q.url.split('?')[0].replace(/^\/oompah\//, ''), f = path.join(site, decodeURIComponent(p) || 'index.html'); if (!q.url.startsWith('/oompah/') || !fs.existsSync(f)) { r.writeHead(404); r.end('<h1>404</h1>'); return; } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
   await new Promise((ok) => web.listen(0, '127.0.0.1', ok)); t.after(() => { web.closeAllConnections(); web.close(); });
@@ -178,5 +178,52 @@ test('sharing: one short link that opens the version shared last, until it is st
   await phone.goto('about:blank'); await phone.goto(link); await ready(phone, SONG);
   const late = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await late.goto(link); await late.locator('#emImport').waitFor(); await late.waitForFunction(() => /no longer shared/.test(document.querySelector('#toastMsg').textContent));
   await openShare(); assert.notEqual(await page.inputValue('#shLink'), link);
+  assert.deepEqual(errors, []);
+});
+
+test('the website as an app: opens offline, and a newer version replaces it whole', opt, async (t) => {
+  const site = path.join(temp(t), 'site'), at = await website(t, {}, site), b = await launch(); t.after(() => b.close());
+  const errors = [], ctx = await b.newContext({ locale: 'en-GB' }), page = await newPage(ctx, errors);
+  await page.goto(at); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller);
+  const m = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+  for (const i of m.icons) assert.ok(fs.existsSync(path.join(site, i.src)), i.src);
+  await ctx.setOffline(true); await page.reload(); await page.locator('#emDemo').click(); await ready(page, SONG); // the demo too
+  await page.reload(); await ready(page, SONG); await page.goto(at + 'privacy.html'); assert.equal(await page.textContent('h1'), 'Privacy'); await ctx.setOffline(false);
+
+  // a new version of the website: this page is not touched yet, so it starts again by itself, on the new files
+  const sw = path.join(site, 'sw.js'), css = path.join(site, 'styles.css'), names = () => page.evaluate(() => caches.keys()), was = await names();
+  const rebuild = () => { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, OOMPAH_SITE: 'https://new.example/' } }); };
+  rebuild(); await page.goto(at); await page.waitForFunction(() => window.WHERE && WHERE.site === 'https://new.example/', null, { timeout: 15000 }); await ready(page, SONG);
+  assert.equal((await names()).length, 1); assert.notDeepEqual(await names(), was);
+
+  // half published (a file that does not match the list): the version that works stays
+  const kept = await names(); fs.appendFileSync(css, '/* other */'); fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace(/VERSION = '/, "VERSION = 'x"));
+  await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const w = r.installing || await new Promise((ok) => { r.onupdatefound = () => ok(r.installing); r.update().catch(() => {}); }); if (w.state !== 'redundant') await new Promise((ok) => { w.onstatechange = () => w.state === 'redundant' && ok(); }); });
+  assert.deepEqual(await names(), kept); await ctx.setOffline(true); await page.reload(); await ready(page, SONG);
+  assert.deepEqual(errors, []);
+});
+
+test('on the Home Screen of an iPhone: starts on the song of its link once, and links can be pasted', { ...opt, skip: opt.skip || (startStore ? false : noStore) }, async (t) => {
+  const store = await startStore(); t.after(store.close); const at = await website(t, { OOMPAH_STORE: store.url }), b = await launch(); t.after(() => b.close());
+  const errors = [], me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at); await me.locator('#emDemo').click(); await ready(me, SONG);
+  const link = await me.evaluate(async () => { const sh = SHARE.fresh(); await SHARE.put(sh, await SHARE.pack({ name: 'From a friend v3.mid', bytes: P.song.bytes, project: { ...OOMPAH.project, title: 'From a friend' } })); return SHARE.link(sh); });
+  const phone = async (standalone) => { const c = await b.newContext({ locale: 'en-GB', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await c.addInitScript((v) => { Object.defineProperty(navigator, 'standalone', { value: v }); }, standalone); return newPage(c, errors); };
+
+  // in Safari: the steps are in the menu, the address keeps the link after changing song, and there is no manifest to replace it
+  const safari = await phone(false); await safari.goto(link); await ready(safari, 'From a friend'); await safari.click('#songsBtn'); assert.equal(await safari.locator('[data-act=paste]').count(), 0);
+  await safari.click('[data-act=install]'); await safari.locator('#installing ol').waitFor(); await safari.click('#inOk');
+  await safari.click('#songsBtn'); await safari.click('[data-act=demo]'); await ready(safari, SONG); assert.doesNotMatch(safari.url(), /#/);
+  await safari.click('#songsBtn'); await safari.locator('.songrow button[data-id^=o]').click(); await ready(safari, 'From a friend'); await safari.waitForFunction((x) => location.href === x, link);
+  assert.equal(await safari.locator('link[rel=manifest]').count(), 0);
+
+  // installed: opens on that song; later starts have the same address but stay on the song chosen since
+  const app = await phone(true); await app.goto(link); await ready(app, 'From a friend');
+  await app.click('#songsBtn'); assert.equal(await app.locator('[data-act=install]').count(), 0); await app.click('[data-act=demo]'); await ready(app, SONG);
+  await app.goto('about:blank'); await app.goto(link); await ready(app, SONG);
+
+  // installed without a link: paste one, even inside a message
+  const empty = await phone(true); await empty.goto(at); await empty.click('#emPaste');
+  await empty.fill('#paLink', link.slice(0, -5)); await empty.click('#paOk'); await empty.waitForFunction(() => /complete Oompah link/.test(document.querySelector('#paNote').textContent));
+  await empty.fill('#paLink', `Our song: ${link} see you Monday`); await empty.click('#paOk'); await ready(empty, 'From a friend');
   assert.deepEqual(errors, []);
 });

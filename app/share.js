@@ -62,9 +62,9 @@ window.SHARE = (() => {
   // from the website, its own address; from a computer, the website's
   const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
   const link = (sh) => `${here()}#o=${sh.id}.${sh.key}`;
-  function inLink() {
-    const o = location.hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = location.hash.match(/^#s=([\w-]+)/);
-    return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(location.hash) ? { broken: true } : null;
+  function inLink(hash = location.hash) {
+    const o = hash.match(/^#o=([A-Za-z0-9]{12})\.([A-Za-z0-9]{22})/), s = hash.match(/^#s=([\w-]+)/);
+    return o ? { id: o[1], key: o[2] } : s ? { old: s[1] } : /^#[os]=/.test(hash) ? { broken: true } : null;
   }
   return { pack, unpackOld, fresh, put, get, gone, stop, sum, link, inLink };
 })();
