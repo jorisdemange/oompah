@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { parseNote, noteName, loadMidi, grid, Midi } from '../lib/music.js';
 import { check } from '../lib/check.js';
 import { diff } from '../lib/diff.js';
@@ -232,4 +232,10 @@ test('wait: listens, hands over the feedback on Send, and filing it keeps marks 
   const b = wait(); assert.match((await a.done).out, /Another agent is listening/);
   await state('listening'); b.c.kill('SIGTERM'); await b.done;
   assert.equal(readAgent(dir), null);
+});
+
+test('--version says the version and --help the help, without opening the player', () => {
+  const run = (a) => execFileSync(process.execPath, [BIN, a], { encoding: 'utf8', timeout: 10000 }), { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const a of ['--version', '-v']) assert.equal(run(a).trim(), version);
+  for (const a of ['--help', '-h']) assert.match(run(a), /^oompah: a rehearsal player/);
 });

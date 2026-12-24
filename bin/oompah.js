@@ -42,7 +42,8 @@ const HELP = `oompah: a rehearsal player for a cappella arrangements, built to w
                                      teach your agent Oompah: install or update its skill (default: every agent found)
   oompah skill                       where the agent skill lives
 
-Options for the player: --port 4321, --no-open`;
+Options for the player: --port 4321, --no-open
+Which version this is: oompah --version`;
 
 function parseArgs(argv) {
   const pos = [], opt = {};
@@ -84,7 +85,8 @@ async function main() {
   const known = ['demo', 'init', 'info', 'dump', 'check', 'diff', 'apply', 'feedback', 'wait', 'next', 'skill', 'serve', 'help'];
   const cmd = known.includes(cmd0) ? cmd0 : 'serve';
   const { pos, opt } = parseArgs(known.includes(cmd0) ? rest : process.argv.slice(2));
-  if (opt.help || cmd === 'help' || opt.h) { console.log(HELP); return; }
+  if (opt.help || cmd === 'help' || cmd0 === '-h') { console.log(HELP); return; }
+  if (opt.version || cmd0 === '-v') { console.log(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version); return; }
 
   if (cmd === 'demo') {
     pos[0] = pos[0] || 'oompah-demo';

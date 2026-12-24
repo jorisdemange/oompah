@@ -1,6 +1,6 @@
 {
   "name": "oompah",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A rehearsal player for multi-voice a cappella arrangements, built to work with your AI agent (Claude Code, Codex).",
   "type": "module",
   "bin": {
