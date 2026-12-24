@@ -361,7 +361,7 @@ test('the recap: what was not meant is removed before sending, and going back to
   await pick('v31'); await page.keyboard.press('p'); const b = await page.locator('#rollbox').boundingBox();
   await page.mouse.move(b.x + b.width * 0.3, b.y + 40); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.9, { steps: 4 }); await page.mouse.up();
   await page.fill('#mcom', 'from here'); await page.keyboard.press('Enter');
-  await until('v31 as the base', () => /v31/.test(feedback().version)); assert.match(cli('info', dir), /v31\.mid/);
+  await until('the comment, with v31 as the base', () => feedback().marks.length === 1 && /v31/.test(feedback().version)); assert.match(cli('info', dir), /v31\.mid/);
   await page.evaluate(() => { P.song.tracks[0].notes[20].p += 1; return OOMPAH.saveVersion(); }); await version('v33');
   assert.match(cli('diff', dir), /v31\.mid → .*v33\.mid/);
   assert.match(feedback().version, /v33|v31/); await until('the newest again', () => /v33/.test(feedback().version));
