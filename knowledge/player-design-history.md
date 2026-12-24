@@ -33,7 +33,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   the wave and does nothing else. Always yellow. With "reduce motion": a still picture and a fade, only when the app opens.
   Tests set `sessionStorage.splash` to `off`.
 - **Info panel**: the same three walk over the name at its top, on the theme's accent with its own dark (`--acc`, `--on-acc`; teeth, tongue and eyes stay white), as the brand guide does for the logo and the characters; the splash stays Clock's yellow and black, like the app icon (`SPLASH.scene`, same drawing code,
-  runs only while the panel is open). They also walk above the name on the first screen (same drawing, `paceFree` in `pace.js`), with the same wave slider: 170 to begin with, and it stays where it is put,
+  runs only while the panel is open). They also walk above the name on the first screen (same drawing, `paceFree` in `pace.js`), with the same wave slider: 170 to begin with, and it stays where it is put; here they walk out of step, one after the other (Joris),
   in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel they march to the song, all three on the beat
   (`app/gaits.js` draws, `app/player/pace.js` keeps time, on the lights' clock), and a slider under the name, the splash's little wave, sets their pace
   down to 0, where they stand and fidget. While music plays, the singer's pace holds 3 s after letting go, then eases back to the song's; it never changes the song.

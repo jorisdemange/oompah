@@ -416,3 +416,16 @@ test('voice names: saved with the song, shared, and the agent still gets the nam
   await name(page, 1, ''); await saved(() => !project().voiceNames); assert.equal(await field(page, 1).inputValue(), src);
   assert.deepEqual(errors, []);
 });
+
+test('the language: the browser’s own at first, then the one chosen in the settings', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  const FR = 'Charger Symphonie en Jean majeur (démo)', EN = 'Load Symphonie en Jean majeur (demo)';
+  await Promise.all([['fr-FR', FR, 'en', EN], ['fr-CA', FR, 'en', EN], ['en-GB', EN, 'fr', FR], ['de-DE', EN, 'fr', FR]].map(async ([locale, first, pick, then]) => {
+    const errors = [], page = await newPage(await b.newContext({ locale }), errors), main = page.locator('.embtns button').first(), lang = () => page.evaluate(() => document.documentElement.lang);
+    await page.goto(at); await main.waitFor(); assert.equal(await main.textContent(), first, locale); assert.equal(await main.getAttribute('class'), 'emmain'); assert.equal(await lang(), first === FR ? 'fr' : 'en');
+    await main.click(); await ready(page, DEMO); await page.evaluate((l) => document.querySelector(`[data-lang=${l}]`).click(), pick); assert.equal(await lang(), pick);
+    await page.reload(); await page.waitForFunction(() => window.P && P.song); assert.equal(await lang(), pick);
+    const again = await newPage(page.context(), errors); await again.goto(at); await again.waitForFunction(() => window.P && P.song); assert.equal(await again.evaluate(() => document.documentElement.lang), pick);
+    assert.equal(await again.evaluate(() => document.querySelector('#emDemo').textContent), then); assert.deepEqual(errors, []);
+  }));
+});

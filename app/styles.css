@@ -677,6 +677,9 @@ body.empty :is(.stage,.dock,#editBtn,#sendBtn,.modesw,#vfab,.ttl,#shareBtn){disp
 section.empty p{margin:0;font-size:16px;line-height:1.5;color:var(--mute);max-width:44ch;text-wrap:pretty}
 .embtns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0}.embtns button{min-height:48px;padding:0 22px;font-size:16px}
 .emmain{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+/* the main one alone on its line, the others under it */
+.embtns .emmain{min-height:58px;padding:0 30px;font-size:18px;border-radius:16px}.embtns::before{content:'';order:1;flex-basis:100%;margin-top:-10px}.embtns button:not(.emmain){order:2}
+@media(max-width:599px){.embtns .emmain{min-height:54px;padding:0 10px;font-size:15px;text-wrap:balance}.embtns button:not(.emmain){padding:0 14px;font-size:14.5px}}
 .empty .emwhere{font-size:13.5px;overflow-wrap:anywhere}
 body.empty .app{width:100%}
 #toastMsg{min-width:0;overflow-wrap:anywhere}
@@ -725,7 +728,10 @@ body.empty .sheet{text-align:left}
 #ksTitle .logo{font-size:38px}
 #emScene{color:light-dark(var(--ink),var(--lcd));margin-bottom:10px}#emScene{width:min(100%,1.668*clamp(120px,28vh,300px))}#emScene svg{display:block;width:100%;height:auto;overflow:visible}#emScene svg>path{fill:var(--ink)}#emScene .zip path{stroke:light-dark(var(--ink),var(--acc))}
 #emPaceBox{width:100%;background:none;color:var(--acc-line);margin:-8px 0 14px;padding:0}#emPaceBox:has(input:focus-visible) circle{stroke:var(--bg)}#emPaceBox input{inset:0 0 auto}
-@media(max-height:700px){.empty{gap:8px;padding-block:6px}.embtns{margin:6px 0}#emPaceBox{margin:-8px 0 2px}#empty #emScene{width:min(100%,1.668*clamp(96px,20vh,300px));margin-bottom:6px}}
+@media(max-height:840px){#empty #emScene{width:min(100%,1.668*clamp(120px,24vh,300px))}}
+@media(max-height:700px),(max-width:599px) and (max-height:840px){.empty{gap:8px;padding-block:6px}.embtns{margin:6px 0}#emPaceBox{margin:-8px 0 2px}#empty #emScene{width:min(100%,1.668*clamp(96px,20vh,300px));margin-bottom:6px}}
+@media(max-height:700px){.embtns{gap:8px}.embtns .emmain{min-height:50px}}
+@media(max-height:450px){#emPaceBox{display:none}.empty h2{font-size:26px}}
 #emScene .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:26;fill:none}#emScene .halo path[fill=none]{stroke-width:66}
 /* dark: the big one a little higher, so its outline stays clear of the letters */
 @media(prefers-color-scheme:dark){#emScene .halo>g:last-child,#emScene .halo~g:last-child{translate:0 -24px}}

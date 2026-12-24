@@ -18,7 +18,7 @@ function slider(box){
 /* ---- the first screen ---- */
 {const s=slider($('#emPaceBox'));let bpm=170,beat=.4,still=0,time=0;
 paceFree=d=>{const v=+s.inp.value;time+=d;beat+=v/60*d;bpm+=(v-bpm)*(1-Math.exp(-d/.15));still=clamp(still+(v<REST?d/.4:-d/.3),0,1);s.show(v);
-  return SPLASH.troop({beat,bpm,time,still:ss(still)})}}
+  return SPLASH.troop({beat,bpm,time,still:ss(still),who:'oompah'})}} // one after the other, oom-pah-pah: never in step here
 /* ---- the info panel ---- */
 const{inp,show}=slider($('#ksPaceBox'));
 let v=0,beat=0,off=0,raw=0,bpm=0,still=1,time=0,held=false,touched=0,mine=false,back=null,was=false;

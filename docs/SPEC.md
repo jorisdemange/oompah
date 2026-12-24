@@ -121,4 +121,5 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
   - What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
   - To try it without Cloudflare (Node 22.13+): `node cloud/local.js 4322`, then `OOMPAH_STORE=http://localhost:4322 npm start`.
 - The website is for rehearsing: no agent, so Edit is grey and explains how to edit on a computer (links to the README).
-- Nothing is loaded by default: the first screen offers "Import MIDI file" and "Load demo".
+- Nothing is loaded by default: the first screen offers the demo by name first (most people come for that song), then "Import MIDI file" and "Open a shared song".
+- The language is the browser's own at first (French, else English); one chosen in Settings is kept in that browser.
