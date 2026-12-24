@@ -6,7 +6,10 @@ let seekWas=false;
 $('#seek').oninput=e=>{const np=Math.max(0,Math.min(song.dur,+e.target.value));if(playing){seekWas=true;stop()}scrubSound(pos,np);pos=np;update()};
 $('#seek').onchange=()=>{if(seekWas){seekWas=false;start(false)}};
 const tog=(id,f)=>$(id).onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',v);f(v)};
-tog('#metro',v=>{metroOn=v;if(ctx)applyMetro()});tog('#count',v=>countIn=v);tog('#loop',v=>{loopOn=v;draw()});
+tog('#metro',v=>{metroOn=v;if(ctx)applyMetro()});tog('#count',v=>setCount(v?lastCount:0));tog('#loop',v=>{loopOn=v;draw()});
+// count-in: how many bars, 0 is off; switched on again, it takes the last length
+function setCount(n){countIn=n;if(n)lastCount=n;$('#count').setAttribute('aria-pressed',n>0);document.querySelectorAll('#countSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n))}
+$('#countSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCount(+b.dataset.n)};
 $('#mvol').oninput=e=>{metroVol=+e.target.value;if(ctx)applyMetro()};
 const setLoop=()=>{const n=song.bars.length;loopA=Math.max(1,Math.min(n,+$('#la').value||1));loopB=Math.max(loopA,Math.min(n,+$('#lb').value||loopA));draw()};
 $('#la').onchange=$('#lb').onchange=setLoop;

@@ -1,5 +1,5 @@
 // The player's shared state, and songs: from a MIDI file, or the built-in demo.
-let song=null,rate=1,transpose=0,countIn=true,metroOn=true,loopOn=false,loopA=1,loopB=4,timbre='soft',metroVol=0.6;
+let song=null,rate=1,transpose=0,countIn=2,lastCount=2,metroOn=true,loopOn=false,loopA=1,loopB=4,timbre='soft',metroVol=0.6;
 let pos=0,playing=false,ctx=null,master,metroGain,tg=[],segs=[],schedPos=0,idx=[],bIdx=0,timer=null,beatQ=[],lit=null,view={x0:0,win:6};
 const voices=new Set();let focus=new Set(),savedVols=null;let selBox=null,marks=[];let editOn=false,esel=new Set(),edrag=null,hoverQ=null;
 

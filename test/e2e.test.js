@@ -364,3 +364,26 @@ test('the recap: what was not meant is removed before sending, and going back to
   assert.match(feedback().version, /v33|v31/); await until('the newest again', () => /v33/.test(feedback().version));
   assert.deepEqual(errors, []);
 });
+
+test('count-in: 0 to 4 bars, 0 switches it off, and note names do not move the volume bars', { skip: chromium ? false : 'Playwright is not installed', timeout: 60000 }, async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oompah-e2e-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'song'); fs.cpSync(EXAMPLE, dir, { recursive: true });
+  const { child, url } = serve(dir); t.after(() => child.kill());
+  const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' })); t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1512, height: 900 } });
+  await page.goto(await url); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v29');
+  const pick = (n) => page.evaluate((x) => document.querySelector(`#countSeg [data-n="${x}"]`).click(), n), toggle = () => page.evaluate(() => document.querySelector('#count').click());
+  const now = () => page.evaluate(() => [document.querySelector('#count').getAttribute('aria-pressed'), [...document.querySelectorAll('#countSeg [aria-pressed=true]')].map((b) => b.dataset.n).join(), document.querySelector('.quick [data-for=count]').getAttribute('aria-pressed')].join(' '));
+  // beats counted before the song starts, in 3/4
+  const beats = () => page.evaluate(() => { start(true); const n = beatQ.filter((b) => b.count).length; stop(); return n; });
+  assert.equal(await now(), 'true 2 true'); assert.equal(await beats(), 6);
+  await pick(4); assert.equal(await beats(), 12);
+  await pick(0); assert.equal(await now(), 'false 0 false'); assert.equal(await beats(), 0);
+  await toggle(); assert.equal(await now(), 'true 4 true');
+  await toggle(); assert.equal(await now(), 'false 0 false');
+  await pick(1); assert.equal(await now(), 'true 1 true'); assert.equal(await beats(), 3);
+
+  const widths = await page.evaluate(() => { const r = document.querySelector('.trk'), n = r.querySelector('.now'), v = r.querySelector('input[type=range]'); return [...new Set(['·', 'C4', 'E♭4', 'F♯5', 'sol3', 'la♭3', 'fa♯4'].map((x) => { n.textContent = x; return v.getBoundingClientRect().width; }))]; });
+  assert.equal(widths.length, 1);
+});

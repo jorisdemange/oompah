@@ -664,3 +664,8 @@ body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 #rcSend{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}#rcSend:disabled{opacity:.4}
 .scrim:not(.in),.sheet:not(.in){pointer-events:none} /* closing: already out of the way */
 @media(max-width:599px),(max-height:700px){#recap.sheet{max-height:calc(100dvh - 24px);padding:14px 16px 16px}.rchead{margin-top:6px}#rcBody li{padding-block:4px}}
+/* the note sounding now keeps the width of the longest name, so nothing beside it moves */
+.now{min-width:3em}body.vpinned .trk .now{min-width:3em;text-align:right}
+/* count-in: bars and switch in one row */
+#morePanel #countSeg{flex:0 1 var(--cw);min-width:0}#morePanel #countSeg button{padding:0;font-variant-numeric:tabular-nums}
+#morePanel.docked #countSeg{flex:1 1 0}

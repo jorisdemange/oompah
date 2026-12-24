@@ -17,7 +17,7 @@ function start(withCount){
   ensureCtx();unlockIOS();ctx.resume();if(tg.length!==song.tracks.length)buildGains();hush();beatQ=[];
   const now=ctx.currentTime;let lead=.08;
   if(withCount&&countIn){const bi=Math.min(lb(song.beats,pos-1e-6),song.beats.length-1),b=song.beats[bi],nx=song.beats[bi+1],spb=(nx?nx.t-b.t:60/song.bpm)/rate;
-    const CB=2,tot=CB*b.num;for(let k=0;k<tot;k++){click(now+lead+k*spb,k%b.num===0,true);beatQ.push({c:now+lead+k*spb,b:k%b.num+1,num:b.num,count:true,left:tot-k})}lead+=tot*spb}
+    const tot=countIn*b.num;for(let k=0;k<tot;k++){click(now+lead+k*spb,k%b.num===0,true);beatQ.push({c:now+lead+k*spb,b:k%b.num+1,num:b.num,count:true,left:tot-k})}lead+=tot*spb}
   segs=[{c:now+lead,p:pos}];schedPos=pos;idx=song.tracks.map(t=>lb(t.notes,pos-1e-6));bIdx=lb(song.beats,pos-1e-6);
   playing=true;clearInterval(timer);timer=setInterval(tick,25);tick();ui();requestAnimationFrame(frame);
 }
