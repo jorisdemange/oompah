@@ -245,6 +245,7 @@ test('the website as an app: opens offline, and a newer version replaces it whol
   await page.goto(at); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller);
   const m = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(site, i.src)), i.src);
+  const touch = await page.getAttribute('link[rel=apple-touch-icon]', 'href'); assert.match(touch, /icon-180\.[0-9a-f]{8}\.png$/); assert.ok(fs.readFileSync(path.join(site, touch)).equals(fs.readFileSync(path.join(ROOT, 'app/icons/icon-180.png')))); // a new icon has a new address
   await ctx.setOffline(true); await page.reload(); await page.locator('#emDemo').click(); await ready(page, DEMO); // the demo too
   await page.reload(); await ready(page, DEMO); await page.goto(at + 'privacy.html'); assert.equal(await page.textContent('h1'), 'Privacy'); await ctx.setOffline(false);
 
