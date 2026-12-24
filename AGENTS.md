@@ -24,6 +24,7 @@ who use Claude Code or Codex.
 - Keep `app/link.js` talking to the player only through `window.P` (defined in `app/main.js`).
 - `app/player/*.js` are plain scripts sharing one scope, loaded in order by `index.html`. A new file goes in that list;
   never declare the same top-level name twice.
+- Releases: raise the version in `package.json`, push, then push a tag `vX.Y.Z`; GitHub tests and publishes to npm. Ask Joris first.
 - No build step and no new runtime dependency without a reason Joris agrees with.
 - Bars and beats from 1; positions `bar.beat`; English note names in files and agent-facing text.
 - Never overwrite MIDI versions in project folders; always write the next version.
