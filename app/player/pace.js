@@ -27,7 +27,9 @@ function heard(){
 /* ease back to the song (or to 0 when it stops); lands on its beat, on whichever foot is nearer */
 function goBack(h){mine=false;back={from:v,t:time,free:beat};
   if(h)off=Math.round(beat+(h.speed-(h.speed-v)/4)/60*BACK-(h.raw+h.speed/60*BACK))}
+let begun=false;
 paceStep=d=>{
+  if(!begun){begun=true;if(noSong()){mine=true;v=bpm=170;still=0;inp.value=170}} // the home page has no music to follow: the pace of its own walk
   time+=d;const h=song&&playing?heard():null;
   if(h){if(was&&Math.abs(h.raw-raw-h.speed/60*d)>.5)off+=Math.round(raw+h.speed/60*d-h.raw);raw=h.raw} // a loop or a jump: the next step is still with the other foot
   if(h&&!was&&!held){if(d)goBack(h);else{mine=false;back=null;v=h.speed;beat=raw+off;still=0}}

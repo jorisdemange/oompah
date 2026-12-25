@@ -97,6 +97,7 @@ test('the website: songs stay in the browser; codes in any shape', opt, async (t
   const walkers = () => page.evaluate(() => document.querySelector('#hRoll .crew').innerHTML), walk = async () => { const was = await walkers(); await page.waitForTimeout(150); return was !== await walkers(); };
   await page.goto(at); await page.locator('#hRoll .crew g').first().waitFor(); { const was = await walkers(); await page.waitForFunction((x) => document.querySelector('#hRoll .crew').innerHTML !== x, was); }
   await page.click('#helpBtn'); await page.waitForTimeout(100); assert.equal(await walk(), false);
+  assert.equal(await page.inputValue('#ksPace'), '170'); assert.equal(await page.getAttribute('#ksPace', 'aria-valuetext'), '170 BPM'); // the three in the panel walk at the pace of the home page
   await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#keysheet').hidden); await page.locator('#hMain').click(); await ready(page, DEMO); assert.equal(await page.locator('#hRoll .crew g').count(), 0); assert.equal(page.url(), at + '#demo');
   assert.equal(await page.locator('#sendBtn').isVisible(), false);
 
@@ -483,4 +484,40 @@ test('the home page: a song shared with you says when it changed, until you open
   await carol.click(); await ready(you, 'Carol'); assert.equal(await you.textContent('#verTxt'), 'v4'); await you.waitForFunction(() => /v4/.test(document.querySelector('#toastMsg').textContent)); assert.equal(you.url(), link);
   await you.click('#songsBtn'); await you.click('[data-act=back]'); await carol.waitFor(); assert.equal(await you.locator('.h-tag.new').count(), 0);
   store.db.exec('DELETE FROM songs'); await you.reload(); await carol.click(); await ready(you, 'Carol'); assert.deepEqual(errors, []); // no longer shared: it stays
+});
+
+test('sound: on a phone, dragging the notes is heard without pressing Play first', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  // Chrome is kinder than an iPhone: here, as there, sound starts asleep and wakes only if asked during a finished touch; `strict`: a tap, not the end of a drag
+  await Promise.all([false, true].map(async (strict) => {
+    const errors = [], page = await newPage(await b.newContext({ locale: 'en-GB', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), errors);
+    await page.addInitScript((tapOnly) => {
+      window.NOTES = 0; let allowed = false, moved = false; addEventListener('touchstart', () => { moved = false; }, true); addEventListener('touchmove', () => { moved = true; }, true);
+      for (const k of ['touchend', 'pointerup', 'click']) addEventListener(k, () => { if (tapOnly && moved) return; allowed = true; setTimeout(() => { allowed = false; }); }, true);
+      const Real = window.AudioContext, resume = Real.prototype.resume; let awake = false;
+      window.AudioContext = class extends Real { get state() { return awake ? 'running' : 'suspended'; } resume() { if (allowed && !awake) { awake = true; this.dispatchEvent(new Event('statechange')); } return awake ? resume.call(this) : new Promise(() => {}); } };
+      const s = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { if (awake) window.NOTES++; return s.apply(this, a); };
+    }, strict);
+    await page.goto(at + '#demo'); await ready(page, DEMO); const cdp = await page.context().newCDPSession(page), touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: 450 }] });
+    const drag = async () => { await touch('touchStart', 330); for (let x = 320; x > 60; x -= 20) { await touch('touchMove', x); await page.waitForTimeout(16); } await page.waitForTimeout(150); await touch('touchEnd'); }, asked = () => page.evaluate(() => !document.querySelector('#toast').hidden && /Tap the screen/.test(document.querySelector('#toastMsg').textContent));
+    await drag(); await page.waitForTimeout(500); assert.equal(await asked(), strict);
+    if (strict) { await page.touchscreen.tap(200, 450); await page.waitForFunction(() => document.querySelector('#toast').hidden); }
+    await page.waitForFunction(() => ctx.state === 'running'); await page.evaluate(() => { window.NOTES = 0; }); await drag();
+    assert.ok(await page.evaluate(() => NOTES) > 3); assert.equal(await page.evaluate(() => P.playing), false); assert.deepEqual(errors, []);
+  }));
+});
+
+test('a phone’s keyboard: a window moves above it while it is open, back after, and no field makes the page zoom', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  await Promise.all([[390, 844, 500], [375, 667, 363], [844, 390, 180]].map(async ([width, height, left]) => { // left: what the keyboard leaves
+    const errors = [], page = await newPage(await b.newContext({ locale: 'fr-FR', viewport: { width, height }, hasTouch: true, isMobile: true }), errors);
+    await page.addInitScript(() => { const v = new EventTarget(); Object.assign(v, { scale: 1, offsetTop: 0, height: innerHeight }); Object.defineProperty(window, 'visualViewport', { value: v }); window.keyboard = (h, top = 0) => { v.height = h; v.offsetTop = top; v.dispatchEvent(new Event('resize')); }; });
+    await page.goto(at); await page.click('#hPaste'); await page.locator('#paOk').waitFor(); const at0 = async () => { await page.waitForTimeout(400); const r = await page.locator('#pasting').boundingBox(); return { top: r.y, bottom: r.y + r.height, mid: r.y + r.height / 2 }; };
+    const near = (a, x) => assert.ok(Math.abs(a - x) < 2, `${a} ${x}`); near((await at0()).mid, height / 2);
+    await page.evaluate((h) => keyboard(h), left); let r = await at0(); assert.ok(r.top >= 0 && r.bottom <= left, JSON.stringify(r)); near(r.mid, left / 2);
+    await page.evaluate((h) => keyboard(h, 60), left); r = await at0(); near(r.mid, 60 + left / 2); // the phone pushed the page up as well
+    await page.evaluate(() => keyboard(innerHeight, 24)); near((await at0()).mid, height / 2);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('input:not([type=range],[type=file],[type=checkbox],[readonly]),textarea:not([readonly]),select')].filter((x) => parseFloat(getComputedStyle(x).fontSize) < 16).map((x) => x.id || x.className || x.tagName)), []);
+    assert.deepEqual(errors, []);
+  }));
 });

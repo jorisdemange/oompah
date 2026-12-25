@@ -51,7 +51,9 @@ const nextInStack=h=>{const ts=h.stack,ni=ts[(ts.indexOf(h.i)+1)%ts.length];retu
 rb.addEventListener('pointermove',e=>{if(!editOn){if(hoverQ!==null){hoverQ=null;draw()}return}const b=rb.getBoundingClientRect(),q=ptQ(e.clientY-b.top);if(q!==hoverQ){hoverQ=q;if(!playing)draw()}});
 rb.addEventListener('pointerleave',()=>{if(hoverQ!==null){hoverQ=null;if(!playing)draw()}});
 const trackOf=n=>song.tracks.findIndex(t=>t.notes.includes(n));
-function preview(i,p,v=1){try{ensureCtx();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type=timbre==='pure'?'sine':'triangle';o.frequency.value=440*2**((p-69)/12);
+// while the sound is still asleep, a note waits a moment for it, then is dropped: else all of them would sound together once it wakes
+function preview(i,p,v=1){try{ensureCtx();if(ctx.state!=='running'){const at=performance.now();ctx.resume().then(()=>{if(performance.now()-at<120)previewNow(p,v)}).catch(()=>{});return}previewNow(p,v)}catch(_){}}
+function previewNow(p,v){try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type=timbre==='pure'?'sine':'triangle';o.frequency.value=440*2**((p-69)/12);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22*v,t+.01);g.gain.setTargetAtTime(0,t+.28,.05);o.connect(g);g.connect(master);o.start(t);o.stop(t+.7)}catch(_){}}
 function editDown(e,x,y){const h=hitNote(x,y),cyc=!!h&&!(e.shiftKey||e.metaKey||e.ctrlKey)&&esel.size===1&&esel.has(h.n)&&h.stack.length>1;
   if(typing(document.activeElement))document.activeElement.blur();selBox=null;

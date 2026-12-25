@@ -794,3 +794,9 @@ body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn)
 @media(max-width:899px) and (min-width:601px) and (min-height:501px){.homepage .txt{font-size:20px}.homepage #hMain{width:auto;padding-inline:26px 34px}.homepage .h-keys button{flex:none;padding:0 18px 0 15px}}
 @media(max-width:600px){.homepage .h-row{grid-template-columns:minmax(0,1fr);gap:1px;min-height:62px;padding-block:9px}.h-row>:is(.vo,.le,.d),.h-row .t .sh{display:none}.h-row .m{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px}.h-tools button{background:none}}
 @media(min-width:640px) and (max-height:500px){.homepage:is(.new,.back){--roll:41;--nm:52px;--sy:17px}.homepage .txt{font-size:14.5px;line-height:1.35;margin-top:5px}.homepage .h-left #hMain{min-height:46px;font-size:16.5px;margin-top:9px;border-radius:14px}.homepage.new #hMain{min-height:60px;font-size:18px}.homepage .h-keys button{min-height:44px}.new .h-side{padding-right:20px}.homepage .credit{bottom:8px}.back .h-keys{position:static}.homepage .h-row{grid-template-columns:minmax(0,1fr) 40px}.h-row .d{display:none}}
+
+/* the keyboard of a phone is open (panels.js): windows move to the middle of what is left above it, and back when it closes */
+:is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet{transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1),top .25s cubic-bezier(.2,.8,.2,1)}
+body.typing :is(#keysheet,#recap,#agentinfo,#sharing,#pasting,#installing).sheet{top:var(--mid);max-height:var(--room)}
+/* under 16px, an iPhone zooms into the page when a field is touched */
+@media(pointer:coarse){input:not([type=range],[type=file],[type=checkbox]),textarea,select{font-size:16px!important}}

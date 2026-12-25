@@ -94,3 +94,8 @@ $('#helpBtn').onclick=()=>setSheet(!isOpen($('#keysheet')));$('#ksClose').onclic
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(isOpen($('#keysheet'))){e.stopImmediatePropagation();setSheet(false);$('#helpBtn').focus();return}if(isOpen(_mp)){e.stopImmediatePropagation();setMore(false);$('#moreBtn').focus();return}}
   if(e.key==='?'&&!typing(e.target)&&!e.metaKey&&!e.ctrlKey){e.preventDefault();setSheet(!isOpen($('#keysheet')))}},true);
+/* a phone's keyboard lies over the page without resizing it: what is still visible is in visualViewport (iPhone and Android). Its
+   height only counts with a clear difference: after closing, some iPhones keep a small offset; and zooming in changes it too */
+{const V=window.visualViewport,fit=()=>{const on=V.scale<1.05&&document.documentElement.clientHeight-V.height>120,b=document.body;b.classList.toggle('typing',on);
+  if(on){b.style.setProperty('--mid',V.offsetTop+V.height/2+'px');b.style.setProperty('--room',V.height-16+'px')}};
+if(V)for(const k of['resize','scroll'])V.addEventListener(k,fit)}

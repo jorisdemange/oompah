@@ -5,14 +5,21 @@ const ctxOf=p=>{const s=segs[segs.length-1];return s.c+(p-s.p)/rate};
 function curPos(){if(!playing)return pos;const n=ctx.currentTime;let s=segs[0];for(const x of segs)if(x.c<=n)s=x;return n<s.c?s.p:s.p+(n-s.c)*rate}
 const loopRange=()=>{const A=song.bars[Math.min(loopA,song.bars.length)-1]||0,B=loopB<song.bars.length?song.bars[loopB]:song.dur;return[A,B]};
 let unlocked=false;
-function unlockIOS(){
+function unlockIOS(){ // makes the sound ignore the iPhone's silent switch; it also pauses other apps' music, so only when sound is wanted
   if(unlocked)return;unlocked=true;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{const n=800,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
     w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
-    const el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));el.loop=true;el.setAttribute('playsinline','');const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+    const el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));el.loop=true;el.setAttribute('playsinline','');const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{unlocked=false});}catch(e){}
   try{const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}catch(e){}
 }
+// Phones allow sound only from a finished touch (not while a finger moves), and forget it when the page starts again, as it does for
+// each song. So every touch, click or key wakes the sound, not just Play: dragging the notes must be heard without having found Play.
+for(const k of['touchstart','pointerdown','touchend','pointerup','click','keydown'])addEventListener(k,e=>{
+  if(document.body.classList.contains('empty'))return;ensureCtx();if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(/^(touchend|pointerup|click)$/.test(k)&&e.target.closest&&e.target.closest('#rollbox,.seekwrap')){unlockIOS();
+    // some iPhones accept a tap only, not the end of a drag: then say so, until the sound is there
+    if(k==='touchend')setTimeout(()=>{if(ctx.state==='running')return;OOMPAH.toast(t('soundTap'),12000);ctx.addEventListener('statechange',()=>OOMPAH.toast.hide?.(),{once:true})},350)}},{capture:true,passive:true});
 function start(withCount){
   ensureCtx();unlockIOS();ctx.resume();if(tg.length!==song.tracks.length)buildGains();hush();beatQ=[];
   const now=ctx.currentTime;let lead=.08;

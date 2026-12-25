@@ -49,6 +49,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   runs only while the panel is open). In dark mode on the home page they have the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions). In the panel they march to the song, all three on the beat
   (`app/gaits.js` draws, `app/player/pace.js` keeps time, on the lights' clock), and a slider under the name, the splash's little wave, sets their pace
   down to 0, where they stand and fidget. While music plays, the singer's pace holds 3 s after letting go, then eases back to the song's; it never changes the song.
+  On the home page, with no music to follow, the slider starts at 170 (Joris).
   They were tried in the display strip first: Joris found no room for them there ("let's not force it in"). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of
   the app too, a little ("jazz up").
 
@@ -184,3 +185,8 @@ tips. It replaced a "keyboard shortcuts" sheet.
   Shared behaviour: `menuKeys` in `link.js`. He kept Download and Show folder in the Songs menu (no "..." per song).
 - **No folder browser in the page**: Joris found it bloated. The server opens the computer's own window (`lib/pick.js`).
 - Taking a song away is one click with Undo, no "Sure?". On the website it goes for good 12 seconds later, with its share link.
+- **Sound on phones** (25 Dec 2026): phones allow sound only from a finished touch, and forget it at each page start, so at each song. Any touch wakes it, not just Play (Joris: people drag the
+  notes before they notice Play). Some iPhones refuse after a drag (WebKit bug 248265): then a message asks for one tap. Chrome is kinder: the test imitates the iPhone's rule.
+- **A phone's keyboard** covers the page without resizing it, so it hid the buttons of centred windows. They glide to the middle of what is visible above it, only while it is open
+  (`visualViewport`, end of `panels.js`; Joris didn't want them at the top from the start). `interactive-widget` in the page's viewport would do it alone, but not on iPhones. Fields keep 16px text: below
+  that, an iPhone zooms in.
