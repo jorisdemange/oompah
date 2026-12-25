@@ -114,7 +114,7 @@ window.SONGS = (() => {
   /* the menu */
   const btn = () => $('#songsBtn'), box = () => $('#songMenu'), isOpen = () => !box().hidden;
   function close(refocus) { if (!isOpen()) return; box().hidden = true; btn().setAttribute('aria-expanded', 'false'); if (refocus) btn().focus(); }
-  async function refresh() { const r = await api('/api/songs'), j = await r.json(); songs = j.songs; demo = j.demo; home = j.home; if (!st.id) HOME.show(songs, demo, home && home.where); }
+  async function refresh() { const r = await api('/api/songs'), j = await r.json(); const { own, shared } = HOME.split(j.songs); songs = [...own, ...shared]; demo = j.demo; home = j.home; if (!st.id) HOME.show(j.songs, demo, home && home.where); }
   const icon = (d) => `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></i>`;
   const ICONS = {
     back: 'M19 12H5M11 6l-6 6 6 6',
@@ -124,13 +124,14 @@ window.SONGS = (() => {
     remove: 'M18 6 6 18M6 6l12 12', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   };
   const item = (act, label) => `<button role="menuitem" data-act="${act}">${icon(ICONS[act])}<b>${esc(label)}</b></button>`;
-  const twins = (s) => songs.some((x) => x !== s && x.title === s.title);
-  /** What tells songs apart: voices, length, version; first the folder's name if two have the same title. */
-  const about = (s) => [twins(s) && s.folder, s.voices && t('nVoices', { n: s.voices }), s.seconds && `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, '0')}`, s.file && label(s.file)].filter(Boolean).join(' · ');
+  const twins = (s) => songs.some((x) => x !== s && x.title === s.title && !x.from === !s.from); // under the same heading
+  /** What tells songs apart: voices, length, version; first the folder's name, or the day it was opened, if two have the same title. */
+  const about = (s) => [twins(s) && (s.folder || HOME.when(s.opened)), s.voices && t('nVoices', { n: s.voices }), s.seconds && `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, '0')}`, s.fresh ? t('newV', { v: label(s.fresh) }) : s.file && label(s.file)].filter(Boolean).join(' · ');
   function render() {
     const folder = !!st.where, has = !!st.id, gone = (s) => esc(t(folder ? 'songForget' : 'songDelete', { s: s.title }));
     const row = (s) => `<div class="songrow"><button role="menuitemradio" aria-checked="${s.id === st.id}" data-id="${esc(s.id)}"${s.where ? ` title="${esc(s.where)}"` : ''}><i>${s.id === st.id ? OOMPAH.CHECK : ''}</i><b>${esc(s.title)}</b><span>${esc(about(s))}</span></button>${s.id === st.id && folder ? '' : `<button class="x${folder ? '' : ' danger'}" data-del="${esc(s.id)}" aria-label="${gone(s)}" title="${gone(s)}">${icon(ICONS[folder ? 'remove' : 'trash'])}</button>`}</div>`;
-    box().innerHTML = item('back', t('backHome')) + '<hr>' + (songs.length ? `<div class="songlist">${songs.map(row).join('')}</div><hr>` : '')
+    const { own, shared } = HOME.split(songs), part = (title, l) => (l.length ? `<div role="group" aria-label="${esc(t(title))}"><h3>${esc(t(title))}</h3>${l.map(row).join('')}</div>` : ''); // as on the home page
+    box().innerHTML = item('back', t('backHome')) + '<hr>' + (songs.length ? `<div class="songlist">${part('yourSongs', own) + part('sharedWithYou', shared)}</div><hr>` : '')
       + item('import', t('importMidi')) + item('paste', t('paste')) + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.demo) ? '' : item('demo', t('loadDemo')))
       + (has ? `<hr><h3>${esc(t('thisSong'))}</h3>` + item('download', t('downloadMidi')) + (folder ? item('reveal', t('reveal')) : '') : '')
       + (!folder && INSTALL.how() ? '<hr>' + item('install', t(INSTALL.how() === 'steps' ? 'installPhone' : 'install')) : '')

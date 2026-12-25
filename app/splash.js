@@ -63,6 +63,8 @@ let uid=0;
 const goo=(id,ink='0 0 0 0 .078 0 0 0 0 .078 0 0 0 0 .078')=>`<filter id="${id}" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB"><feGaussianBlur class="b" stdDeviation="5.6"/><feColorMatrix values="${ink} 0 0 0 16 -7.4"/></filter>`;
 const troupe=(walk,[x,y,k])=>`<g transform="translate(${x} ${n(y-G*k)}) scale(${k})">${speed(walk)}${band(walk/CYC)}</g>`;
 SPLASH.parts={INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}; // for gaits.js
+/* the name as in the opening, in the text's colour: letters like wet ink, for the home page */
+SPLASH.name=()=>{const id='c'+uid++;return`<svg viewBox="116.8 466.7 1043.2 188.3" aria-hidden="true"><defs>${goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}</defs><path d="${NAME1}" filter="url(#${id})"/></svg>`};
 /* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture. own(seconds) draws the three */
 SPLASH.scene=(el,own)=>{const id='c'+uid++;let on=false,last=0;
   el.innerHTML=`<svg viewBox="96 -14 1084 684" aria-hidden="true"><defs>${goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');

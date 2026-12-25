@@ -4,6 +4,7 @@
    HOME.show(songs, demo, acts) draws the list; songs.js says what the buttons do. */
 window.HOME = (() => {
   const $ = (s) => document.querySelector(s), box = $('#homepage'), side = $('#hSide'), roll = $('#hRoll'), cv = roll.querySelector('canvas'), cx = cv.getContext('2d'), halo = roll.querySelector('.halo'), crew = roll.querySelector('.crew');
+  $('#hName').innerHTML = SPLASH.name();
   const BPM = 170, JUMP = .85, VOICE = [1, 4, 3, 6]; // the colours of the four voices, from the top line down
   let on = false, drawn = '', beat = 0, last = 0, W, H, G, M, colour = [], data = null;
 
@@ -53,18 +54,20 @@ window.HOME = (() => {
     return `<li><button class="h-row" data-id="${esc(s.id || '')}"${s.where ? ` title="${esc(s.where)}"` : ''}><span class="t"><b>${esc(name(s))}${twin ? ` (${esc(s.folder)})` : ''}</b>${s.fresh ? `<span class="h-tag new">${esc(t('newV', { v: version(s.fresh) }).trim())}</span>` : v ? `<span class="h-tag">${v}</span>` : ''}${s.demo ? `<span class="h-tag">${esc(t('demoTag'))}</span>` : ''}${sharing}</span>`
       + `<span class="vo">${esc(voices)}</span><span class="le">${long}</span><span class="d">${esc(day)}</span><span class="m">${sharing}${esc([voices, long, day && day.toLocaleLowerCase()].filter(Boolean).join(', '))}</span></button></li>`;
   }
-  const section = (title, songs, more = '') => (songs.length ? `<section><h2>${esc(t(title))}</h2><ul>${songs.map(row).join('')}</ul>${more}</section>` : '');
+  const section = (title, songs, none) => `<section><h2>${esc(t(title))}</h2>${songs.length ? `<ul>${songs.map(row).join('')}</ul>` : ''}${songs.every((s) => s.demo) ? `<p>${esc(t(none))}</p>` : ''}</section>`; // the demo alone doesn't fill it
+  /** The two kinds of songs, here and in the Songs menu: one's own, and those from someone else (the demo too). */
+  const split = (songs) => ({ own: songs.filter((s) => !s.demo && !s.from), shared: songs.filter((s) => s.demo || s.from) });
   function list() {
-    const { songs, demo, where } = data, first = !songs.length, shared = songs.filter((s) => s.demo || s.from), own = songs.filter((s) => !shared.includes(s)), newest = songs[0];
+    const { songs, demo, where } = data, first = !songs.length, { own, shared } = split(songs), newest = songs[0];
     if (demo && !first) shared.push({ ...demo, demo: true });
     box.classList.toggle('new', first); box.classList.toggle('back', !first);
     $('#hMain span').textContent = first ? 'Symphonie en Jean majeur' : name(newest); $('#hMain').dataset.id = first ? '' : newest.id;
     (first ? side : $('#hLeft'))[first ? 'prepend' : 'append']($('#hMain')); // first visit: on the right, above the two others
-    const html = first ? '' : section('yourSongs', own) + section('sharedWithYou', shared, shared.every((s) => s.demo) ? `<p>${esc(t('sharedNone'))}</p>` : '');
+    const html = first ? '' : section('yourSongs', own, 'yoursNone') + section('sharedWithYou', shared, 'sharedNone'); // as soon as there is a song, both
     if (html !== drawn) $('#hList').innerHTML = drawn = html; // the same list stays in place: a click on it, or the keyboard's place, is not lost
     $('#hWhere').hidden = !where; if (where) $('#hWhere span').textContent = t('newSongsIn', { where });
     if (on) { fit(); draw(); }
   }
   function show(songs, demo, where) { data = { songs, demo, where }; list(); if (!on) { on = true; start(); } }
-  return { show, lang: () => { if (data) list(); } };
+  return { show, split, when, lang: () => { if (data) list(); } };
 })();

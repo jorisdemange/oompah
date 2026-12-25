@@ -79,13 +79,13 @@ test('songs on the computer: first screen, import, switch, choose where', opt, a
   await menu(); assert.deepEqual(await rows(), ['My tune', DEMO]); assert.match(await page.locator('.songrow span').last().textContent(), /^6 voices · 2:49 · v5$/);
   await page.locator('.songrow .x').click(); await says('off the list'); assert.deepEqual(await rows(), ['My tune']); assert.ok(fs.existsSync(demo));
   await page.click('#toastBtn'); await page.waitForFunction(() => document.querySelectorAll('.songrow').length === 2); assert.deepEqual(await rows(), ['My tune', DEMO]);
-  await page.locator('#songMenu h3').click(); await page.keyboard.press('Space'); assert.equal(await page.evaluate(() => P.playing), false); assert.ok(await shown()); await page.keyboard.press('Escape'); assert.equal(await shown(), false);
+  await page.locator('#songMenu h3').last().click(); await page.keyboard.press('Space'); assert.equal(await page.evaluate(() => P.playing), false); assert.ok(await shown()); await page.keyboard.press('Escape'); assert.equal(await shown(), false);
   await page.focus('#songsBtn'); await page.keyboard.press('Enter'); const at = () => page.evaluate(() => document.activeElement.textContent); await page.waitForFunction(() => document.activeElement.closest('.songrow'));
   await page.keyboard.press('d'); assert.match(await at(), /DEMO/); await page.waitForTimeout(750); await page.keyboard.press('s'); assert.match(await at(), /Show folder/); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Delete'); await says('off the list'); assert.deepEqual(await rows(), ['My tune']); await page.keyboard.press('Escape');
 
   // opening a folder: one without a song says so, closing the window changes nothing, a song opens
   await choose('folder', other); await says('No MIDI file in'); await choose('folder', ''); await page.waitForFunction(() => document.querySelector('#toast').hidden); await ready(page, 'My tune');
-  await choose('folder', demo); await ready(page, DEMO); await menu(); assert.deepEqual(await rows(), [DEMO, 'My tune']); await page.keyboard.press('Escape');
+  await choose('folder', demo); await ready(page, DEMO); await menu(); assert.deepEqual(await rows(), ['My tune', DEMO]); await page.keyboard.press('Escape');
   await page.setInputFiles('#file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('nope') }); await says('isn’t a MIDI file');
   assert.deepEqual(errors, []);
 });
@@ -445,10 +445,14 @@ test('settings on the home page: the same button and panel, without what needs a
 
 test('the home page: every song has its address, Back goes home, and the list says what matters', opt, async (t) => {
   const at = await website(t), b = await launch(); t.after(() => b.close()); const errors = [], ctx = await b.newContext({ locale: 'en-GB' }), page = await newPage(ctx, errors);
-  const home = (main) => page.waitForFunction((x) => document.body.classList.contains('empty') && document.querySelector('#hMain span').textContent === x, main), rows = () => page.locator('.h-row b').allTextContents(), heads = () => page.locator('#hList h2').allTextContents();
-  await page.goto(at); await home(SONG); assert.equal(await page.locator('.h-row').count(), 0);
+  const none = () => page.locator('#hList section > p').allTextContents(), home = (main) => page.waitForFunction((x) => document.body.classList.contains('empty') && document.querySelector('#hMain span').textContent === x, main), rows = () => page.locator('.h-row b').allTextContents(), heads = () => page.locator('#hList h2').allTextContents();
+  await page.goto(at); await home(SONG); assert.equal(await page.locator('.h-row').count(), 0); assert.deepEqual(await heads(), []);
+  // one kind of song shows both headings; the empty one says how to fill it. Same groups in the Songs menu
+  await page.click('#hMain'); await ready(page, DEMO); const groups = () => page.evaluate(() => [...document.querySelectorAll('.songlist [role=group]')].map((g) => [g.querySelector('h3').textContent, g.querySelectorAll('.songrow').length]));
+  const menu = async () => { await page.click('#songsBtn'); await page.locator('.songrow').first().waitFor(); }; await menu(); assert.deepEqual(await groups(), [['Shared with you', 1]]); await page.click('[data-act=back]'); await home(SONG); assert.deepEqual(await heads(), ['Your songs', 'Shared with you']); assert.match((await none()).join('|'), /^Import a MIDI file.*\|When someone/);
   await page.setInputFiles('#file', { name: 'Évening song.mid', mimeType: 'audio/midi', buffer: fs.readFileSync(MID) }); await ready(page, 'Évening song'); assert.equal(page.url(), at + '#my/evening-song');
-  await page.goBack(); await home('Évening song'); assert.equal(page.url(), at); assert.deepEqual(await heads(), ['Your songs', 'Shared with you']); assert.deepEqual(await rows(), ['Évening song', SONG]); // the demo is offered though never opened
+  await menu(); assert.deepEqual(await groups(), [['Your songs', 1], ['Shared with you', 1]]); await page.keyboard.press('Escape');
+  await page.goBack(); await home('Évening song'); assert.equal(page.url(), at); assert.deepEqual(await heads(), ['Your songs', 'Shared with you']); assert.deepEqual(await rows(), ['Évening song', SONG]); assert.equal((await none()).length, 1);
   assert.match(await page.locator('.h-row').first().textContent(), /V1.*6 voices.*2:49.*Today/); assert.match(await page.locator('.h-row').last().textContent(), /V5.*Demo.*6 voices.*2:49/);
   await page.goForward(); await ready(page, 'Évening song'); await page.reload(); await ready(page, 'Évening song');
   // renamed: the address follows; a comment typed just before leaving is kept
@@ -479,7 +483,7 @@ test('the home page: a song shared with you says when it changed, until you open
   const me = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await me.goto(at + '#demo'); await ready(me, DEMO);
   const send = (v) => me.evaluate(async (n) => { window.sh = window.sh || await SHARE.fresh(); await SHARE.put(window.sh, await SHARE.pack({ name: `Carol v${n}.mid`, bytes: P.song.bytes, project: { title: 'Carol' } })); return SHARE.link(window.sh); }, v);
   const link = await send(3), you = await newPage(await b.newContext({ locale: 'en-GB' }), errors), carol = you.locator('.h-row', { hasText: 'Carol' }), later = () => you.addInitScript(() => { const n = Date.now; Date.now = () => n() + 120000; });
-  await you.goto(link); await ready(you, 'Carol'); await you.click('#songsBtn'); await you.click('[data-act=back]'); await carol.waitFor(); assert.match(await carol.textContent(), /V3/); assert.doesNotMatch(await carol.textContent(), /New/); assert.equal(await you.locator('#hList h2').count(), 1);
+  await you.goto(link); await ready(you, 'Carol'); await you.click('#songsBtn'); await you.click('[data-act=back]'); await carol.waitFor(); assert.match(await carol.textContent(), /V3/); assert.doesNotMatch(await carol.textContent(), /New/); assert.equal(await you.locator('#hList h2').count(), 2);
   await send(4); await later(); await you.reload(); await you.locator('.h-tag.new').waitFor(); assert.match(await carol.textContent(), /New V4/); await you.reload(); await you.locator('.h-tag.new').waitFor(); // still new: looking is not opening
   await carol.click(); await ready(you, 'Carol'); assert.equal(await you.textContent('#verTxt'), 'v4'); await you.waitForFunction(() => /v4/.test(document.querySelector('#toastMsg').textContent)); assert.equal(you.url(), link);
   await you.click('#songsBtn'); await you.click('[data-act=back]'); await carol.waitFor(); assert.equal(await you.locator('.h-tag.new').count(), 0);

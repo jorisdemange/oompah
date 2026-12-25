@@ -662,7 +662,7 @@ body.vpinned #tracks,body.vpinned .vside{scrollbar-width:thin}
 button.load{font-family:inherit}
 .linkish{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .songmenu{width:320px;max-height:none}
-.songmenu h3{margin:4px 10px 3px;font:500 12.5px/1.4 var(--ui);color:var(--mute)}
+.songlist [role=group]+[role=group]{margin-top:10px}.songmenu h3{margin:4px 10px 3px;font:500 12.5px/1.4 var(--ui);color:var(--mute)}
 .songmenu hr{border:0;border-top:1px solid var(--line);margin:5px -5px}
 .songmenu p{margin:6px 10px 8px;font-size:12.5px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
 .songmenu .linkish{display:inline;width:auto;min-height:0;padding:0;border-radius:3px;font:inherit}
@@ -750,7 +750,7 @@ body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn)
 .h-roll .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:24;fill:none}.h-roll .halo path[fill=none]{stroke-width:64}
 .h-tools{position:absolute;z-index:5;top:calc(10px + var(--top));right:calc(var(--pad) - 12px);display:flex;gap:4px}
 .h-tools button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:var(--page);color:var(--ink)}.h-tools button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--page))}
-#hName{margin:0 0 0 -.045em;font:400 var(--nm)/.98 var(--display);letter-spacing:-.035em}
+#hName{margin:0 0 0 -.045em;font:400 var(--nm)/.98 var(--display)}#hName svg{width:4.65em;height:.84em;margin-left:.032em;vertical-align:-.16em;overflow:visible;fill:currentColor}
 .homepage .say{margin:.62em 0 0;font:400 var(--sy)/1.12 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .homepage .txt{margin:12px 0 0;font-size:17.5px;line-height:1.45;color:var(--dim);max-width:46ch;text-wrap:pretty}
 .homepage #hMain{display:inline-flex;align-items:center;gap:15px;min-height:68px;padding:12px 30px 12px 23px;border-radius:19px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:20px;line-height:1.15;max-width:100%;

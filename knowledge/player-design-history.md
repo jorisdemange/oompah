@@ -39,7 +39,9 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
     "you stopped at bar 64", filters, a music icon or a "..." menu on the rows.
   - First visit on a computer: words left, buttons right, who made it bottom right. With songs: main button (the song opened last) left; the two others and the list right. Only the
     right side scrolls, over the notes, as blurred glass with a soft edge and shadow once it moves. Never put a mask on its parent: it switches the blur off. Phone: one column.
-  - "Your songs" and "Shared with you"; the demo always stays under the second, with a Demo badge. "New V3" until the song is opened. Deleting is in the Songs menu of an open song.
+  - The name is the opening's (`SPLASH.name`), not live text: Special Gothic's outlines through a filter that rounds them like wet ink. Joris loved it there and asked for it here.
+  - "Your songs" and "Shared with you"; the demo always stays under the second, with a Demo badge. As soon as there is a song, both show, the empty one with a sentence (Joris). The Songs menu
+    has the same two groups (`HOME.split`), only those with songs in them. Not "On this device": shared songs are on the device too. "New V3" until the song is opened. Deleting is in the Songs menu of an open song.
   - The headline says what a singer gets, not what the app opens. Where songs are kept is said in the Songs menu; on a computer a small last line gives the folder and "Open a folder".
   - The walk (`walk.js`) has its own tune (`tune.js`), written to be walked on: oom-pah-pah like the Symphonie, 24 bars, four voices that nearly always sing and never touch, notes of
     1.5 beats at most. After each one-beat silence (small legs stretch across) another voice has the top line, so every colour gets walked on. All three land on every beat, the small
