@@ -24,7 +24,7 @@ import {
   readProject, writeProject, versionsWithOrigin, logVersion, readFeedback, writeFeedback, nextVersionName, FEEDBACK_FILE, PROJECT_FILE,
 } from '../lib/project.js';
 import { readAgent, sendToAgent } from '../lib/agent.js';
-import { remember, forget, knownSongs, songsHome, setHome, createSong, createDemo, isSong, tidy, readShare, writeShare } from '../lib/songs.js';
+import { remember, forget, knownSongs, demoOffer, songsHome, setHome, createSong, createDemo, isSong, tidy, readShare, writeShare } from '../lib/songs.js';
 import { pickFolder, closePicker } from '../lib/pick.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -138,7 +138,7 @@ export function startServer({ dir, port = 4321, host = '127.0.0.1', quiet = fals
         if (p === '/api/send') sendToAgent(dir);
         return json(res, 200, { ok: true });
       }
-      if (p === '/api/songs' && req.method === 'GET') { const home = songsHome(dir); return json(res, 200, { songs: knownSongs(), home: { path: home, where: tidy(home) } }); }
+      if (p === '/api/songs' && req.method === 'GET') { const home = songsHome(dir); const songs = knownSongs(); return json(res, 200, { songs, demo: songs.some((s) => s.demo) ? null : demoOffer(), home: { path: home, where: tidy(home) } }); }
       if (p === '/api/songs' && req.method === 'POST') {
         const made = createSong({ parent: songsHome(dir), bytes: await body(req), name: safeName(url.searchParams.get('name') || '') || 'Song.mid' });
         openSong(made.dir); return json(res, 200, { id: dir, where: tidy(dir) });

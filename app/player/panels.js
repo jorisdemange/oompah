@@ -43,10 +43,10 @@ $('#vside').addEventListener('scroll',closeVol);addEventListener('resize',placeV
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(song)draw()});ro.observe($('#rollbox'));ro.observe($('#lyrbox'))}
 // settings popover (F3)
 const _mp=$('#morePanel');document.body.appendChild(_mp);
-// the first screen has the same button and panel: the button moves next to Info while no song is open, the panel keeps only what
+// the home page has the same buttons and panel: Info and Settings move to its corner, the panel keeps only what
 // needs no song (styles.css, "settings on the first screen"); with room it drops down under the button, on phones it stays a sheet
-const noSong=()=>document.body.classList.contains('empty'),_moreHome=document.createComment('settings button');$('#moreBtn').before(_moreHome);
-function placeMore(){noSong()?$('#helpBtn').after($('#moreBtn')):_moreHome.after($('#moreBtn'));placeVoices();
+const noSong=()=>document.body.classList.contains('empty');
+function placeMore(){if(noSong())$('#hTools').append($('#helpBtn'),$('#moreBtn'));placeVoices();
   const b=$('#moreBtn').getBoundingClientRect();_mp.style.setProperty('--under',b.bottom+8+'px');_mp.style.setProperty('--edge',innerWidth-b.right+'px')}
 function setMore(open){if(_mp.classList.contains('docked'))return;if(open){placeMore();animShow(_mp)}else animHide(_mp);backdrop('more',open);$('#moreBtn').setAttribute('aria-expanded',open)}
 
@@ -88,7 +88,7 @@ document.querySelectorAll('.quick [data-for]').forEach(q=>{const real=$('#'+q.da
 const KS={fr:[['Espace','Lecture / pause'],['Entrée','Revenir au début'],['← →','Mesure précédente / suivante'],['P','Modifier : changer des notes, commenter'],['C','Écrire un commentaire'],['⌘ + Entrée','Vérifier et envoyer à l’agent (dans le commentaire)'],['D','Comparer avec la version précédente'],['N  ⇧N','Changement suivant, précédent'],['Échap','Quitter un mode, fermer'],['Espace maintenu','Faire glisser la grille (Modifier)'],['Maj / ⌘ + clic','Ajouter à la sélection'],['Suppr','Supprimer les notes choisies (Modifier)'],['J E Y','Paroles de la plage choisie (Modifier)'],['⌘Z  ⇧⌘Z','Annuler, rétablir'],['?','Afficher ce panneau']],
   en:[['Space','Play / pause'],['Return','Back to the start'],['← →','Previous / next bar'],['P','Edit: change notes, comment'],['C','Write a comment'],['⌘ + Return','Review and send to agent (in the comment)'],['D','Compare with the previous version'],['N  ⇧N','Next, previous change'],['Esc','Leave a mode, close'],['Hold Space','Drag the roll (Edit)'],['Shift / ⌘ + click','Add to the selection'],['Delete','Delete the selected notes (Edit)'],['J E Y','Lyrics for the selected range (Edit)'],['⌘Z  ⇧⌘Z','Undo, redo'],['?','Show this panel']]};
 function renderKS(){$('#ksList').innerHTML=(KS[LANG]||KS.en).filter((_,i)=>!document.body.classList.contains('website')||![3,4,5,9,10,11,12,13].includes(i)).map(([k,d])=>`<dt>${k.split('  ').map(x=>`<kbd>${esc(x)}</kbd>`).join(' ')}</dt><dd>${esc(d)}</dd>`).join('')}
-let ksScene;function setSheet(open){const k=$('#keysheet');ksScene=ksScene||SPLASH.scene($('#ksTitle'),false,paceStep);ksScene.walk(open);if(open)k.scrollTop=0;if(open){renderKS();animShow(k)}else animHide(k);backdrop('help',open);$('#helpBtn').setAttribute('aria-expanded',open);if(open)$('#ksClose').focus({preventScroll:true})}
+let ksScene;function setSheet(open){const k=$('#keysheet');ksScene=ksScene||SPLASH.scene($('#ksTitle'),paceStep);ksScene.walk(open);if(open)k.scrollTop=0;if(open){renderKS();animShow(k)}else animHide(k);backdrop('help',open);$('#helpBtn').setAttribute('aria-expanded',open);if(open)$('#ksClose').focus({preventScroll:true})}
 $('.ksbody').append($('.credit').cloneNode(true)); // who made it, here too
 $('#helpBtn').onclick=()=>setSheet(!isOpen($('#keysheet')));$('#ksClose').onclick=()=>{setSheet(false);$('#helpBtn').focus()};
 

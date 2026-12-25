@@ -1,10 +1,9 @@
 /* The three characters, moving like the music. Loads after splash.js and uses its parts.
-   SPLASH.troop({beat, bpm, time, still, who}) returns [the speed lines, the three]; player/pace.js feeds it. It keeps no memory: the same numbers always give the same picture.
+   SPLASH.troop({beat, bpm, time, still}) returns [the speed lines, the three]; player/pace.js feeds it. It keeps no memory: the same numbers always give the same picture.
      beat   counts beats; a foot lands exactly on every whole number (one step = one beat)
      bpm    chooses the style: stroll, march, trot, run, blended in between. Ease it when the tempo jumps
      time   seconds, for what doesn't follow the music: breathing, blinking, looking around, getting impatient
-     still  0 = moving, 1 = standing and waiting. Ease it too
-     who    'together' = all three on the beat; 'oompah' = the small ones follow at thirds of a beat */
+     still  0 = moving, 1 = standing and waiting. Ease it too. All three step on the beat */
 (()=>{
 const{INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}=SPLASH.parts,{sin,cos,abs,max,min,PI}=Math;
 const PACES=[
@@ -73,8 +72,7 @@ function wind(beat,w,c){let h='';
     const at=s=>{if(s<a)return[o.x-s,o.y+7*cos(PI*s/a/2)];s-=a;const X=o.x-a;if(s<turn){const t=s/R;return[X-R*sin(t)-R*.5*t/TAU,o.y+side*(R-R*cos(t))]}s-=turn;return[X-R*.5-s,o.y+7*(1-cos(PI*s/o.z/2))]};
     const s0=all*smooth(cl((u-.38)/.62)),s1=mix(s0,all*smooth(cl(u/.66)),on);{const N=48;h+=stroke('M'+Array.from({length:N+1},(_,i)=>at(mix(s0,s1,i/N)).map(n).join(' ')).join('L'))}});
   return h}
-const AFTER={together:[1,0],oompah:[1/3,2/3]}; // the small ones land this much after the big one, in beats (1 = same moment, other foot)
-function troop({beat,bpm,time=0,still=0,who='together'}){const P=style(bpm),[a,b]=AFTER[who],o=id=>({time,still,id});
-  return[wind(beat,P.wind*(1-still),chance(bpm)*(1-still)),walker(-250-P.lean*.6*(1-still),.44,beat-b,P,o(2))+walker(-112,.44,beat-a,P,o(1))+walker(92+P.lean*1.6*(1-still),.98,beat,P,o(0))]}
+function troop({beat,bpm,time=0,still=0}){const P=style(bpm),o=id=>({time,still,id});
+  return[wind(beat,P.wind*(1-still),chance(bpm)*(1-still)),walker(-250-P.lean*.6*(1-still),.44,beat,P,o(2))+walker(-112,.44,beat-1,P,o(1))+walker(92+P.lean*1.6*(1-still),.98,beat,P,o(0))]}
 SPLASH.troop=troop;
 })();

@@ -1,7 +1,6 @@
 // Info panel: the three characters march to the song, one step per beat, on the same clock as the lights. The slider under them is
 // their pace, in steps a minute, down to 0: they stop and wait. While the music plays, the singer's own pace holds until 3 seconds
 // after letting go, then eases back to the song's. With the music stopped, it stays where it was put. The drawing is in ../gaits.js.
-let paceFree; // the same for the first screen: no song there, so only the singer's pace, 170 to begin with, and it stays where it is put
 let paceStep; // (seconds since the last picture) => the drawing; called by SPLASH.scene in splash.js, only while the panel is open
 (()=>{
 const HOLD=3,BACK=1.8,REST=12; // REST: under this, standing still
@@ -15,10 +14,6 @@ function slider(box){
     if(w!==W){W=w;rail.setAttribute('d',wave(11,w-11))}shown=p;
     const x=11+(w-22)*p/inp.max;done.setAttribute('d',wave(11,x));knob.setAttribute('cx',x);knob.setAttribute('cy',22-4*Math.sin(x/28*2*Math.PI));
     const t=Math.round(p)+' BPM';if(inp.getAttribute('aria-valuetext')!==t)inp.setAttribute('aria-valuetext',t)}}}
-/* ---- the first screen ---- */
-{const s=slider($('#emPaceBox'));let bpm=170,beat=.4,still=0,time=0;
-paceFree=d=>{const v=+s.inp.value;time+=d;beat+=v/60*d;bpm+=(v-bpm)*(1-Math.exp(-d/.15));still=clamp(still+(v<REST?d/.4:-d/.3),0,1);s.show(v);
-  return SPLASH.troop({beat,bpm,time,still:ss(still),who:'oompah'})}} // one after the other, oom-pah-pah: never in step here
 /* ---- the info panel ---- */
 const{inp,show}=slider($('#ksPaceBox'));
 let v=0,beat=0,off=0,raw=0,bpm=0,still=1,time=0,held=false,touched=0,mine=false,back=null,was=false;

@@ -5,7 +5,7 @@
 // SPLASH.ready() is called by main.js once the song is there; SPLASH.over is a promise. sessionStorage.splash: none yet = the full one,
 // '1' = the short one, 'in 1.23' = the page before is already covered (and how far they had walked), 'next' = not this time (after an update), 'off' = never (tests).
 // SPLASH.away(go): from a page already on screen: the wave rises and covers it, then go() restarts the page, which carries on from there.
-// SPLASH.scene(el): the same three over the name, walking in place: info panel, and first screen (`themed`: in the page's colours).
+// SPLASH.scene(el): the same three over the name, walking in place, in the info panel.
 window.SPLASH = { ready() {}, over: Promise.resolve(), away: (go) => go() };
 (() => {
 let seen; try { seen = sessionStorage.getItem('splash'); if (seen !== 'off') sessionStorage.setItem('splash', '1'); } catch (_) { /* private window: the full one */ }
@@ -63,12 +63,11 @@ let uid=0;
 const goo=(id,ink='0 0 0 0 .078 0 0 0 0 .078 0 0 0 0 .078')=>`<filter id="${id}" x="-5%" y="-8%" width="110%" height="116%" color-interpolation-filters="sRGB"><feGaussianBlur class="b" stdDeviation="5.6"/><feColorMatrix values="${ink} 0 0 0 16 -7.4"/></filter>`;
 const troupe=(walk,[x,y,k])=>`<g transform="translate(${x} ${n(y-G*k)}) scale(${k})">${speed(walk)}${band(walk/CYC)}</g>`;
 SPLASH.parts={INK,TAU,G,MOUTH,mix,cl,n,fr,smooth,limb,shoe,dot}; // for gaits.js
-/* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture. own(seconds): draws the three its own way (info panel), also in the page's colours */
-SPLASH.scene=(el,themed,own)=>{const id='c'+uid++;let on=false,last=0;
+/* returns { walk(on) }: nothing runs while it is off. No movement asked for: a still picture. own(seconds) draws the three */
+SPLASH.scene=(el,own)=>{const id='c'+uid++;let on=false,last=0;
   el.innerHTML=`<svg viewBox="96 -14 1084 684" aria-hidden="true"><defs>${goo(id,'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}</defs><path d="${NAME1}" filter="url(#${id})"/><g></g></svg>`;const g=el.querySelector('g');
-  const walkers=d=>{const[lines,b]=own(d).map(x=>x.replaceAll(INK,'currentColor'));return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${lines}</g>${themed?`<g class="halo">${b}</g>`:''}${b}</g>`}; // halo: the yellow outline of the dark logo
-  const behind=()=>themed&&document.querySelector('.scrim.in:not(.plain)'); // under a blurred veil: wait
-  const draw=(d=0)=>{if(!behind())g.innerHTML=walkers(d)},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);last=now;draw(d);requestAnimationFrame(frame)};draw();
+  const walkers=d=>{const[lines,b]=own(d).map(x=>x.replaceAll(INK,'currentColor'));return`<g transform="translate(640 237) scale(1.02)"><g class="zip">${lines}</g>${b}</g>`};
+  const draw=(d=0)=>{g.innerHTML=walkers(d)},frame=now=>{if(!on)return;const d=min(.05,(now-(last||now))/1000);last=now;draw(d);requestAnimationFrame(frame)};draw();
   return{walk(v){if(v===on||calm)return;on=v;last=0;if(on)requestAnimationFrame(frame)}}};
 class Splash{
   constructor(el){this.el=el;const c='c'+uid++;

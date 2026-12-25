@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { whereJs } from '../server/server.js';
 import { listVersions, readProject } from '../lib/project.js';
-import { demoProject } from '../lib/songs.js';
+import { demoOffer, demoProject } from '../lib/songs.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.resolve(process.argv[2] || path.join(ROOT, 'site')), demo = path.join(ROOT, 'examples', 'symphonie-en-jean-majeur');
@@ -17,7 +17,7 @@ fs.mkdirSync(path.join(out, 'vendor'), { recursive: true }); fs.mkdirSync(path.j
 fs.copyFileSync(createRequire(import.meta.url).resolve('@tonejs/midi/build/Midi.js'), path.join(out, 'vendor', 'Midi.js'));
 const versions = listVersions(demo).map((v) => ({ file: v.file, at: `v${v.version}.mid` })), { file } = versions.at(-1);
 for (const v of versions) fs.copyFileSync(path.join(demo, v.file), path.join(out, 'demo', v.at));
-fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ versions, project: demoProject(readProject(demo), file) }));
+fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ versions, ...demoOffer(), title: undefined, file: undefined, project: demoProject(readProject(demo), file) }));
 
 // icons: their fingerprint is in their name, because an iPhone keeps an icon by its address and never looks again. The plain
 // names stay too, for pages opened before an update, but are not in the offline list

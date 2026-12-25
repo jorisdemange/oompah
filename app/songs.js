@@ -1,16 +1,17 @@
-/* The songs menu, the first screen, sharing, and where songs are. Talks to the server or to library.js through `api`,
+/* The songs menu, what the home page's buttons do (home.js draws it), sharing, and where songs are. Talks to the server or to library.js through `api`,
    and to the player through window.P and window.OOMPAH. Changing song reloads the page: nothing of one can end up in another. */
 window.SONGS = (() => {
   const $ = (s, in_ = document) => in_.querySelector(s), t = (k, v) => P.t(k, v), esc = (s) => P.esc(s);
-  let scene = null, paste = null, former = null, api = null, st = {}, home = null, songs = [];
+  let paste = null, demo = null, former = null, api = null, st = {}, home = null, songs = [];
   const toast = (...a) => OOMPAH.toast(...a), say = (e) => toast(String(e.message || e), 8000);
   const quiet = () => OOMPAH.toast.hide?.(); // a message must not cover what is being opened
   const later = (msg, undo) => { try { sessionStorage.setItem('hello', msg); if (undo) sessionStorage.setItem('undo', JSON.stringify(undo)); } catch (_) { /* no message, then */ } };
   const post = async (path, body) => { const r = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
-  const restart = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { /* file:// */ } SPLASH.away(() => location.reload()); };
-  const flush = () => OOMPAH.flush(); // what was just typed is saved before leaving
+    const flush = () => OOMPAH.flush(); // what was just typed is saved before leaving
 
-  async function openSong(id) { await flush(); await post('/api/songs/open', { id }); restart(); }
+  const restart = (id) => ADDRESS.go(id || null); // a song, or the home page
+  async function openSong(id) { await flush(); restart(id); } // the page that starts there opens it (link.js)
+  const goHome = async () => { await flush(); restart(); };
   async function importFile(f) {
     if (!f) return;
     try {
@@ -18,10 +19,10 @@ window.SONGS = (() => {
       P.fromMidi(new Midi(bytes), f.name); // says so here if it isn't a MIDI file, or has no notes
       await flush();
       const r = await api('/api/songs?name=' + encodeURIComponent(f.name), { method: 'POST', body: bytes }), j = await r.json(); if (!r.ok) throw new Error(j.error);
-      if (j.where) later(t('songIn', { where: j.where })); restart();
+      if (j.where) later(t('songIn', { where: j.where })); restart(j.id);
     } catch (e) { toast(t('readErr') + ' ' + (e.message || e), 8000); }
   }
-  async function loadDemo() { await flush(); const j = await post('/api/songs/demo'); if (j.where) later(t('songIn', { where: j.where })); restart(); }
+  async function loadDemo() { await flush(); const j = await post('/api/songs/demo'); if (j.where) later(t('songIn', { where: j.where })); restart(j.id); }
 
   // while a dialog is open, keys are its own: Escape closes it wherever the focus went, and the player's shortcuts wait
   const keys = (d, shut) => window.addEventListener('keydown', (e) => { if (!P.isOpen(d)) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); shut(); } }, true);
@@ -68,7 +69,7 @@ window.SONGS = (() => {
   /* a code typed letter by letter, or a link pasted (in the installed app, tapping a link opens the browser instead).
      One real field, invisible, lies over the ten boxes: pasting, phone keyboards and screen readers work as usual */
   function pasteEvents() {
-    const d = $('#pasting'), f = $('#paLink'), ok = $('#paOk'), boxes = [...d.querySelectorAll('.otp i')], shut = () => { P.sheet('#pasting', false); btn().focus({ preventScroll: true }); };
+    const d = $('#pasting'), f = $('#paLink'), ok = $('#paOk'), boxes = [...d.querySelectorAll('.otp i')], shut = () => { P.sheet('#pasting', false); (st.id ? btn() : $('#hPaste')).focus({ preventScroll: true }); };
     const say = (m) => { $('#paNote').textContent = m || ''; $('#paCode').classList.toggle('bad', !!m); f.setAttribute('aria-invalid', !!m); };
     const pickBox = (i) => { const n = f.value.length; i = Math.max(0, Math.min(i, n, 9)); f.setSelectionRange(i, Math.min(i + 1, n)); };
     const draw = () => {
@@ -92,12 +93,12 @@ window.SONGS = (() => {
       e.preventDefault(); if (busy) return; const l = SHARE.find(f.value); if (l.broken) { say(t('paNotLink')); return; }
       if (st.where) { window.open(SHARE.link(l), '_blank', 'noopener'); shut(); return; } // on a computer: the website keeps songs from others up to date
       busy = ok.disabled = true; say(); $('#paNote').textContent = t('paOpening');
-      try { await flush(); const wrong = await OOMPAH.enter(l); if (wrong) say(wrong); else restart(); } catch (x) { say(String(x.message || x)); } finally { busy = ok.disabled = false; }
+      try { await flush(); const [wrong, id] = await OOMPAH.enter(l); if (wrong) say(wrong); else restart(id); } catch (x) { say(String(x.message || x)); } finally { busy = ok.disabled = false; }
     };
   }
   /* putting Oompah on the Home Screen: the browser asks, or (iPhone, iPad) we say how */
   const install = () => { if (INSTALL.how() === 'ask') return INSTALL.prompt(); quiet(); P.sheet('#installing', true); $('#installing').focus({ preventScroll: true }); };
-  function installEvents() { const d = $('#installing'), shut = () => { P.sheet('#installing', false); btn().focus({ preventScroll: true }); }; $('#inClose').onclick = $('#inOk').onclick = shut; keys(d, shut); $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); }); }
+  function installEvents() { const d = $('#installing'), shut = () => { P.sheet('#installing', false); (st.id ? btn() : $('#hPaste')).focus({ preventScroll: true }); }; $('#inClose').onclick = $('#inOk').onclick = shut; keys(d, shut); $('#scrim').addEventListener('click', () => { if (P.isOpen(d)) shut(); }); }
   /* the title: click it, type, Enter or click elsewhere to keep it, Escape to leave it as it was */
   function titleEvents() {
     const h = $('#ftitle'), b = $('#titleBtn'), i = $('#titleIn');
@@ -113,9 +114,10 @@ window.SONGS = (() => {
   /* the menu */
   const btn = () => $('#songsBtn'), box = () => $('#songMenu'), isOpen = () => !box().hidden;
   function close(refocus) { if (!isOpen()) return; box().hidden = true; btn().setAttribute('aria-expanded', 'false'); if (refocus) btn().focus(); }
-  async function refresh() { const r = await api('/api/songs'), j = await r.json(); songs = j.songs; home = j.home; }
+  async function refresh() { const r = await api('/api/songs'), j = await r.json(); songs = j.songs; demo = j.demo; home = j.home; if (!st.id) HOME.show(songs, demo, home && home.where); }
   const icon = (d) => `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></i>`;
   const ICONS = {
+    back: 'M19 12H5M11 6l-6 6 6 6',
     import: 'M14 3v5h5M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM12 18v-6M9.5 14.5 12 12l2.5 2.5', folder: 'M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-1.9 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2',
     paste: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', demo: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     download: 'M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3', reveal: 'M15 3h6v6M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5', install: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01',
@@ -128,8 +130,8 @@ window.SONGS = (() => {
   function render() {
     const folder = !!st.where, has = !!st.id, gone = (s) => esc(t(folder ? 'songForget' : 'songDelete', { s: s.title }));
     const row = (s) => `<div class="songrow"><button role="menuitemradio" aria-checked="${s.id === st.id}" data-id="${esc(s.id)}"${s.where ? ` title="${esc(s.where)}"` : ''}><i>${s.id === st.id ? OOMPAH.CHECK : ''}</i><b>${esc(s.title)}</b><span>${esc(about(s))}</span></button>${s.id === st.id && folder ? '' : `<button class="x${folder ? '' : ' danger'}" data-del="${esc(s.id)}" aria-label="${gone(s)}" title="${gone(s)}">${icon(ICONS[folder ? 'remove' : 'trash'])}</button>`}</div>`;
-    box().innerHTML = (songs.length ? `<div class="songlist">${songs.map(row).join('')}</div><hr>` : '')
-      + item('import', t('importMidi')) + item('paste', t('paste')) + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.id === 'demo' || /oompah-demo$/.test(s.id)) ? '' : item('demo', t('loadDemo')))
+    box().innerHTML = item('back', t('backHome')) + '<hr>' + (songs.length ? `<div class="songlist">${songs.map(row).join('')}</div><hr>` : '')
+      + item('import', t('importMidi')) + item('paste', t('paste')) + (folder ? item('folder', t('openFolder')) : '') + (songs.some((s) => s.demo) ? '' : item('demo', t('loadDemo')))
       + (has ? `<hr><h3>${esc(t('thisSong'))}</h3>` + item('download', t('downloadMidi')) + (folder ? item('reveal', t('reveal')) : '') : '')
       + (!folder && INSTALL.how() ? '<hr>' + item('install', t(INSTALL.how() === 'steps' ? 'installPhone' : 'install')) : '')
       + `<hr><p>${folder ? `${esc(t('newSongsIn', { where: home.where }))} <button data-act="home" class="linkish">${esc(t('change'))}</button>` : esc(t(INSTALL.installed ? 'inApp' : 'inBrowser'))}</p>`;
@@ -140,7 +142,7 @@ window.SONGS = (() => {
     m.style.top = b.bottom + 6 + 'px'; m.style.maxHeight = innerHeight - b.bottom - 18 + 'px'; m.style.left = Math.max(12, Math.min(b.right - m.offsetWidth, innerWidth - m.offsetWidth - 12)) + 'px';
     btn().setAttribute('aria-expanded', 'true'); (byKey ? m.querySelector('[aria-checked=true]') || m.querySelector('button') : m).focus({ preventScroll: true });
   }
-  const acts = { install: () => install(), paste: () => paste(), import: () => $('#file').click(), demo: loadDemo, download, reveal: () => post('/api/reveal'), folder: () => pick('open'), home: () => pick('home') };
+  const acts = { back: goHome, install: () => install(), paste: () => paste(), import: () => $('#file').click(), demo: loadDemo, download, reveal: () => post('/api/reveal'), folder: () => pick('open'), home: () => pick('home') };
   async function onClick(e) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.del) { await remove(b.dataset.del); return; }
@@ -181,17 +183,24 @@ window.SONGS = (() => {
   async function init(call, state) {
     api = call; st = state; $('#songsBtn').onclick = (e) => toggle(e.detail === 0).catch(say);
     $('#file').onchange = (e) => { importFile(e.target.files[0]); e.target.value = ''; };
-    $('#emImport').onclick = () => $('#file').click(); $('#emDemo').onclick = () => loadDemo().catch(say);
+    
     box().onclick = (e) => onClick(e).catch(say);
     OOMPAH.menuKeys(box(), close);
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('#songMenu,#songsBtn,#toast')) close(); }, true); addEventListener('resize', () => close());
-    titleEvents(); shareEvents(); pasteEvents(); $('#emPaste').hidden = false; $('#emPaste').onclick = () => paste(); if (!st.where) { noAgent(); installEvents(); } await refresh(); empty(!st.id);
+    titleEvents(); shareEvents(); pasteEvents(); if (!st.where) { noAgent(); installEvents(); } homeEvents(); await refresh();
     try { const m = sessionStorage.getItem('hello'); const u = JSON.parse(sessionStorage.getItem('undo') || 'null'); if (m) { sessionStorage.removeItem('hello'); sessionStorage.removeItem('undo'); toast(m, 8000, u && undoing(u)); } } catch (_) { /* none */ }
     if (!st.where && st.id && $('#toast').hidden && INSTALL.hint()) toast(t('installHint'), 15000, { label: t(INSTALL.how() === 'steps' ? 'installHow' : 'installDo'), run: () => install() });
   }
-  /** The first screen: no song yet. */
-  function empty(on) { document.body.classList.toggle('empty', on); $('#empty').hidden = !on; if (on) { scene = scene || SPLASH.scene($('#emScene'), true, paceFree); } if (scene) scene.walk(on); placeMore(); }
+  /** No song open: the home page. */
+  function homeEvents() {
+    const on = !st.id; document.body.classList.toggle('empty', on); $('#homepage').hidden = !on; PALETTE.home(on); placeMore(); if (!on) return;
+    const open = (e) => { const b = e.target.closest('button[data-id]'); if (b) (b.dataset.id ? openSong(b.dataset.id) : loadDemo()).catch(say); };
+    $('#hMain').onclick = open; $('#hList').onclick = open; $('#hPaste').onclick = () => paste(); $('#hImport').onclick = () => $('#file').click();
+    $('#hHome').onclick = () => pick('home').catch(say); $('#hFolder').onclick = () => pick('open').catch(say);
+    if (st.where) addEventListener('focus', () => refresh().catch(() => {})); // songs can be added or changed outside, by an agent
+    else { const look = () => LIBRARY.look(() => refresh()).catch(() => {}); look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }
+  }
   // without a song, the player's shortcuts have nothing to act on
   window.addEventListener('keydown', (e) => { if (document.body.classList.contains('empty') && !e.target.closest?.('#songMenu,#keysheet') && !['Tab', 'Enter', ' ', 'Escape', '?'].includes(e.key)) e.stopImmediatePropagation(); else if (document.body.classList.contains('empty') && e.key === ' ') e.stopImmediatePropagation(); }, true);
-  return { init, importFile, empty, lang: () => VIEWERS.lang() };
+  return { init, importFile, refresh, lang: () => { VIEWERS.lang(); HOME.lang(); } };
 })();

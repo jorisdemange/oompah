@@ -24,7 +24,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   - Lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity). They belong to the song, not to the theme.
 - Fonts: Special Gothic Expanded One (titles, position, note names; one weight, so `font-weight:400`) and Special Gothic (all the rest).
   They have no ♭ ♯ ✓: the system font draws those.
-- The logo is in the info dialog, on the first screen and in the README. Not in the header.
+- The logo is in the info dialog and in the README. In the header, only its mark, on the Songs button.
 - **Opening** (`app/splash.js`): oom, pah and pah walk over the name while a line fills, then the line becomes a wave that uncovers
   the player. Joris wants it seen: in full (3.8 s) when the app opens, short (2.4 s) on a refresh and whenever a song, file, folder
   or link opens. From a page already on screen it comes in as it leaves: a wave rising from the bottom (0.7 s, `SPLASH.away`), then the page
@@ -32,12 +32,21 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   arrives or when changing version (it would interrupt the rehearsal), nor after an automatic update. A tap or a key goes straight to
   the wave and does nothing else. Always yellow. With "reduce motion": a still picture and a fade, only when the app opens.
   Tests set `sessionStorage.splash` to `off`.
-- **First screen**: most visitors see only this, so its text says what a singer gets (learn your part before the next rehearsal), not what the app opens. Where
-  songs are kept is said in the Songs menu, not here (Joris). the main button is made like the play button (yellow, raised, its triangle), the others like the dock's keys (Joris). Settings is the
-  dock's own button and panel, moved next to Info while no song is open (`placeMore` in `panels.js`), showing only what needs no song.
+- **Home page** (`home.js`, 25 Dec 2026; replaces the first screen). Joris chose it after many rounds ("Excellent, that's the one!"). It is where Oompah starts, like
+  Photoshop's start screen; links, codes and `oompah <folder>` go straight to the song. "Back home", first in the Songs menu, with a left arrow, goes back. Not the mark as a button of its own: Joris found the split button very confusing.
+  - Coloured notes across the top, the three walking on them at the left, "Oompah" big right under them, headline, text. 60% page, 30% ink, 10% yellow: yellow is only the
+    main button and "New V3". **Not wanted**: a huge banner, splashes of colour, bland grey, a TV frame, a carousel, rows that look like buttons, anything that needs hover,
+    "you stopped at bar 64", filters, a music icon or a "..." menu on the rows.
+  - First visit on a computer: words left, buttons right, who made it bottom right. With songs: main button (the song opened last) left; the two others and the list right. Only the
+    right side scrolls, over the notes, as blurred glass with a soft edge and shadow once it moves. Never put a mask on its parent: it switches the blur off. Phone: one column.
+  - "Your songs" and "Shared with you"; the demo always stays under the second, with a Demo badge. "New V3" until the song is opened. Deleting is in the Songs menu of an open song.
+  - The headline says what a singer gets, not what the app opens. Where songs are kept is said in the Songs menu; on a computer a small last line gives the folder and "Open a folder".
+  - The walk (`walk.js`) has its own tune (`tune.js`), written to be walked on: oom-pah-pah like the Symphonie, 24 bars, four voices that nearly always sing and never touch, notes of
+    1.5 beats at most. After each one-beat silence (small legs stretch across) another voice has the top line, so every colour gets walked on. All three land on every beat, the small
+    ones with a light step in between: twice as many equal steps lost the rhythm. Joris's values: 170 bpm, jump .85. Reduced motion: a still picture.
+  - Info and Settings are the player's own buttons, moved to its corner (`placeMore` in `panels.js`); Settings shows only what needs no song.
 - **Info panel**: the same three walk over the name at its top, on the theme's accent with its own dark (`--acc`, `--on-acc`; teeth, tongue and eyes stay white), as the brand guide does for the logo and the characters; the splash stays Clock's yellow and black, like the app icon (`SPLASH.scene`, same drawing code,
-  runs only while the panel is open). They also walk above the name on the first screen (same drawing, `paceFree` in `pace.js`), with the same wave slider: 170 to begin with, and it stays where it is put; here they walk out of step, one after the other (Joris),
-  in the theme's colours; in dark mode with the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions), the big one 24 units higher so it doesn't touch the letters (they replace the logo's icon there: same mouth). In the panel they march to the song, all three on the beat
+  runs only while the panel is open). In dark mode on the home page they have the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions). In the panel they march to the song, all three on the beat
   (`app/gaits.js` draws, `app/player/pace.js` keeps time, on the lights' clock), and a slider under the name, the splash's little wave, sets their pace
   down to 0, where they stand and fidget. While music plays, the singer's pace holds 3 s after letting go, then eases back to the song's; it never changes the song.
   They were tried in the display strip first: Joris found no room for them there ("let's not force it in"). In the panel, a two-sentence intro, then shortcuts and tips. Joris wants the splash's mood in the rest of

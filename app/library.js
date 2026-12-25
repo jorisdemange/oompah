@@ -46,8 +46,7 @@ window.LIBRARY = (() => {
   const sweepSoon = () => setTimeout(() => sweep().catch(() => {}), UNDO + 500);
   const seen = new Map(); // what a singer recognises a song by, read once per version
   const details = (s) => { const v = s.versions[s.versions.length - 1], k = s.id + v.file + v.mtime; if (!seen.has(k)) try { const m = new Midi(v.bytes); seen.set(k, { voices: m.tracks.filter((x) => x.notes.length && x.channel !== 9).length, seconds: Math.round(m.duration), file: v.file }); } catch (_) { seen.set(k, {}); } return seen.get(k); };
-  let cur; const current = () => { if (cur === undefined) try { cur = localStorage.getItem('song'); } catch (_) { cur = null; } return cur; };
-  const setCurrent = (id) => { cur = id; try { id ? localStorage.setItem('song', id) : localStorage.removeItem('song'); } catch (_) { /* private window */ } };
+  let cur = null; const current = () => cur, setCurrent = (id) => { cur = id; }; // this page's song: which one it is, is in its address (address.js)
 
   const number = (f) => { const m = f.match(/[\s_-]v(\d+)\.midi?$/i); return m ? +m[1] : null; };
   const list = (s) => s.versions.map(({ bytes, ...v }) => v);
@@ -58,23 +57,36 @@ window.LIBRARY = (() => {
     id = id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     if (!await get(id)) {
       const base = name.replace(/\.midi?$/i, ''), file = number(name) !== null ? name : `${base} v1.mid`, title = project.title || base.replace(/[\s_-]v\d+$/i, '');
-      await put({ id, project: { ...project, title, versionPrefix: file.replace(/[\s_-]v\d+\.midi?$/i, '') }, feedback: null, versions: [{ file, bytes, mtime: Date.now(), size: bytes.byteLength }] });
+      await put({ id, project: { ...project, title, versionPrefix: file.replace(/[\s_-]v\d+\.midi?$/i, '') }, feedback: null, versions: [{ file, bytes, mtime: Date.now(), size: bytes.byteLength }], opened: Date.now() });
       try { navigator.storage?.persist?.(); } catch (_) { /* only a request */ }
     }
     setCurrent(id); return id;
   }
-  /** A song shared by someone, as it is now: added the first time, brought up to date after. Returns what is new. */
-  async function join(from, { name, bytes, project }) {
+  /** A song shared by someone, as it is now: added the first time, brought up to date after. Returns what is new.
+   *  `away`: it is not being opened, the home page only looks. What is new is remembered, for its badge, until it is opened. */
+  async function join(from, { name, bytes, project }, away) {
     const id = 'o' + from.id, s = await get(id), version = { file: number(name) !== null ? name : `${name.replace(/\.midi?$/i, '')} v1.mid`, bytes, mtime: Date.now(), size: bytes.byteLength };
     const last = s && s.versions[s.versions.length - 1], same = (a, b) => a.byteLength === b.byteLength && new Uint8Array(a).every((x, i) => x === new Uint8Array(b)[i]);
     const isNew = !s || last.file !== version.file || !same(last.bytes, bytes);
-    if (s && !isNew && JSON.stringify(s.shared) === JSON.stringify(project)) { setCurrent(id); return { id }; }
+    if (s && !isNew && JSON.stringify(s.shared) === JSON.stringify(project)) { if (away) return { id }; setCurrent(id); s.opened = Date.now(); delete s.fresh; await put(s, false); return { id }; }
     const base = version.file.replace(/[\s_-]v\d+\.midi?$/i, ''), next = s || { id, versions: [], feedback: null };
     if (isNew) { if (last) version.from = last.file; next.versions = [...next.versions.filter((v) => v.file !== version.file), version]; next.feedback = null; }
     const mine = s && s.shared && s.project.title !== s.shared.title ? { title: s.project.title } : {}; // renamed here: that name stays, for voices too
     const theirs = (s && s.shared && s.shared.voiceNames) || {}, own = Object.entries((s && s.project.voiceNames) || {}).filter(([k, v]) => theirs[k] !== v); if (own.length) mine.voiceNames = { ...project.voiceNames, ...Object.fromEntries(own) };
-    await put({ ...next, from, shared: project, project: { ...project, ...mine, versionPrefix: base } });
-    setCurrent(id); return { id, version: s && isNew ? version.file : null, updated: !!s };
+    const now = { ...next, from, shared: project, project: { ...project, ...mine, versionPrefix: base } };
+    if (away) { if (isNew) now.fresh = version.file; } else { now.opened = Date.now(); delete now.fresh; }
+    await put(now); if (!away) setCurrent(id); return { id, version: s && isNew ? version.file : null, updated: !!s };
+  }
+  /** From the home page: did the songs from someone's link change? One small request each, at most once a minute, three at a time. */
+  async function look(changed) {
+    const due = (await all()).filter((s) => !s.gone && s.from && s.from.code && Date.now() - (s.looked || 0) > 60000);
+    const one = async () => {
+      for (let s; (s = due.shift());) try {
+        const got = await SHARE.get(s.from), now = await get(s.id); if (!now) continue;
+        const r = await join(s.from, got, true), done = await get(s.id); if (done) { done.looked = Date.now(); await put(done, false); } if (r.updated) changed();
+      } catch (_) { /* offline, or no longer shared: it stays as it is here */ }
+    };
+    await Promise.all([one(), one(), one()]);
   }
   /** The demo, from the website's own files: every version of it. */
   async function demo() {
@@ -82,6 +94,7 @@ window.LIBRARY = (() => {
     const { versions, project } = await at('song.json').then((r) => r.json()), mtime = Date.now();
     return { id: 'demo', project, feedback: null, versions: await Promise.all(versions.map(async (v) => { const bytes = await at(v.at).then((r) => r.arrayBuffer()); return { file: v.file, bytes, mtime, size: bytes.byteLength }; })) };
   }
+  let offered; const offer = async () => { offered = offered || await fetch('demo/song.json').then((r) => r.json()).then((d) => ({ title: d.project.title, file: d.project.demo, voices: d.voices, seconds: d.seconds })).catch(() => null); return offered; };
   /** Loaded when the demo had a single version, v29: it gets today's versions if nothing was done with it, else it stays as it is. */
   async function renewDemo(s) {
     const old = s.versions[0].file; if (number(old) !== 29) return;
@@ -94,13 +107,15 @@ window.LIBRARY = (() => {
     const url = new URL(path, 'http://x'), p = url.pathname, id = current(), s = id ? await get(id) : null, json = () => JSON.parse(body);
     if (s && id === 'demo' && p === '/api/project') await renewDemo(s);
     if (p === '/api/project') return reply(s ? { id, where: null, agent: null, project: s.project, versions: list(s), feedback: s.feedback, share: s.share || null, from: s.from && s.from.code ? s.from : null } : { id: null, where: null, agent: null, project: null, versions: [], feedback: null });
-    if (p === '/api/songs' && method === 'GET') return reply({ songs: (await all()).filter((x) => !x.gone).map((x) => ({ id: x.id, title: x.project.title, shared: !!(x.share && x.share.file), ...details(x) })), home: null });
+    if (p === '/api/songs' && method === 'GET') {
+      const here = (await all()).filter((x) => !x.gone).map((x) => ({ id: x.id, title: x.project.title, shared: !!(x.share && x.share.file), sharing: x.share && x.share.file, from: !!x.from, code: (x.from && x.from.code) || undefined, demo: x.id === 'demo', fresh: x.fresh, opened: x.opened || x.updated, ...details(x) }));
+      return reply({ songs: here.sort((a, b) => b.opened - a.opened), demo: here.some((x) => x.demo) ? null : await offer(), home: null });
+    }
     if (p === '/api/songs') return reply({ id: await add({ name: url.searchParams.get('name'), bytes: body }) });
     if (p === '/api/songs/demo') {
-      if (!await get('demo')) await put(await demo());
-      setCurrent('demo'); return reply({ id: 'demo' });
+      const d = await get('demo') || await demo(); d.opened = Date.now(); await put(d, false); setCurrent('demo'); return reply({ id: 'demo' });
     }
-    if (p === '/api/songs/open') { const x = json().id; if (!await get(x)) return reply({ error: 'no such song' }, 404); setCurrent(x); return reply({}); }
+    if (p === '/api/songs/open') { const x = json().id, o = await get(x); if (!o) return reply({ error: 'no such song' }, 404); const { fresh } = o; delete o.fresh; o.opened = Date.now(); await put(o, false); setCurrent(x); return reply({ id: x, fresh }); }
     if (p === '/api/songs/remove') { const x = json().id, g = await get(x); if (g) { g.gone = Date.now(); await put(g, false); sweepSoon(); } if (x === id) setCurrent(null); return reply({}); }
     if (p === '/api/songs/restore') { const g = await raw(json().id); if (!g) return reply({ error: 'no such song' }, 404); delete g.gone; await put(g, false); return reply({}); }
     if (!s) return reply({ error: 'no song' }, 404);
@@ -117,5 +132,5 @@ window.LIBRARY = (() => {
     if (p === '/api/lyrics') { s.project.lyrics = { ...(s.project.lyrics || {}), spans: json().spans }; await put(s); return reply({ ok: true }); }
     return reply({ error: 'not found' }, 404);
   }
-  sweepSoon(); return { api, add, join, sweep };
+  sweepSoon(); return { api, add, join, look, sweep };
 })();

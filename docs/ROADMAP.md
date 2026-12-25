@@ -37,6 +37,7 @@ browser-only users. Order agreed with Joris on 23 Dec 2026.
   parallel fifths and octaves removed (a classical rule, not how these arrangements work).
 - Done: **Songs menu and first screen** (import, demo, switch songs, choose folders, share link, download); each song has
   its own folder, or lives in the browser. **Website** built from `main` on GitHub Pages.
+- Done: **home page**: Oompah starts there, with the song opened last and the list; every song has its address; shared songs say when they changed.
 - Rehearse with a real friend on a real phone, from a link.
 - Done: **living links**: one short link per song, always the version shared last. Locked in the browser, no accounts.
 - Done: **website as an installable app (PWA)**: Home Screen, offline, updates by itself, "Paste a link" in the installed app.

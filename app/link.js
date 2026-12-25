@@ -5,7 +5,7 @@
    - saves edits made in the player as the next version
    Both answer the same requests, through `api`. Without the server there is no agent: no Send button, no live changes. */
 window.OOMPAH = (() => {
-  let server = false, linked = false, ns = '', api = null, // server: an `oompah` server is there; linked: a song is open
+  let server = false, linked = false, ns = '', api = null, shared = null, // server: an `oompah` server is there; linked: a song is open
      folder = '', project = null, versions = [], head = null, held = null, base = null, lyrRev = 0, agent = null, given = new Set(), fbTimer = null, lyrTimer = null, lastFeedbackJSON = '';
   const loaded = new Map(); // file -> song
   const $ = (s, in_ = document) => in_.querySelector(s);
@@ -51,7 +51,7 @@ window.OOMPAH = (() => {
   /** A new title for the song. Its files keep their names. */
   async function rename(title) {
     const r = await api('/api/title', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
-    if (!r.ok) throw new Error((await r.json()).error); applyProject({ ...project, title });
+    if (!r.ok) throw new Error((await r.json()).error); applyProject({ ...project, title }); ADDRESS.show({ id: ns.trim(), from: shared }, title);
   }
   function lyricSpec() {
     const L = project && project.lyrics; if (!L || !L.tokens) return null;
@@ -265,7 +265,8 @@ window.OOMPAH = (() => {
 
   function listen() {
     const es = new EventSource('/api/events');
-    es.addEventListener('song', () => SPLASH.away(() => location.reload())); // another song was opened
+    es.addEventListener('song', (e) => { if (atHome) SONGS.refresh(); else ADDRESS.go(JSON.parse(e.data).id); }); // another song was opened
+    for (const k of ['versions', 'project', 'feedback']) es.addEventListener(k, (e) => { if (atHome) { e.stopImmediatePropagation(); SONGS.refresh(); } });
     es.addEventListener('versions', async (e) => {
       const d = JSON.parse(e.data); versions = d.versions || versions;
       const last = versions[versions.length - 1];
@@ -354,21 +355,21 @@ window.OOMPAH = (() => {
   function blank() { P.songs.push(P.blank()); P.switchTo(0); renderLyricButtons(); }
 
   /* a song someone shared: the version they shared last, at each opening and when coming back to the page */
-  let news = null;
+  let news = null, atHome = false; // atHome: the home page was asked for, whatever song the server has open
   const name = (file) => splitName(file).ver || title(file);
   async function latest(from, ms = 15000) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
     try { const r = await LIBRARY.join(from, await SHARE.get(from, stop.signal)); if (r.version) news = name(r.version); return r; } finally { clearTimeout(t); }
   }
-  /** Open the song of a link or code. Returns what went wrong, in words, or null. */
+  /** Open the song of a link or code. Returns [what went wrong, in words, or null; the song's id]. */
   async function enter(l) {
     try {
       if (l.broken) throw new Error('cut short');
       if (l.demo) await LIBRARY.api('/api/songs/demo', { method: 'POST' }); else { l = await SHARE.whole(l.code); await latest(l); }
-      INSTALL.opened(l); return null;
+      INSTALL.opened(l); return [null, l.demo ? 'demo' : 'o' + l.id];
     } catch (e) { // a song opened here before still opens, as it was
       const had = l.id && (await api('/api/songs/open', { method: 'POST', body: JSON.stringify({ id: 'o' + l.id }) })).ok;
-      return !had || e.status === undefined ? P.t(e.status === 404 ? 'linkGone' : e.status === undefined ? 'badLink' : 'linkOffline') : null;
+      return !had || e.status === undefined ? [P.t(e.status === 404 ? 'linkGone' : e.status === undefined ? 'badLink' : 'linkOffline')] : [null, 'o' + l.id];
     }
   }
   function lookAgain(from) {
@@ -385,14 +386,19 @@ window.OOMPAH = (() => {
       try { const r = await fetch('api/project', { cache: 'no-store' }); if (r.ok) st = await r.json(); } catch (_) { /* no server: the website */ }
     }
     server = !!(st && 'versions' in st); api = server ? fetch.bind(window) : LIBRARY.api;
+    ADDRESS.web = !server;
+    // which song, if any: the address says (address.js)
+    const look = async () => (await api('/api/project')).json(), open = async (id) => { const r = await api('/api/songs/open', { method: 'POST', body: JSON.stringify({ id }) }); return r.ok ? r.json() : null; };
+    let ask = ADDRESS.asked(); if (!server && INSTALL.seen(ask)) ask = null;
+    if (ask && ask.my) { const s = ADDRESS.find((await (await api('/api/songs')).json()).songs, ask.my); if (s) ask = { song: s.id }; else { problem = P.t('notHere'); ask = { home: true }; } }
+    if (ask && ask.song && !(server && ask.song === st.id)) { const r = await open(ask.song); if (!r) ask = { home: true }; else { if (r.fresh) news = name(r.fresh); if (server) st = await look(); } }
     if (!server) {
-      let inLink = SHARE.inLink(); if (INSTALL.seen(inLink)) inLink = null;
-      if (inLink) problem = await enter(inLink);
-      st = await (await api('/api/project')).json();
-      if (!inLink && st.from) { await latest(st.from, 4000).catch(() => { /* offline: practise with what is here */ }); st = await (await api('/api/project')).json(); }
-      addEventListener('hashchange', () => { if (SHARE.inLink()) SPLASH.away(() => location.reload()); });
+      if (ask && !ask.song && !ask.home) [problem] = await enter(ask);
+      st = await look();
+      if (ask && ask.song && st.from) { await latest(st.from, 4000).catch(() => { /* offline: practise with what is here */ }); st = await look(); }
     }
-    linked = !!st.id; ns = linked ? st.id + '\n' : ''; folder = st.dir || ''; agent = st.agent; versions = st.versions || [];
+    atHome = !!(ask && ask.home); if (atHome) st = { ...st, id: null, project: null, versions: [], feedback: null, share: null, agent: null };
+    linked = !!st.id; shared = st.from || null; ns = linked ? st.id + '\n' : ''; folder = st.dir || ''; agent = st.agent; versions = st.versions || [];
     document.body.classList.add(server ? 'linked' : 'website');
     $('#esave').onclick = () => saveVersion().catch((e) => P.emsg(String(e.message || e)));
     $('#sendBtn').onclick = () => review().catch((e) => toast(String(e.message || e)));
@@ -407,10 +413,11 @@ window.OOMPAH = (() => {
     } else blank();
     if (st.feedback) feedbackFromDisk(st.feedback); else changed();
     given = new Set(items(feedbackPayload())); agentUI(); // reloaded while the agent works: what is there was sent
+    ADDRESS.show(linked ? st : null, (st.project && st.project.title) || st.name); ADDRESS.follow(linked ? st.id : null, flush);
     await SONGS.init(api, st);
     if (problem) toast(problem, 10000); else if (news) toast(P.t('newShared', { v: news }), 8000);
     if (st.from) lookAgain(st.from);
-    if (!server) INSTALL.init(st.from);
+    if (!server) INSTALL.init();
     if (server) listen();
   }
 

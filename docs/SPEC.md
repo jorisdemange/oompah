@@ -45,12 +45,12 @@ Requests with an `Origin` other than localhost are refused.
 ## Player (`app/`)
 
 `index.html`, `styles.css`, `player/` (one file per part: song, audio, transport, roll, marking, editing, lyrics...),
-`main.js` (starts it), plus `link.js` for the project folder. `songs.js` is the Songs menu and the first screen, `share.js` puts a song in a link. Without the server (the website, `npm run site`) `library.js` answers the same `/api` requests from IndexedDB: songs and versions stay in that browser, and there is no agent.
+`main.js` (starts it), plus `link.js` for the project folder. `home.js` draws the home page (`walk.js`, `tune.js`: the three on the notes), `address.js` says which song an address means, `songs.js` is the Songs menu and what the home page's buttons do, `share.js` puts a song in a link. Without the server (the website, `npm run site`) `library.js` answers the same `/api` requests from IndexedDB: songs and versions stay in that browser, and there is no agent.
 
 The website is also an installable app (`install.js`, `manifest.webmanifest`). `scripts/build-site.js` writes `sw.js` from
 `scripts/sw.js` with every file and its fingerprint: a new version is fetched whole or not at all, and shows at once if the
 page wasn't touched yet, else at the next opening. On iPhone there is no manifest on purpose: the Home Screen icon should
-keep the page's address, so the app opens on the song of the link the first time (`startLink` makes it count once). The
+keep the page's address, so the app opens on the song of the link the first time (`startLink` makes it count once), and on the home page after that. The
 installed app has its own songs, apart from Safari's, hence "Paste a link". Checked on Joris's iPhone, also in
 airplane mode (24 Dec 2026).
 
@@ -105,7 +105,7 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
   are both worked out from the code (PBKDF2, slow on purpose), and the code is in the part after `#`, which browsers don't send: the storage
   can't read songs. 24 letters (no i or l) make 63 million million codes; keep ten, because the code is also the lock: with fewer, someone holding
   a copy of the storage could try them all. No accounts: whoever has the code can open it.
-  - Codes are typed in ten boxes, 3-4-3 (Joris), under Songs and on the first screen. It is one real field under drawn boxes, so pasting,
+  - Codes are typed in ten boxes, 3-4-3 (Joris), under Songs and on the home page. It is one real field under drawn boxes, so pasting,
     phone keyboards and screen readers work; the tenth letter opens the song. With the `oompah` server, it opens on the website.
   - The owner's side also has an update key (`<song>/.oompah/share.json`, or the browser's record): it can share another
     version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
@@ -121,5 +121,9 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
   - What comes from a link is untrusted: `share.js` keeps only expected fields, with a size limit.
   - To try it without Cloudflare (Node 22.13+): `node cloud/local.js 4322`, then `OOMPAH_STORE=http://localhost:4322 npm start`.
 - The website is for rehearsing: no agent, so Edit is grey and explains how to edit on a computer (links to the README).
-- Nothing is loaded by default: the first screen offers the demo by name first (most people come for that song), then "Import MIDI file" and "Open a shared song".
-- The language is the browser's own at first (French, else English); one chosen in Settings is kept in that browser. Settings is on the first screen too, with only Theme and Language.
+- Nothing is loaded by default: the home page offers the demo by name first (most people come for that song), then "Open shared song" and "Import MIDI file".
+- **Addresses** (`address.js`; Joris agreed): the bare address is the home page; `#jkt-zoyy-kom` a shared song, `#demo` the demo, `#my/evening-song` a song of this device, which works
+  only there and says so elsewhere. With the `oompah` server the bare address is the folder it was started with, `#home` the home page. The song's id is in the browser's history
+  entry, so reload and Back are exact; a bookmark finds the song by its title. The cloud is only for sharing: no automatic copy of songs between devices.
+- "New V3": the home page fetches each song from someone's link, at most once a minute, and keeps what is new (it also works offline then). That fetch counts as opening it for the 90 days.
+- The language is the browser's own at first (French, else English); one chosen in Settings is kept in that browser. Settings is on the home page too, with only Theme and Language.

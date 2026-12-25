@@ -424,12 +424,12 @@ body.sdocked .side{width:clamp(284px,17vw,330px)}
 .stage .lcd :is(.pos,.tempo),.dock .dtime{text-shadow:0 0 .5em color-mix(in srgb,var(--lcdink) 30%,transparent),0 0 2px color-mix(in srgb,var(--lcdink) 22%,transparent)}
 /* bottom: raised keys, and the progress line on a screen of its own */
 .app .dock{border:0;background:var(--plate);color:var(--ink);box-shadow:var(--rim),var(--lift)}
-:is(.dock,.embtns) button:not(.play,.emmain){border:0;background:var(--cap);color:var(--ink);box-shadow:var(--keyup)}
-:is(.dock,.embtns) button:not(.play,.emmain):hover{background:color-mix(in srgb,var(--ink) 5%,var(--cap))}
+.dock button:not(.play){border:0;background:var(--cap);color:var(--ink);box-shadow:var(--keyup)}
+.dock button:not(.play):hover{background:color-mix(in srgb,var(--ink) 5%,var(--cap))}
 .dock button:not(.play):is([aria-pressed=true],[aria-expanded=true]){background:light-dark(var(--lcd),var(--lcdink));color:light-dark(var(--lcdink),var(--lcd))}
-:is(.dock .play,.embtns .emmain){box-shadow:0 3px 5px rgb(0 0 0/.3),0 1px 1px rgb(0 0 0/.3),inset 0 1.5px 1px rgb(255 255 255/.5),inset 0 -3px 4px rgb(0 0 0/.16)}
-:is(.dock,.embtns) button:active{box-shadow:0 1px 2px rgb(0 0 0/.35),inset 0 2px 3px rgb(0 0 0/.16)}
-:is(.dock,.embtns) button:focus-visible{outline-color:light-dark(var(--ink),var(--acc))}
+.dock .play{box-shadow:0 3px 5px rgb(0 0 0/.3),0 1px 1px rgb(0 0 0/.3),inset 0 1.5px 1px rgb(255 255 255/.5),inset 0 -3px 4px rgb(0 0 0/.16)}
+.dock button:active{box-shadow:0 1px 2px rgb(0 0 0/.35),inset 0 2px 3px rgb(0 0 0/.16)}
+.dock button:focus-visible{outline-color:light-dark(var(--ink),var(--acc))}
 .dock .seekwrap{--in:14px;border-radius:12px;background:var(--grain),var(--lcd);box-shadow:var(--sunk),0 1px 1px light-dark(#fff,rgb(255 255 255/.14))}
 .dock #seek{--fill:linear-gradient(90deg,var(--acc) calc(9px + (100% - 18px)*var(--p,0)),color-mix(in srgb,var(--lcdink) 24%,var(--lcd)) 0);-webkit-appearance:none;appearance:none;background:none;border-radius:8px;left:var(--in);width:calc(100% - 2*var(--in));height:32px;top:calc(50% - 6px)}
 .dock #seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--fill)}
@@ -597,7 +597,6 @@ body.sdocked .quick{display:none!important}
   .ttl{justify-content:space-between}#titleBtn,#titleIn{font-size:18px;min-height:36px}#titleIn{max-width:none}
   .hright{gap:6px;margin-top:4px}#songsBtn{margin-right:auto}
 }
-body.empty .top{grid-template-columns:minmax(0,1fr);grid-template-areas:"act"}body.empty .hright{justify-self:stretch}body.empty #songsBtn{margin-right:auto}
 @media(max-width:359px){.website .elbl{display:none!important}.load{min-width:44px;padding:0 12px}.load span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* version tag, next to the title, and its menu */
 
@@ -670,15 +669,7 @@ button.load{font-family:inherit}
 .songrow{display:flex;align-items:stretch;gap:2px}.songrow>button:first-child{flex:1;min-width:0}
 .songmenu .x{flex:none;display:grid;grid-template-columns:none;place-items:center;width:40px;padding:0;color:var(--mute)}
 .songlist{max-height:min(46dvh,330px);overflow-y:auto;overscroll-behavior:contain}
-body.empty :is(.stage,.dock,#editBtn,#sendBtn,.modesw,#vfab,.ttl,#shareBtn){display:none!important}
-.empty{flex:1;min-height:0;overflow:hidden auto;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:24px;text-align:center}
-.empty[hidden]{display:none}
-.empty h2{margin:0;font:400 clamp(26px,5vw,44px)/1.08 var(--display);letter-spacing:-.02em;max-width:20ch;text-wrap:balance}
-section.empty p{margin:0;font-size:17px;line-height:1.5;color:var(--mute);max-width:50ch;text-wrap:balance}
-.embtns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0}.embtns button{min-height:48px;padding:0 22px;font-size:16px}
-/* the main one alone on its line, made like the play button; the others under it, like the other keys of the dock */
-.embtns .emmain{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:0;background:var(--acc);color:var(--on-acc);font-weight:600;min-height:58px;padding:0 30px;font-size:18px;border-radius:16px}.embtns .emmain svg{flex:none;width:24px;height:24px;margin-left:-6px;fill:currentColor}.embtns .emmain:hover{background:color-mix(in srgb,#fff 14%,var(--acc))}.embtns::before{content:'';order:1;flex-basis:100%;margin-top:-10px}.embtns button:not(.emmain){order:2}
-@media(max-width:599px){#empty .embtns{margin-inline:-12px}.embtns .emmain svg{width:20px;height:20px;margin-left:-2px}.embtns .emmain{gap:8px;min-height:54px;padding:0 10px;font-size:15px;text-wrap:balance}.embtns button:not(.emmain){padding:0 14px;font-size:14.5px}}
+body.empty :is(.top,.stage,.dock,#vfab){display:none!important}
 body.empty .app{width:100%}
 #toastMsg{min-width:0;overflow-wrap:anywhere}
 /* the website: Edit is there but grey, and explains itself */
@@ -724,22 +715,12 @@ body.empty :is(.sheet,.morep){text-align:left}
 .mark{flex:none;--mouth:light-dark(var(--ink),var(--lcd));--lips:light-dark(var(--ink),var(--acc))}
 .logo{display:block;height:1em;width:auto;aspect-ratio:1194/256;overflow:visible;color:var(--ink);--mouth:light-dark(var(--ink),var(--lcd));--lips:light-dark(var(--ink),var(--acc))}
 #ksTitle .logo{font-size:38px}
-#emScene{color:light-dark(var(--ink),var(--lcd));margin-bottom:10px}#emScene{width:min(100%,1.668*clamp(120px,28vh,300px))}#emScene svg{display:block;width:100%;height:auto;overflow:visible}#emScene svg>path{fill:var(--ink)}#emScene .zip path{stroke:light-dark(var(--ink),var(--acc))}
-#emPaceBox{width:100%;background:none;color:var(--acc-line);margin:-8px 0 14px;padding:0}#emPaceBox:has(input:focus-visible) circle{stroke:var(--bg)}#emPaceBox input{inset:0 0 auto}
-@media(max-height:840px){#empty #emScene{width:min(100%,1.668*clamp(120px,24vh,300px))}}
-@media(max-height:700px),(max-width:599px) and (max-height:840px){.empty{gap:8px;padding-block:6px}.embtns{margin:6px 0}#emPaceBox{margin:-8px 0 2px}#empty #emScene{width:min(100%,1.668*clamp(96px,20vh,300px));margin-bottom:6px}}
-@media(max-height:700px){section.empty p{font-size:16px;line-height:1.45}.embtns{gap:8px}.embtns .emmain{min-height:50px}}
-@media(max-width:599px) and (max-height:700px){#empty #emScene{width:min(100%,1.668*17.5vh)}}
-@media(max-height:450px){section.empty p{font-size:14.5px;max-width:64ch}#empty #emScene{width:134px}.empty{gap:6px}#emPaceBox{display:none}.empty h2{font-size:26px}}
-#emScene .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:26;fill:none}#emScene .halo path[fill=none]{stroke-width:66}
-/* dark: the big one a little higher, so its outline stays clear of the letters */
-@media(prefers-color-scheme:dark){#emScene .halo>g:last-child,#emScene .halo~g:last-child{translate:0 -24px}}
 /* three names of different lengths: each button is as wide as its word */
 #morePanel #palSeg{width:auto;min-width:var(--cw)}#morePanel.docked #palSeg{min-width:0;max-width:none}#morePanel #palSeg button{flex:1 0 auto;padding:0 9px}#morePanel.docked #palSeg button{padding:0 5px;font-size:12px}
 /* open over the page, Voices and Settings have the same title as the other windows; pinned, they stay small */
 .drawer:not(.docked) .vhead{margin-bottom:12px}.drawer:not(.docked) .vhead h2{font:400 22px/1.15 var(--display);letter-spacing:-.01em}
 
-/* ---- settings on the first screen: the same button and panel, only the rows that need no song ---- */
+/* ---- settings on the home page: the same button and panel, only the rows that need no song ---- */
 body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn){display:none}
 .hright .morebtn{color:var(--mute);border-radius:12px}.hright .morebtn:is(:hover,[aria-expanded=true]){color:var(--ink)}
 @media(min-width:768px){
@@ -750,7 +731,66 @@ body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn)
 }
 @media(prefers-reduced-motion:reduce){body.empty #morePanel.drawer,body.empty #morePanel.drawer.in{transition:none!important}}
 
-/* who made it: in the corner of the first screen only (in the row the dock leaves free, so it never covers anything), and at the end of the info panel */
-body:not(.empty) .app>.credit{display:none}.app>.credit{grid-row:3;justify-self:end;padding:0 6px 4px}.ksbody .credit{justify-content:center;margin-top:20px}
+/* who made it: in the corner of the home page at the first visit, and at the end of the info panel */
+.ksbody .credit{justify-content:center;margin-top:20px}
 .credit{display:flex;align-items:center;gap:7px;font:400 12px/1 var(--ui);color:var(--mute);opacity:.75}
 .credit i{font-style:normal}.credit a{position:relative;display:block;color:inherit}.credit a::after{content:'';position:absolute;inset:-14px -7px}.credit a:is(:hover,:focus-visible){color:var(--ink)}.credit svg{display:block;width:15px;height:15px}
+
+/* ---- the home page (home.js) ---- */
+/* 60% page, 30% ink, 10% yellow: yellow is only the main button and "New". The colours at the top are the voices of the player */
+.homepage{--page:light-dark(var(--panel),var(--bg));--dim:color-mix(in srgb,var(--ink) 70%,var(--page));--hair:color-mix(in srgb,var(--ink) 14%,transparent);--wash:color-mix(in srgb,var(--ink) 6%,transparent);
+  --pad:max(clamp(20px,4vw,64px),env(safe-area-inset-left,0px),calc((100vw - 1640px)/2));--top:env(safe-area-inset-top,0px);--vh:100dvh;--roll:52;--rh:calc(var(--vh)*var(--roll)/100 + var(--top));
+  position:fixed;inset:0;overflow:hidden auto;background:var(--page);color:var(--ink);line-height:1.4}
+.homepage[hidden]{display:none}body.empty,body.empty .topedge{background-color:light-dark(var(--panel),var(--bg))}
+:where(.homepage) button:not(.linkish,.helpbtn,.morebtn){font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
+.homepage :is(button,.h-tag) svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.h-roll{position:absolute;inset:0 0 auto;height:var(--rh);padding-top:var(--top);box-sizing:border-box;pointer-events:none;overflow:hidden}
+.homepage .h-roll :is(canvas,svg){position:absolute;inset:0;width:100%;height:100%;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter}.homepage .h-roll svg{color:light-dark(var(--on-acc),var(--lcd))}
+.h-roll .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:24;fill:none}.h-roll .halo path[fill=none]{stroke-width:64}
+.h-tools{position:absolute;z-index:5;top:calc(10px + var(--top));right:calc(var(--pad) - 12px);display:flex;gap:4px}
+.h-tools button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:var(--page);color:var(--ink)}.h-tools button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--page))}
+#hName{margin:0 0 0 -.045em;font:400 var(--nm)/.98 var(--display);letter-spacing:-.035em}
+.homepage .say{margin:.62em 0 0;font:400 var(--sy)/1.12 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.homepage .txt{margin:12px 0 0;font-size:17.5px;line-height:1.45;color:var(--dim);max-width:46ch;text-wrap:pretty}
+.homepage #hMain{display:inline-flex;align-items:center;gap:15px;min-height:68px;padding:12px 30px 12px 23px;border-radius:19px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:20px;line-height:1.15;max-width:100%;
+  box-shadow:0 3px 5px rgb(0 0 0/.28),0 1px 1px rgb(0 0 0/.25),inset 0 1.5px 1px rgb(255 255 255/.5),inset 0 -3px 3px rgb(0 0 0/.07)}
+#hMain:hover{background:color-mix(in srgb,#fff 14%,var(--acc))}.homepage #hMain svg{width:25px;height:25px;fill:currentColor;stroke:none}#hMain span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#hMain,.h-keys button):active{translate:0 1px}
+.h-keys{display:flex;flex-wrap:wrap;gap:10px}
+.homepage .h-keys button{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 14px;border-radius:13px;background:var(--cap);box-shadow:var(--keyup);font-weight:600;font-size:15.5px;white-space:nowrap}
+.homepage .credit{color:var(--dim);opacity:1}.homepage.back .credit,.homepage.new :is(.h-gap,.h-foot){display:none}
+#hList h2{margin:0;font:400 20px/1.1 var(--display);letter-spacing:-.02em;padding:26px 0 11px;border-bottom:2px solid var(--ink)}#hList section+section h2{padding-top:34px}
+#hList ul{list-style:none;margin:0;padding:0}#hList li{border-bottom:1px solid var(--hair)}#hList section>p{margin:0;padding:16px 0;font-size:15px;color:var(--dim);max-width:46ch;text-wrap:pretty}
+.homepage .h-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 40px 92px;align-items:center;gap:0 14px;width:calc(100% + 24px);margin:0 -12px;padding:0 12px;min-height:56px;border-radius:10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
+.h-row:hover{background:var(--wash)}.h-row:focus-visible{outline-offset:-2px}
+.h-row .t{display:flex;align-items:center;gap:9px;min-width:0;color:var(--ink)}.h-row b{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.h-row .d{text-align:right;white-space:nowrap}.h-row .m{display:none}
+.h-tag{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 7px;border-radius:7px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;flex:none;box-shadow:inset 0 0 0 1.5px var(--hair);color:var(--ink)}
+.homepage .h-tag svg{width:14px;height:14px;stroke-width:2.2}.h-tag.new{padding:0 8px;background:var(--acc);color:var(--on-acc);box-shadow:none}.h-tag.sh{box-shadow:none;background:var(--wash)}
+.h-where{margin:22px 0 0;font-size:14px;line-height:1.9;color:var(--dim)}.h-where span{margin-right:8px;overflow-wrap:anywhere}.h-where button{margin-right:12px}
+/* a computer, or a phone on its side: the left stays, the songs slide over the notes */
+@media(min-width:900px),(min-width:640px) and (max-height:500px){
+  .homepage{overflow:hidden}
+  .homepage.new{--nm:clamp(84px,min(9.4vw,17vh),152px);--sy:clamp(24px,min(2.25vw,3.9vh),40px)}.homepage.back{--roll:45;--nm:clamp(70px,min(7.6vw,13vh),150px);--sy:clamp(21px,min(1.75vw,3.1vh),32px)}
+  .h-left{position:absolute;left:var(--pad);top:var(--rh);width:calc(50% - var(--pad) - 24px)}.h-left #hMain{margin-top:clamp(16px,3vh,30px)}
+  .h-side{position:absolute;top:0;bottom:0;right:0;left:53%}
+  .new .h-side{left:57%;top:calc(var(--rh) + var(--nm)*.14);padding-right:var(--pad)}.new .h-keys{margin-top:16px}.homepage.new #hMain{min-height:78px;font-size:22px;border-radius:21px}
+  .back .h-side{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;padding-left:92px;margin-left:-92px}
+  .h-gap{height:calc(var(--rh) - 14px);pointer-events:none}
+  .back .h-sheet{box-sizing:border-box;min-height:calc(100% - var(--rh) + 14px);padding:0 var(--pad) 70px 32px;margin-left:-32px;border-radius:24px 0 0 0;background:color-mix(in srgb,var(--page) 74%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) calc(var(--up,0)*12%),transparent),0 -4px 44px rgb(0 0 0/calc(var(--up,0)*.17))}
+  .back .h-keys{position:sticky;top:0;z-index:2;margin:0 calc(var(--pad)*-1) 0 -32px;padding:14px var(--pad) 12px 32px;border-radius:24px 0 0 0}.stuck .h-keys{background:var(--page);box-shadow:0 1px 0 var(--hair)}.back #hList section:first-of-type h2{padding-top:14px}
+  .h-foot{position:absolute;right:0;bottom:0;left:53%;margin-left:-32px;height:54px;pointer-events:none;background:linear-gradient(transparent,var(--page))}
+  .homepage .credit{position:absolute;right:var(--pad);bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:640px) and (max-width:1240px) and (max-height:500px),(min-width:900px) and (max-width:1240px){.homepage .h-row{grid-template-columns:minmax(0,1fr) 44px 88px}.h-row .vo{display:none}}
+@media(min-width:1900px){.homepage .txt{font-size:21px}.homepage #hMain{min-height:80px;font-size:23px}.homepage .h-keys button{min-height:54px;font-size:18px}.homepage .h-row{min-height:62px;font-size:17px;grid-template-columns:minmax(0,1fr) 84px 46px 108px}.h-row b{font-size:19px}#hList h2{font-size:24px}}
+@media(min-width:900px) and (max-height:640px){.homepage .txt{font-size:15.5px;margin-top:8px}.homepage .h-left #hMain{min-height:54px;font-size:18px;margin-top:12px}}
+/* a phone or an upright tablet: one column, all of it scrolls */
+@media(max-width:639px),(max-width:899px) and (min-height:501px){
+  .homepage:not([hidden]){box-sizing:border-box;padding:var(--rh) var(--pad) calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}.homepage>*{flex:none}
+  .homepage.new{--roll:40;--nm:min(18.7vw,170px);--sy:clamp(21px,5.9vw,38px)}.homepage.back{--rh:calc(clamp(150px,var(--vh)*.27,330px) + var(--top));--nm:min(15.5vw,130px);--sy:clamp(18px,4.9vw,32px)}
+  .h-gap,.h-foot{display:none}.homepage .txt{font-size:16.5px;margin-top:9px}.homepage #hMain{width:100%;justify-content:center;min-height:62px;font-size:18.5px;padding-inline:18px}.new .h-side{margin-top:22px}.h-left #hMain{margin-top:16px}
+  .h-keys{margin-top:12px;gap:9px}.homepage .h-keys button{flex:1 1 auto;justify-content:center;font-size:15px;padding:0 8px;gap:7px}.homepage .credit{margin-top:auto;padding-top:24px;align-self:flex-end}#hList h2{padding-top:24px}
+}
+@media(max-width:899px) and (min-width:601px) and (min-height:501px){.homepage .txt{font-size:20px}.homepage #hMain{width:auto;padding-inline:26px 34px}.homepage .h-keys button{flex:none;padding:0 18px 0 15px}}
+@media(max-width:600px){.homepage .h-row{grid-template-columns:minmax(0,1fr);gap:1px;min-height:62px;padding-block:9px}.h-row>:is(.vo,.le,.d),.h-row .t .sh{display:none}.h-row .m{display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px}.h-tools button{background:none}}
+@media(min-width:640px) and (max-height:500px){.homepage:is(.new,.back){--roll:41;--nm:52px;--sy:17px}.homepage .txt{font-size:14.5px;line-height:1.35;margin-top:5px}.homepage .h-left #hMain{min-height:46px;font-size:16.5px;margin-top:9px;border-radius:14px}.homepage.new #hMain{min-height:60px;font-size:18px}.homepage .h-keys button{min-height:44px}.new .h-side{padding-right:20px}.homepage .credit{bottom:8px}.back .h-keys{position:static}.homepage .h-row{grid-template-columns:minmax(0,1fr) 40px}.h-row .d{display:none}}

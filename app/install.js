@@ -2,7 +2,7 @@
    Only on the website: with the `oompah` server, the player is on the singer's own computer already.
    On iPhone the installed app keeps its own songs, apart from Safari's, and links open in Safari. So there:
    - no manifest: the Home Screen then keeps the page's address, link included, and the app opens on that song the first time;
-   - "Open a shared song" in the songs menu brings in the others. */
+   - "Open shared song" on the home page brings in the others. */
 window.INSTALL = (() => {
   const apple = 'standalone' in navigator, touch = matchMedia('(pointer:coarse)').matches;
   const installed = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
@@ -13,13 +13,12 @@ window.INSTALL = (() => {
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { touched = true; }, { capture: true, once: true });
 
   /** The link the app was put on the Home Screen with is in its address at every start: it counts once. */
-  const seen = (l) => apple && installed && !!l && !l.broken && store('startLink') === (l.code || l.id);
+  const seen = (l) => apple && installed && !!l && (!!l.my || (!l.broken && store('startLink') === (l.code || l.id))); // #my/…: a song of Safari's, not of the app's
   const opened = (l) => { if (apple && installed && !store('startLink')) store('startLink', l.code || l.id); };
 
-  function init(from) {
+  function init() {
     if (!location.protocol.startsWith('http')) return;
     if (!apple) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }
-    else if (!installed && from && !location.hash) try { history.replaceState(null, '', SHARE.link(from)); } catch (_) { /* the app starts empty, then */ }
     if (!('serviceWorker' in navigator)) return;
     // a newer Oompah is fetched whole behind the scenes; it shows at once if nobody touched anything yet, else at the next opening
     const had = !!navigator.serviceWorker.controller; let done = false;
