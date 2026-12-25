@@ -86,16 +86,20 @@ class Splash{
 /* ---- playing it ---- */
 const root = document.documentElement, metas = [...document.querySelectorAll('meta[name=theme-color]')].map(m => [m, m.content]);
 const cloth = () => { const el = document.createElement('div'); el.id = 'splash'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none'; return el; };
-// iPhone app: the strip behind the clock is outside the page, and takes the colour of what is fixed at the top, else the page's own.
+// On a phone, the strips behind the clock and behind the browser's bar are outside the page. They take the colour of what is fixed at
+// that edge, else the page's own. The wave reaches the bottom first and the top last, so each edge has its own colour: two invisible bands.
+const bands = el => { const [top, bottom] = ['top', 'bottom'].map(side => { const b = document.createElement('div'); b.style.cssText = `position:fixed;left:0;right:0;${side}:0;height:12px;pointer-events:none;-webkit-background-clip:text;background-clip:text`; el.append(b); return b; });
+  return (a, b) => { top.style.backgroundColor = a; bottom.style.backgroundColor = b; }; };
+const page = () => getComputedStyle(document.body).backgroundColor;
 const yellow = el => { el.style.backgroundColor = root.style.backgroundColor = YEL; metas.forEach(([m]) => { m.content = YEL; }); };
 let leaving = false;
 SPLASH.away = go => {
   let off; try { off = sessionStorage.getItem('splash') === 'off'; } catch (_) { /* private window */ }
   if (leaving) return; if (off || calm || document.hidden || document.querySelector('#splash')) { go(); return; }
-  leaving = true; const el = cloth(); root.append(el); const s = new Splash(el), hush = e => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); } };
-  let t = 0, last = 0, went = false; addEventListener('keydown', hush, true); s.cover(0, 0);
+  leaving = true; const el = cloth(); root.append(el); const s = new Splash(el), edges = bands(el), hush = e => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  let t = 0, last = 0, went = false; addEventListener('keydown', hush, true); s.cover(0, 0); edges(page(), YEL);
   const keep = () => { try { sessionStorage.setItem('splash', 'in ' + t.toFixed(2)); } catch (_) { /* the full one, then */ } };
-  const leave = () => { if (went) return; went = true; yellow(el); keep(); addEventListener('pagehide', keep); go(); setTimeout(back, 8000); };
+  const leave = () => { if (went) return; went = true; yellow(el); edges(YEL, YEL); keep(); addEventListener('pagehide', keep); go(); setTimeout(back, 8000); };
   const back = () => { leaving = false; removeEventListener('pagehide', keep); removeEventListener('keydown', hush, true); root.style.backgroundColor = ''; metas.forEach(([m, c]) => { m.content = c; }); el.remove(); }; // the page did not restart: give it back
   setTimeout(leave, RISE * 1000 + 1500); // whatever happens to the animation
   requestAnimationFrame(function frame(now) {
@@ -104,8 +108,9 @@ SPLASH.away = go => {
 };
 if (seen === 'off' || seen === 'next' || (seen && calm)) return;
 const el = cloth(); yellow(el); root.append(el);
-const splash = new Splash(el), HOLD = LOAD * .85; // where the line waits for the song
-let t = 0, walk = +(/^in (.+)/.exec(seen) || [0, 0])[1] || 0, last = 0, gone = false, ready = false, over;
+const splash = new Splash(el), edges = bands(el), HOLD = LOAD * .85; // where the line waits for the song
+edges(YEL, YEL);
+let t = 0, walk = +(/^in (.+)/.exec(seen) || [0, 0])[1] || 0, last = 0, gone = false, ready = false, open = false, over;
 SPLASH.over = new Promise(ok => { over = ok; }); SPLASH.ready = () => { ready = true; };
 const plain = () => { metas.forEach(([m, c]) => { m.content = c; }); el.style.pointerEvents = 'none'; removeEventListener('keydown', key, true); };
 const end = () => { if (gone) return; gone = true; plain(); watch.disconnect(); root.style.backgroundColor = ''; el.remove(); over(); };
@@ -123,7 +128,7 @@ if (calm) { // no movement: the picture, then a fade
     if (gone) return;
     if (!last) { size(); setTimeout(SPLASH.ready, 6000); setTimeout(end, 9000); } // the window's real size; and never in the way for long, however slow the phone or the network
     const d = min(.05, (now - (last || now)) / 1000); last = now; walk += d; t = ready || t + d < HOLD ? t + d : max(t, HOLD);
-    if (t >= LOAD) { plain(); el.style.webkitBackgroundClip = el.style.backgroundClip = 'text'; } // see-through for the wave, but still yellow for the strip
+    if (t >= LOAD && !open) { open = true; plain(); el.style.backgroundColor = root.style.backgroundColor = ''; edges(YEL, page()); } // see-through for the wave: yellow is left at the top only
     if (t > LOAD + WAVE) return end();
     splash.draw(t, walk); requestAnimationFrame(frame);
   });

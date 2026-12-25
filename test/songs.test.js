@@ -521,3 +521,14 @@ test('a phone’s keyboard: a window moves above it while it is open, back after
     assert.deepEqual(errors, []);
   }));
 });
+
+test('the strips behind the clock and the browser’s bar: yellow only while the opening touches that edge', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close()); const errors = [], page = await (await b.newContext({ viewport: { width: 390, height: 740 }, colorScheme: 'dark', hasTouch: true, isMobile: true })).newPage(); page.on('pageerror', (e) => errors.push(e.message));
+  // a phone browser takes the colour of what is fixed at each edge: noted at every picture of the animation
+  await page.addInitScript(() => { window.SEEN = []; const look = () => { const el = document.querySelector('#splash'); if (el && el.children.length === 3) { const c = [...el.children].slice(1).map((x) => x.style.backgroundColor).join(' '); if (SEEN.at(-1) !== c) SEEN.push(c); } requestAnimationFrame(look); }; look(); });
+  const YEL = 'rgb(255, 199, 31)', DARK = 'rgb(20, 20, 20)', seen = () => page.evaluate(() => SEEN), gone = () => page.waitForFunction(() => window.SEEN.length && !document.querySelector('#splash'), null, { timeout: 12000 });
+  const clean = () => page.evaluate(() => [document.documentElement.style.backgroundColor, getComputedStyle(document.body).backgroundColor, [...document.querySelectorAll('body *')].filter((x) => { const s = getComputedStyle(x), r = x.getBoundingClientRect(); return s.position === 'fixed' && r.width >= innerWidth && r.bottom >= innerHeight && r.top < innerHeight && s.visibility === 'visible'; }).map((x) => x.id || x.className)]);
+  await page.goto(at); await gone(); assert.deepEqual(await seen(), [`${YEL} ${YEL}`, `${YEL} ${DARK}`]); assert.deepEqual(await clean(), ['', DARK, []]); // the home page, first time
+  await page.evaluate(() => { SEEN.length = 0; SPLASH.away(() => { window.LEFT = [...SEEN]; }); }); await page.waitForFunction(() => window.SEEN.length === 2, null, { timeout: 5000 }); assert.deepEqual(await seen(), [`${DARK} ${YEL}`, `${YEL} ${YEL}`]); // leaving: from the bottom up
+  await page.goto('about:blank'); await page.goto(at + '#demo'); await gone(); await ready(page, DEMO); assert.deepEqual(await clean(), ['', DARK, []]); assert.deepEqual(errors, []);
+});

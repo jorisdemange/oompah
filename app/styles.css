@@ -737,10 +737,11 @@ body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn)
 .credit i{font-style:normal}.credit a{position:relative;display:block;color:inherit}.credit a::after{content:'';position:absolute;inset:-14px -7px}.credit a:is(:hover,:focus-visible){color:var(--ink)}.credit svg{display:block;width:15px;height:15px}
 
 /* ---- the home page (home.js) ---- */
+/* not position:fixed: phone browsers take the colour behind their bar from what is fixed, and kept the opening's yellow */
 /* 60% page, 30% ink, 10% yellow: yellow is only the main button and "New". The colours at the top are the voices of the player */
 .homepage{--page:light-dark(var(--panel),var(--bg));--dim:color-mix(in srgb,var(--ink) 70%,var(--page));--hair:color-mix(in srgb,var(--ink) 14%,transparent);--wash:color-mix(in srgb,var(--ink) 6%,transparent);
   --pad:max(clamp(20px,4vw,64px),env(safe-area-inset-left,0px),calc((100vw - 1640px)/2));--top:env(safe-area-inset-top,0px);--vh:100dvh;--roll:52;--rh:calc(var(--vh)*var(--roll)/100 + var(--top));
-  position:fixed;inset:0;overflow:hidden auto;background:var(--page);color:var(--ink);line-height:1.4}
+  position:absolute;isolation:isolate;top:0;left:0;right:0;height:100dvh;overflow:hidden auto;background:var(--page);color:var(--ink);line-height:1.4}
 .homepage[hidden]{display:none}body.empty,body.empty .topedge{background-color:light-dark(var(--panel),var(--bg))}
 :where(.homepage) button:not(.linkish,.helpbtn,.morebtn){font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
 .homepage :is(button,.h-tag) svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
