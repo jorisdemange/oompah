@@ -166,7 +166,8 @@ tips. It replaced a "keyboard shortcuts" sheet.
 - Touch: momentum glide after a drag (with scrub sound), a tap stops the glide without seeking, pinch changes the
   number of bars shown (2–64), trackpad pinch too.
 - Edits carry over between versions (matched by pitch and time), with a banner to copy the ones that didn't fit.
-- FR / EN everywhere. Note names follow the language (do ré mi in French, with French octave numbers: do3 = middle C = C4). Text copied for the agent always uses English note names.
+- FR / EN everywhere. The French was reviewed line by line by Joris (26 Dec 2026): write it as French, not as a translation. "Version" is feminine (la v29, Nouvelle v3), never "grille" for the roll (a chord
+  chart to musicians), "serveur" not "stockage", no "souris" or Cmd in texts that touch screens show too. `t()` adds the no-break spaces and the plural of "(s)". Note names follow the language (do ré mi in French, with French octave numbers: do3 = middle C = C4). Text copied for the agent always uses English note names.
 
 ## Things that went wrong (don't repeat)
 

@@ -100,7 +100,7 @@ test('the loop: mark, apply, new version opens, feedback filed', { skip: chromiu
   assert.match(cli('apply', ops, dir, '--note', 'e2e'), /v5\.mid → .*v6\.mid/);
   assert.ok(fs.existsSync(path.join(dir, `${SONG} v6.mid`)));
   await shown(`${SONG} v6`);
-  assert.equal(await page.textContent('#toastMsg'), `${SONG} v6 opened · 1 change(s) since v5`);
+  assert.equal(await page.textContent('#toastMsg'), `${SONG} v6 opened · 1 change since v5`);
 
   // the change is highlighted, "Show" goes to its bar, and the comparison can be switched off and survives a reload
   const compare = () => page.evaluate(() => ({ on: document.querySelector('#cmp').getAttribute('aria-pressed'), n: document.querySelector('#cmpN').textContent, ticks: document.querySelectorAll('#cmpTicks i').length }));
@@ -180,7 +180,7 @@ test('versions: one view, a menu to go back, and nothing lost on the way', { ski
   apply('D5', 'higher still');
   await version('v7');
   assert.equal(await page.locator('#tabs .tab').count(), 0);
-  assert.match(await page.textContent('#toastMsg'), /v7 opened · 1 change\(s\) since v6/);
+  assert.match(await page.textContent('#toastMsg'), /v7 opened · 1 changes? since v6/);
   // the agent files the feedback just after: the marks go, but the message with "Show" stays
   cli('feedback', dir, '--done', 'higher still');
   await page.waitForFunction(() => !document.querySelectorAll('#mlist li').length, null, { timeout: 8000 });
@@ -357,7 +357,7 @@ test('the recap: what was not meant is removed before sending, and going back to
   // the agent's version is made from v5, not from the rejected v6; later ones follow on from it
   const f = path.join(tmp, 'edits.json'); fs.writeFileSync(f, JSON.stringify(feedback().ops));
   assert.match(cli('apply', f, dir, '--note', 'as you did'), /v5\.mid → .*v7\.mid/);
-  await version('v7'); await page.waitForFunction(() => /v7 opened · 1 change\(s\) since v5/.test(document.querySelector('#toastMsg').textContent));
+  await version('v7'); await page.waitForFunction(() => /v7 opened · 1 changes? since v5/.test(document.querySelector('#toastMsg').textContent));
   assert.match(cli('diff', dir), /v5\.mid → .*v7\.mid\n1 change/);
   assert.match(cli('dump', dir, '--bars', '2'), /v7\.mid[^]*Oom bass +1:C4/);
   cli('feedback', dir, '--done', 'ok'); await page.waitForFunction(() => document.querySelector('.sn').hidden, null, { timeout: 8000 });

@@ -16,7 +16,8 @@ $('#la').onchange=$('#lb').onchange=setLoop;
 const setRate=r=>{const was=playing?curPos():pos;rate=Math.max(.2,Math.min(2,r));$('#rate').value=rate;$('#rateOut').textContent=$('#rateTxt').textContent=Math.round(rate*100)+'%';$('#bpm').textContent=$('#bpmIn').value=Math.round(song.bpm*rate);if(playing){pos=was;start(false)}};
 $('#rate').oninput=e=>setRate(+e.target.value);
 $('#bpmIn').onchange=e=>{const v=+e.target.value;if(v>0)setRate(v/song.bpm)};
-const tr=d=>{transpose=Math.max(-12,Math.min(12,transpose+d));$('#tOut').textContent=(transpose>0?'+':'')+transpose;renderStates();restartIfPlaying();update()};
+function semiUI(){$('#tOut').nextElementSibling.textContent=t('semi',{n:transpose})}
+const tr=d=>{transpose=Math.max(-12,Math.min(12,transpose+d));$('#tOut').textContent=(transpose>0?'+':'')+transpose;semiUI();renderStates();restartIfPlaying();update()};
 $('#tdn').onclick=()=>tr(-1);$('#tup').onclick=()=>tr(1);
 $('#tim').onchange=e=>{timbre=e.target.value;restartIfPlaying()};
 const timUI=()=>document.querySelectorAll('#timSeg [data-tim]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tim===timbre));
