@@ -1,0 +1,19 @@
+# The website at https://oompah.jorisdemange.fr, on Cloudflare, next to the one on GitHub Pages. The files are those of
+# `npm run site`, built with OOMPAH_SITE set to that address. Deployed by .github/workflows/site.yml.
+name = "oompah-site"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "oompah.jorisdemange.fr"
+custom_domain = true
+
+[assets]
+directory = "../site"
+binding = "ASSETS"
+html_handling = "none" # files at their exact address, as on GitHub: the offline copy can't hold redirects (/privacy.html to /privacy)
+
+[observability]
+enabled = false

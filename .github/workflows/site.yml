@@ -1,4 +1,5 @@
-# Publishes the player at https://jorisdemange.github.io/oompah/ whenever main changes. No songs besides the demo.
+# Publishes the player at https://jorisdemange.github.io/oompah/ and https://oompah.jorisdemange.fr/ whenever main changes.
+# No songs besides the demo. The second is on Cloudflare (web/), with the same two secrets as cloud.yml.
 name: Website
 on:
   push:
@@ -29,3 +30,20 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+  subdomain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/build-site.js site
+        env:
+          OOMPAH_SITE: https://oompah.jorisdemange.fr/
+      - run: npx -y wrangler@4 deploy
+        working-directory: web

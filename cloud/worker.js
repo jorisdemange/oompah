@@ -10,7 +10,7 @@
 // here (size, number of songs, requests per address) keep one person from using it all up.
 const DAY = 86400e3, KEEP = 90 * DAY, MAX = 1e5, SONGS = 1000; // a song is 2-10 KB; 1000 of the biggest take 100 of the free 500 MB
 const HERE = 150e3, CROWD = 300; // live: heard from in the last 2.5 minutes; at most this many per song
-const PAGES = /^(https:\/\/jorisdemange\.github\.io|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const PAGES = /^(https:\/\/jorisdemange\.github\.io|https:\/\/oompah\.jorisdemange\.fr|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 export default {

@@ -51,6 +51,10 @@ Not done yet (see the roadmap): MCP server, Joris's rebrand, the same song on se
 - `cloud/`: the online storage behind share links (Cloudflare Worker + D1 in the EU, on Joris's account), live at
   `oompah-share.jorisdemange.workers.dev`. Installed versions carry that address (`app/where.js`): don't change it. A push to
   main that touches `cloud/` deploys it (`.github/workflows/cloud.yml`); the two secrets live in GitHub only.
+- `web/`: the website's second address, https://oompah.jorisdemange.fr (Cloudflare, Dec 2026), deployed with the GitHub Pages one by
+  `site.yml`. Joris wants both active and the repository to stay `oompah`: Pages addresses mind capitals, so renaming it to
+  `Oompah` would break `/oompah/` and every link shared. Don't set the subdomain as the Pages custom domain: github.io would
+  then redirect. Songs saved in a browser belong to one address. `app/where.js` still points to github.io.
 - `lib/`: shared by CLI and server. `music.js` (note names, bar.beat grid), `project.js` (versions, project/feedback files),
   `dump.js`, `check.js`, `diff.js`, `apply.js`.
 - `bin/oompah.js`: the CLI.

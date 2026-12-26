@@ -134,6 +134,7 @@ test('storage: the update key decides, what is old goes, only our pages write', 
   assert.equal((await call('PUT', { body: song(1) })).status, 401);
   assert.equal((await call('PUT', { k: key, body: song(1), origin: 'https://evil.example' })).status, 403);
   assert.equal((await call('PUT', { k: key, body: song(1) })).status, 204); assert.equal(await read(), 1);
+  assert.equal((await call('PUT', { k: key, body: song(1), origin: 'https://oompah.jorisdemange.fr' })).status, 204); assert.equal((await call('PUT', { k: key, body: song(1), origin: 'https://oompah.jorisdemange.fr.evil.example' })).status, 403);
   assert.equal((await call('PUT', { k: other, body: song(2) })).status, 403); assert.equal((await call('DELETE', { k: other })).status, 404); assert.equal(await read(), 1);
   assert.equal((await call('PUT', { k: key, body: song(3) })).status, 204); assert.equal(await read(), 3);
   assert.equal((await call('PUT', { k: key, body: song(4, 100001) })).status, 413); assert.equal((await call('PUT', { k: key, body: song(4, 5) })).status, 400);
