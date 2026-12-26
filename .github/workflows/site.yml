@@ -1,5 +1,7 @@
 # Publishes the player at https://jorisdemange.github.io/oompah/ and https://oompah.jorisdemange.fr/ whenever main changes.
-# No songs besides the demo. The second is on Cloudflare (web/), with the same two secrets as cloud.yml.
+# No songs besides the demo. The second is on Cloudflare (web/), in the account that holds
+# jorisdemange.fr, not the one of cloud.yml: it has its own two secrets, SITE_CLOUDFLARE_API_TOKEN and
+# SITE_CLOUDFLARE_ACCOUNT_ID. Without the first, it is skipped.
 name: Website
 on:
   push:
@@ -34,8 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.SITE_CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.SITE_CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,5 +47,6 @@ jobs:
       - run: node scripts/build-site.js site
         env:
           OOMPAH_SITE: https://oompah.jorisdemange.fr/
-      - run: npx -y wrangler@4 deploy
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx -y wrangler@4 deploy
         working-directory: web
