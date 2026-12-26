@@ -23,7 +23,7 @@ const newPage = async (ctx, errors) => { const page = await ctx.newPage(); await
 async function website(t, env = {}, site = path.join(temp(t), 'site')) {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, ...env } });
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-  const web = http.createServer((q, r) => { const p = q.url.split('?')[0].replace(/^\/oompah\//, ''), f = path.join(site, decodeURIComponent(p) || 'index.html'); if (!q.url.startsWith('/oompah/') || !fs.existsSync(f)) { r.writeHead(404); r.end('<h1>404</h1>'); return; } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+  const web = http.createServer((q, r) => { const p = q.url.split('?')[0].replace(/^\/oompah\//, ''), f = path.join(site, decodeURIComponent(p).replace(/(^|\/)$/, '$1index.html')); if (!q.url.startsWith('/oompah/') || !fs.existsSync(f)) { r.writeHead(404); r.end('<h1>404</h1>'); return; } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
   await new Promise((ok) => web.listen(0, '127.0.0.1', ok)); t.after(() => { web.closeAllConnections(); web.close(); });
   return `http://127.0.0.1:${web.address().port}/oompah/`;
 }
@@ -350,16 +350,18 @@ test('the demo: one link for everyone, nothing stored; a version of your own get
     await page.goto(where);
     if (where === url) { await page.evaluate(() => { window.open = (u) => { window.went = u; }; }); await page.click('#hPaste'); assert.match(await page.textContent('#paText'), /on the website/); await page.keyboard.type('jktzoyykom'); assert.equal(await page.evaluate(() => window.went), at + '#jkt-zoyy-kom'); await page.waitForFunction(() => document.querySelector('#pasting').hidden); }
     await page.click('#hMain'); await ready(page, DEMO); store.db.exec('DELETE FROM songs');
-    assert.equal(await link(), at + '#demo'); assert.match(await page.textContent('#shText'), /never expires/); assert.equal(await page.locator('#shStop').isVisible(), false); assert.equal(kept(), 0); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#sharing').hidden);
+    assert.equal(await link(), at + 'demo/'); assert.match(await page.textContent('#shText'), /never expires/); assert.equal(await page.locator('#shStop').isVisible(), false); assert.equal(kept(), 0); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.querySelector('#sharing').hidden);
     await page.evaluate(() => { P.song.tracks[0].notes[0].p += 1; return OOMPAH.saveVersion(); }); await page.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v6');
     assert.match(await link(), /#\w{3}-\w{4}-\w{3}$/); assert.equal(kept(), 1);
   }
-  const friend = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await friend.goto(at + '#demo'); await ready(friend, DEMO); assert.equal(await friend.textContent('#verTxt'), 'v5');
+  const friend = await newPage(await b.newContext({ locale: 'en-GB' }), errors); await friend.goto(at + 'demo/'); await ready(friend, DEMO); assert.equal(friend.url(), at + '#demo');
+  assert.deepEqual(await friend.evaluate((u) => ['look: ' + u + ' !', u, u.slice(0, -1), 'demo', u + 'x'].map((x) => !!SHARE.find(x).demo), at + 'demo/'), [true, true, true, true, false]); // the link pasted, in a message too
+  assert.equal(await friend.textContent('#verTxt'), 'v5');
   // its earlier versions come with it, each with a note, and share the same link
   const versions = async () => { await friend.click('#verBtn'); const v = await friend.locator('#verMenu b').allTextContents(); await friend.keyboard.press('Escape'); return v; };
   assert.deepEqual(await versions(), ['v5', 'v4', 'v3', 'v2', 'v1']); await friend.click('#verBtn'); assert.equal(await friend.locator('#verMenu button span').count(), 5); assert.equal(await friend.locator('#verMenu time').count(), 0);
   await friend.locator('#verMenu button', { hasText: 'v2' }).first().click(); await friend.waitForFunction(() => document.querySelector('#verTxt').textContent === 'v2');
-  await friend.click('#shareBtn'); await friend.locator('#shBody').waitFor(); assert.equal(await friend.inputValue('#shLink'), at + '#demo'); assert.equal(kept(), 1);
+  await friend.click('#shareBtn'); await friend.locator('#shBody').waitFor(); assert.equal(await friend.inputValue('#shLink'), at + 'demo/'); assert.equal(kept(), 1);
   // loaded when the demo had one version, v29: untouched, it gets these versions; with a version of one's own, it stays
   const before = async (own) => {
     await friend.evaluate(async (mine) => { const d = await new Promise((ok) => { const r = indexedDB.open('oompah'); r.onsuccess = () => ok(r.result); }), o = d.transaction('songs', 'readwrite').objectStore('songs'), g = o.get('demo');

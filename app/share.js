@@ -5,7 +5,7 @@
    (`secret`, kept with the song on the owner's side only) can replace the song or stop sharing: the code stays the same.
    What is locked: deflate( 4 bytes: length of the JSON | JSON | the MIDI file ), the JSON holding what a singer needs
    besides the notes: title, version, names of the voices, lyrics, sections.
-   The demo has a link of its own, #demo. */
+   The demo has a link of its own, …/oompah/demo/: a real page (scripts/share/previews.js), so that messages show its picture. It leads to #demo. */
 window.SHARE = (() => {
   const MAX = 5e6;
   const through = async (stream, bytes, max = Infinity) => {
@@ -69,7 +69,7 @@ window.SHARE = (() => {
   const sum = async (packed) => [...(await digest(packed)).subarray(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
   // from the website, its own address; from a computer, the website's
   const here = () => (document.body.classList.contains('website') && location.protocol.startsWith('http') ? location.origin + location.pathname : WHERE.site);
-  const link = (sh) => here() + '#' + (sh.demo ? 'demo' : sh.code);
+  const link = (sh) => here() + (sh.demo ? 'demo/' : '#' + sh.code);
   /** What an address asks for: { demo } | { code } | { broken } | null. Capitals, and no dashes, are fine. */
   function inLink(hash = location.hash) {
     if (/^#demo\b/i.test(hash)) return { id: 'demo', demo: true }; // part of the website: nothing stored, nothing that expires
@@ -79,7 +79,7 @@ window.SHARE = (() => {
   /** The same in what someone typed or pasted: a code, a link, or a message with one of them in it. */
   function find(text) {
     const x = text.replace(/[\u2010-\u2015\u2212]/g, '-').trim(), at = x.match(/#[\w=.-]+/); if (at) return inLink(at[0]);
-    const all = x.replace(/[\s-]/g, ''), one = x.match(/\b[a-z]{3}-[a-z]{4}-[a-z]{3}\b/i); if (/^demo$/i.test(all)) return inLink('#demo');
+    const all = x.replace(/[\s-]/g, ''), one = x.match(/\b[a-z]{3}-[a-z]{4}-[a-z]{3}\b/i); if (/^demo$/i.test(all) || /\/demo\/?(?=[\s?]|$)/i.test(x)) return inLink('#demo');
     return /^[a-z]{10}$/i.test(all) ? inLink('#' + all) : one ? inLink('#' + one[0]) : { broken: true };
   }
   return { pack, fresh, whole, find, put, get, gone, stop, visit, here: stillHere, bye, viewers, sum, link, inLink };

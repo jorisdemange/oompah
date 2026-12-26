@@ -202,7 +202,7 @@ What WhatsApp, Facebook, iMessage... show for a shared link: `scripts/share/` (d
 - Two versions were refused before. Yellow, with the three floating and wind drawn badly ("the wind looks bad"); then dark, standing on the notes, too far from the name. What Joris wants: his own
   frame of the run (`SPLASH.troop({beat:20.8,bpm:205,time:3})`), feet close to the title so they read as one, and wind with one loop above its line, a smaller one below, and a few straight lines of
   different lengths.
-- Two: a general one, and one for Symphonie en Jean majeur, with its title and its own notes (from bar 25, where all six voices show), at `/oompah/jean/`: a small page that sends people on to `#demo`. Preview robots never see
+- Two: a general one, and one for Symphonie en Jean majeur, with its title and its own notes (from bar 25, where all six voices show), at `/oompah/demo/`: a small page that sends people on to `#demo`, and the link Share gives for the demo (Joris: not one more address just for the preview). Preview robots never see
   what comes after `#`, so a singer's own song can't have its own.
 - No version on the picture: apps keep previews for a long time. French only: a preview can't follow the reader's language, and most people who get the links are French.
 - The name and the three stay in the middle 630 px, because some apps crop to a square; only the wind and the notes go further.

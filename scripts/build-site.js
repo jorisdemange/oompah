@@ -30,10 +30,10 @@ for (const f of fs.readdirSync(icons)) {
   for (const p of pages) fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replaceAll(`icons/${f}`, `icons/${to}`));
 }
 
-const only = previews(out); // the pictures and the page only link previews need: not in the offline list
+const only = previews(out); // the pictures only link previews need: not in the offline list
 
-// offline: the list of files with their fingerprints. './' is index.html, as the browser asks for it
-const files = {}, walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (!/^\.|\.(txt|md)$|^sw\.js$/.test(f.name)) { const at = path.relative(out, p).split(path.sep).join('/'); if (!plain.has(at) && !only.has(at)) files[at === 'index.html' ? './' : at] = 'sha256-' + createHash('sha256').update(fs.readFileSync(p)).digest('base64'); } } };
+// offline: the list of files with their fingerprints. './' is index.html and 'demo/' demo/index.html, as the browser asks for them
+const files = {}, walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (!/^\.|\.(txt|md)$|^sw\.js$/.test(f.name)) { const at = path.relative(out, p).split(path.sep).join('/'); if (!plain.has(at) && !only.has(at)) files[at.replace(/(^|\/)index\.html$/, '$1') || './'] = 'sha256-' + createHash('sha256').update(fs.readFileSync(p)).digest('base64'); } } };
 walk(out);
 const sw = fs.readFileSync(path.join(ROOT, 'scripts', 'sw.js'), 'utf8'), list = JSON.stringify(files, Object.keys(files).sort(), 1);
 fs.writeFileSync(path.join(out, 'sw.js'), sw.replace('__VERSION__', createHash('sha256').update(sw + list).digest('hex').slice(0, 12)).replace('__FILES__', () => list));

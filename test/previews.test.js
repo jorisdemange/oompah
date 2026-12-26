@@ -14,7 +14,7 @@ test('link previews: whole addresses, pictures that fit WhatsApp, nothing offlin
   const build = () => execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-site.js'), site], { env: { ...process.env, OOMPAH_SITE: 'https://sing.example/app/' } });
   build(); build(); // twice into the same folder: the tags are not doubled
   const read = (f) => fs.readFileSync(path.join(site, f), 'utf8'), images = new Set();
-  for (const [f, at] of [['index.html', ''], ['jean/index.html', 'jean/']]) {
+  for (const [f, at] of [['index.html', ''], ['demo/index.html', 'demo/']]) {
     const html = read(f), tag = (n) => { const m = [...html.matchAll(new RegExp(`<meta (?:property|name)="${n}" content="([^"]*)">`, 'g'))]; assert.equal(m.length, 1, `${f}: ${n}`); return m[0][1]; };
     assert.equal(tag('og:url'), 'https://sing.example/app/' + at);
     for (const n of ['og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:image:alt']) assert.ok(tag(n).length > 5, n);
@@ -22,6 +22,6 @@ test('link previews: whole addresses, pictures that fit WhatsApp, nothing offlin
     const png = fs.readFileSync(path.join(site, image.slice('https://sing.example/app/'.length)));
     assert.ok(png.length < 300_000, 'WhatsApp shows no picture above about 300 KB'); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   }
-  assert.equal(images.size, 2); assert.match(read('jean/index.html'), /location\.replace\('\.\.\/#demo'\)/);
-  const list = JSON.parse(read('sw.js').match(/FILES = (\{[\s\S]*?\});/)[1]); assert.ok(list['./']); assert.deepEqual(Object.keys(list).filter((k) => /^(share|jean)\//.test(k)), []);
+  assert.equal(images.size, 2); assert.match(read('demo/index.html'), /location\.replace\('\.\.\/#demo'\)/);
+  const list = JSON.parse(read('sw.js').match(/FILES = (\{[\s\S]*?\});/)[1]); assert.ok(list['./'] && list['demo/']); assert.deepEqual(Object.keys(list).filter((k) => /^share\/|index\.html$/.test(k)), []);
 });

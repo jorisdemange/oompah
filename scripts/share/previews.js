@@ -15,8 +15,8 @@ const GENERAL = {
   text: 'Écoutez votre voix seule ou avec les autres, ralentissez les passages difficiles et répétez-les en boucle. Gratuit, sans compte.',
   alt: 'Trois personnages courent en chantant sur le mot Oompah ; dessous, les notes de chaque voix, chacune de sa couleur',
 };
-const JEAN = {
-  at: 'jean/', image: 'share/jean.png', title: 'Symphonie en Jean majeur',
+const DEMO = {
+  at: 'demo/', image: 'share/demo.png', title: 'Symphonie en Jean majeur',
   text: 'La Valse n° 2 de Chostakovitch, a cappella, à six voix. Écoutez-les ensemble ou une par une dans Oompah.',
   alt: 'Trois personnages courent en chantant sur le titre Symphonie en Jean majeur ; dessous, les notes de ses six voix, chacune de sa couleur',
 };
@@ -46,7 +46,7 @@ export function previews(out) {
   const index = path.join(out, 'index.html'), html = fs.readFileSync(index, 'utf8'), end = '</head>';
   if (!html.includes(end)) throw new Error('index.html has no </head> for the preview tags');
   fs.writeFileSync(index, html.replace(end, () => `${tags(GENERAL)}\n${end}`));
-  for (const p of [GENERAL, JEAN]) { fs.mkdirSync(path.join(out, 'share'), { recursive: true }); fs.copyFileSync(path.join(here, path.basename(p.image)), path.join(out, p.image)); }
-  fs.mkdirSync(path.join(out, 'jean'), { recursive: true }); fs.writeFileSync(path.join(out, 'jean', 'index.html'), page(JEAN, '../#demo'));
-  return new Set([GENERAL.image, JEAN.image, 'jean/index.html']);
+  for (const p of [GENERAL, DEMO]) { fs.mkdirSync(path.join(out, 'share'), { recursive: true }); fs.copyFileSync(path.join(here, path.basename(p.image)), path.join(out, p.image)); }
+  fs.writeFileSync(path.join(out, 'demo', 'index.html'), page(DEMO, '../#demo'));
+  return new Set([GENERAL.image, DEMO.image]); // demo/ itself is a link people open, offline too
 }

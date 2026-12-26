@@ -111,7 +111,7 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
     version under the same link, or stop. Sharing a new version is a click, never automatic: experiments stay private.
   - Singers get the version shared last at each opening; offline, the one they have. Unopened for 90 days, a song is deleted.
   - Links from before the codes (`#o=`, `#s=`) no longer open (Joris: nobody had really shared a song yet). Very long links break in WhatsApp.
-  - The demo has one fixed link, `…/oompah/#demo`: the website opens its own copy, so nothing is stored and nothing expires.
+  - The demo has one fixed link, `…/oompah/demo/`, a page that leads to `#demo` (its own picture in messages needs a real page): the website opens its own copy, so nothing is stored and nothing expires.
     Its `project.json` has `demo: <file>`; while that version or an earlier one is open, Share gives this link. A version saved since is
     the singer's own and gets a normal link. (Joris: no pile of demo copies in the storage, and it must still open in years.)
   - Viewers (`app/viewers.js`): an open page says "still here" once a minute, with a random number per visit; the owner sees
