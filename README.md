@@ -11,8 +11,8 @@ checks they're singable and saves the next version. It opens in the player by it
 
 > By Joris Demange.
 
-**Just rehearse, on any device:** https://jorisdemange.github.io/oompah/ (your songs stay in your browser),
-or straight to [the demo](https://jorisdemange.github.io/oompah/demo/).
+**Just rehearse, on any device:** https://oompah.jorisdemange.fr/ (your songs stay in your browser),
+or straight to [the demo](https://oompah.jorisdemange.fr/demo/).
 **Edit with your agent:** run it on your computer, below. The share button gives your singers one short code (like `jkt-zoyy-kom`) and its link, that
 always opens the version you shared last.
 
@@ -28,7 +28,7 @@ npx oompah my-song
 ```
 
 Requires Node 18 or newer. Everything runs on your machine and works offline; nothing is uploaded unless you
-share a song (then it is [locked in your browser first](https://jorisdemange.github.io/oompah/privacy.html)).
+share a song (then it is [locked in your browser first](https://oompah.jorisdemange.fr/privacy.html)).
 
 ## Working with your agent
 

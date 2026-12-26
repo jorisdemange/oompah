@@ -55,7 +55,8 @@ Not done yet (see the roadmap): MCP server, Joris's rebrand, the same song on se
   `site.yml`. It goes in the Cloudflare account that holds jorisdemange.fr, a different one from `cloud/`'s, so it has its own
   token (`SITE_CLOUDFLARE_API_TOKEN`); until that is set the deployment is skipped. Joris wants both active and the repository to stay `oompah`: Pages addresses mind capitals, so renaming it to
   `Oompah` would break `/oompah/` and every link shared. Don't set the subdomain as the Pages custom domain: github.io would
-  then redirect. Songs saved in a browser belong to one address. `app/where.js` still points to github.io.
+  then redirect. Songs saved in a browser belong to one address. Since 0.7.2 the README and
+  links shared from a computer (`app/where.js`) use the subdomain; `site.yml` builds each site with its own address.
 - `lib/`: shared by CLI and server. `music.js` (note names, bar.beat grid), `project.js` (versions, project/feedback files),
   `dump.js`, `check.js`, `diff.js`, `apply.js`.
 - `bin/oompah.js`: the CLI.

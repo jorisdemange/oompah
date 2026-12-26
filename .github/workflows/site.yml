@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node scripts/build-site.js site
+        env:
+          OOMPAH_SITE: https://jorisdemange.github.io/oompah/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
