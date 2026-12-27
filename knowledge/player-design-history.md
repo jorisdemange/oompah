@@ -39,6 +39,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
     "you stopped at bar 64", filters, a music icon or a "..." menu on the rows.
   - First visit on a computer: words left, buttons right, who made it bottom right. With songs: main button (the song opened last) left; the two others and the list right. Only the
     right side scrolls, over the notes, as blurred glass with a soft edge and shadow once it moves. Never put a mask on its parent: it switches the blur off. Phone: one column.
+  - The language is a FR / EN switch in the top corner (Joris, 27 Dec 2026), not in the home page's Settings: a first visitor may not read the page's language. The player keeps it in Settings.
   - The name is the opening's (`SPLASH.name`), not live text: Special Gothic's outlines through a filter that rounds them like wet ink. Joris loved it there and asked for it here.
   - "Your songs" and "Shared with you"; the demo always stays under the second, with a Demo badge. As soon as there is a song, both show, the empty one with a sentence (Joris). The Songs menu
     has the same two groups (`HOME.split`), only those with songs in them. Not "On this device": shared songs are on the device too. "New V3" until the song is opened. Deleting is in the Songs menu of an open song.

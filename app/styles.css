@@ -721,7 +721,7 @@ body.empty :is(.sheet,.morep){text-align:left}
 .drawer:not(.docked) .vhead{margin-bottom:12px}.drawer:not(.docked) .vhead h2{font:400 22px/1.15 var(--display);letter-spacing:-.01em}
 
 /* ---- settings on the home page: the same button and panel, only the rows that need no song ---- */
-body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn){display:none}
+body.empty #morePanel :is(.srow:not(:has([data-pal])),.sdiv,.pinbtn){display:none}
 .hright .morebtn{color:var(--mute);border-radius:12px}.hright .morebtn:is(:hover,[aria-expanded=true]){color:var(--ink)}
 @media(min-width:768px){
   body.empty #morePanel.drawer{top:var(--under)!important;right:var(--edge)!important;bottom:auto!important;width:320px!important;height:auto!important;padding:10px 14px;border-radius:16px!important;border-right:1px solid var(--line);
@@ -750,6 +750,8 @@ body.empty #morePanel :is(.srow:not(:has([data-pal],[data-lang])),.sdiv,.pinbtn)
 .h-roll .halo :is(circle,path){stroke:light-dark(transparent,var(--acc));stroke-width:24;fill:none}.h-roll .halo path[fill=none]{stroke-width:64}
 .h-tools{position:absolute;z-index:5;top:calc(10px + var(--top));right:calc(var(--pad) - 12px);display:flex;gap:4px}
 .h-tools button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:12px;background:var(--page);color:var(--ink)}.h-tools button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--page))}
+/* the language, in the open: a first visitor may not read the page's language, so it can't wait in the settings */
+.h-lang{display:flex;margin-right:4px;border-radius:12px;background:var(--page)}.h-lang button{font:500 14px/1 var(--ui);color:var(--dim)}.h-lang button[aria-pressed=true]{font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,var(--page))}
 #hName{margin:0 0 0 -.045em;font:400 var(--nm)/.98 var(--display)}#hName svg{width:4.65em;height:.84em;margin-left:.032em;vertical-align:-.16em;overflow:visible;fill:currentColor}
 .homepage .say{margin:.62em 0 0;font:400 var(--sy)/1.12 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .homepage .txt{margin:12px 0 0;font-size:17.5px;line-height:1.45;color:var(--dim);max-width:46ch;text-wrap:pretty}

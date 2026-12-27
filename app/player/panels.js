@@ -44,7 +44,7 @@ if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(song)draw()});ro.o
 // settings popover (F3)
 const _mp=$('#morePanel');document.body.appendChild(_mp);
 // the home page has the same buttons and panel: Info and Settings move to its corner, the panel keeps only what
-// needs no song (styles.css, "settings on the first screen"); with room it drops down under the button, on phones it stays a sheet
+// needs no song (styles.css, "settings on the home page"), without the language, which has its own switch in that corner; with room it drops down under the button, on phones it stays a sheet
 const noSong=()=>document.body.classList.contains('empty');
 function placeMore(){if(noSong())$('#hTools').append($('#helpBtn'),$('#moreBtn'));placeVoices();
   const b=$('#moreBtn').getBoundingClientRect();_mp.style.setProperty('--under',b.bottom+8+'px');_mp.style.setProperty('--edge',innerWidth-b.right+'px')}

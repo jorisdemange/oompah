@@ -126,4 +126,4 @@ exist). Notes: seconds between voices sounding together; fewer notes than a word
   only there and says so elsewhere. With the `oompah` server the bare address is the folder it was started with, `#home` the home page. The song's id is in the browser's history
   entry, so reload and Back are exact; a bookmark finds the song by its title. The cloud is only for sharing: no automatic copy of songs between devices.
 - "New V3": the home page fetches each song from someone's link, at most once a minute, and keeps what is new (it also works offline then). That fetch counts as opening it for the 90 days.
-- The language is the browser's own at first (French, else English); one chosen in Settings is kept in that browser. Settings is on the home page too, with only Theme and Language.
+- The language is the browser's own at first (French, else English); one chosen is kept in that browser. On the home page the FR / EN switch is in the top corner, beside Info and Settings; Settings there has only Theme. In the player the language stays in Settings.
