@@ -1,11 +1,11 @@
 /* VOICE everyday, a practice tool used mid-session
    IDEA a pocket synth / field recorder: chunky keys, a lit display, one yellow key
    PICTURE scrolling piano roll of all voices, playhead fixed, soloed voice lit
-   COLOUR three themes (Clock, Forest, Plum), one yellow accent, one colour per voice
+   COLOUR three themes (Bourdon, Forest, Plum), one yellow accent, one colour per voice
    TYPE Special Gothic Expanded One for display + Special Gothic
    LAYOUT laptop: display strip, wide roll, transport keys, track mixer; phone: same order, sticky display */
 :root{color-scheme:light dark;--display:'Special Gothic Expanded One','Special Gothic',system-ui,sans-serif;--ui:'Special Gothic',system-ui,sans-serif}
-/* The three themes, each in light and dark. Clock is the default; data-palette is set by palette.js, before the page is drawn.
+/* The three themes, each in light and dark. Bourdon (`clock` in the code) is the default; data-palette is set by palette.js, before the page is drawn.
    --acc: play, the first beat, the head of the playhead, "on" states. It is pale: on light surfaces, lines and outlines use --acc-line,
    and what sits on it uses --on-acc. --v1 to --v8: the voices, and --v1-on to --v8-on what is written on them. */
 :root{--acc:#FFC71F;--on-acc:#141414;--bg:light-dark(#E6E7E4,#141414);--panel:light-dark(#F8F9F6,#1F2020);--ink:light-dark(#141414,#F1F2EE);--mute:light-dark(#5C5E59,#9A9C96);--line:light-dark(#CCCEC9,#353734);--key:light-dark(#DBDDD8,#2A2C2A);--grid:light-dark(#9A9B98,#4A4C48);--acc-line:light-dark(#141414,#FFC71F);--lcd:light-dark(#141414,#0B0B0B);--lcdink:light-dark(#F1F2EE,#F1F2EE);--acc-soft:light-dark(#FFF0C2,#3A3113);
@@ -715,8 +715,16 @@ body.empty :is(.sheet,.morep){text-align:left}
 .mark{flex:none;--mouth:light-dark(var(--ink),var(--lcd));--lips:light-dark(var(--ink),var(--acc))}
 .logo{display:block;height:1em;width:auto;aspect-ratio:1194/256;overflow:visible;color:var(--ink);--mouth:light-dark(var(--ink),var(--lcd));--lips:light-dark(var(--ink),var(--acc))}
 #ksTitle .logo{font-size:38px}
-/* three names of different lengths: each button is as wide as its word */
-#morePanel #palSeg{width:auto;min-width:var(--cw)}#morePanel.docked #palSeg{min-width:0;max-width:none}#morePanel #palSeg button{flex:1 0 auto;padding:0 9px}#morePanel.docked #palSeg button{padding:0 5px;font-size:12px}
+/* the themes: a dot each, half its dark, half its accent, and the name of the one chosen. A dot keeps its own colours in every theme */
+#morePanel #palName{flex:1;color:var(--ink);font-size:13px}
+.dots{display:flex;flex:none;margin-right:-5px}#morePanel .dots button{width:34px;min-width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:none}
+.dots i{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 28%,transparent);transition:transform .18s cubic-bezier(.3,.7,.2,1)}
+.dots [data-pal=clock]{--a:#141414;--b:#FFC61A}.dots [data-pal=forest]{--a:#1F5A45;--b:#DDA41F}.dots [data-pal=plum]{--a:#6B2A7E;--b:#FFC933}
+.dots button:hover i{transform:scale(1.12)}.dots button[aria-pressed=true] i{box-shadow:0 0 0 2.5px var(--panel),0 0 0 4.5px var(--ink)}
+#morePanel .dots button:focus-visible{outline:2px solid var(--acc-line);outline-offset:-1px}
+#morePanel.docked .dots button{width:30px;min-width:30px}
+@media(pointer:coarse){#morePanel .dots button{width:44px;min-width:44px;height:44px;min-height:44px}.dots i{width:24px;height:24px}#morePanel.docked .dots button{width:36px;min-width:36px}}
+@media(prefers-reduced-motion:reduce){.dots i{transition:none}}
 /* open over the page, Voices and Settings have the same title as the other windows; pinned, they stay small */
 .drawer:not(.docked) .vhead{margin-bottom:12px}.drawer:not(.docked) .vhead h2{font:400 22px/1.15 var(--display);letter-spacing:-.01em}
 

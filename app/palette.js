@@ -1,4 +1,4 @@
-// The singer's theme: Clock, Forest or Plum, remembered on this device. Loaded before the page is drawn, so it never flashes.
+// The singer's theme: Bourdon (`clock` here, its first name), Forest or Plum, remembered on this device. Loaded before the page is drawn, so it never flashes.
 // The colours are at the top of styles.css; here are only the page backgrounds (light, dark), for the bars of the phone and browser.
 window.PALETTE = (() => {
   const PAGE = { clock: ['#E6E7E4', '#141414', '#F8F9F6'], forest: ['#EDE8D8', '#10261F', '#F9F6EA'], plum: ['#F1EAEE', '#1F0B26', '#FFFFFF'] }; // light, dark, light on the home page

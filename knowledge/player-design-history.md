@@ -12,15 +12,16 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
   no thick frames. He said "skeuomorphism" twice when it went too far.
 - **Brand (24 Dec 2026).** The logo is a mouth in a circle, wide open on "oom", with the name in Special Gothic Expanded One.
   The first palette (terracotta) and fonts (Archivo, Inter) were Claude's proposals, not Joris's taste; both are gone.
-- **Colours: three themes**, chosen in Settings and remembered on the device: **Clock** (default; grey, black, yellow, after Braun),
+- **Colours: three themes**, chosen in Settings and remembered on the device: **Bourdon** (default; grey, black, yellow, after Braun; `clock` in the code),
   **Forest** and **Plum**, each in light and dark. All values are at the top of `app/styles.css`; `app/palette.js` applies the choice.
   Don't change them unasked, and never write a colour elsewhere: use the variables.
   - The accent is pale. It fills (play, first beat, switches on, Send); it is never text or a thin line on a light surface
     (`--acc-line` is for that). What sits on it is `--on-acc`, never white.
+  - The switcher is three two-colour dots with the name of the chosen one beside them (Joris, 28 Dec 2026), not three name buttons. "Bourdon" is the bumblebee and the drone note, the same word in French and English; it replaced "Clock". No light / dark switch: that follows the device.
   - Voices take `--v1` to `--v8` from the theme, and `--v1-on` to `--v8-on` for what is written on them.
   - Bar lines (`--grid`) are a mid-tone in the light themes, lighter than the brand guide's: the playhead is dark there and must stand out.
   - The tongue has a line cut out of it (Joris), in the logo, icons and walkers alike, the browser-tab icon included (`favicon.svg` left it out at first, for 16 px; on sharp screens that showed).
-  - The app icon is always Clock's yellow. A theme doesn't travel with a share link.
+  - The app icon is always Bourdon's yellow. A theme doesn't travel with a share link.
   - Lyrics: Jean `#5E86C2`, Elodie `#4E9E78`, Yves `#C8604B`, CLAP `#6B655C` (strip at 78% opacity). They belong to the song, not to the theme.
 - Fonts: Special Gothic Expanded One (titles, position, note names; one weight, so `font-weight:400`) and Special Gothic (all the rest).
   They have no ♭ ♯ ✓: the system font draws those.
@@ -48,7 +49,7 @@ The last single-file version is `knowledge/legacy/player-single-file.html` (it e
     1.5 beats at most. After each one-beat silence (small legs stretch across) another voice has the top line, so every colour gets walked on. All three land on every beat, the small
     ones with a light step in between: twice as many equal steps lost the rhythm. Joris's values: 170 bpm, jump .85. Reduced motion: a still picture.
   - Info and Settings are the player's own buttons, moved to its corner (`placeMore` in `panels.js`); Settings shows only what needs no song.
-- **Info panel**: the same three walk over the name at its top, on the theme's accent with its own dark (`--acc`, `--on-acc`; teeth, tongue and eyes stay white), as the brand guide does for the logo and the characters; the splash stays Clock's yellow and black, like the app icon (`SPLASH.scene`, same drawing code,
+- **Info panel**: the same three walk over the name at its top, on the theme's accent with its own dark (`--acc`, `--on-acc`; teeth, tongue and eyes stay white), as the brand guide does for the logo and the characters; the splash stays Bourdon's yellow and black, like the app icon (`SPLASH.scene`, same drawing code,
   runs only while the panel is open). In dark mode on the home page they have the yellow outline of the dark logo (kept by Joris over yellow, white, thin-outline and yellow-card versions). In the panel they march to the song, all three on the beat
   (`app/gaits.js` draws, `app/player/pace.js` keeps time, on the lights' clock), and a slider under the name, the splash's little wave, sets their pace
   down to 0, where they stand and fidget. While music plays, the singer's pace holds 3 s after letting go, then eases back to the song's; it never changes the song.
