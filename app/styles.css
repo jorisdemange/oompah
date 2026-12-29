@@ -740,7 +740,7 @@ body.empty #morePanel :is(.srow:not(:has([data-pal])),.sdiv,.pinbtn){display:non
 @media(prefers-reduced-motion:reduce){body.empty #morePanel.drawer,body.empty #morePanel.drawer.in{transition:none!important}}
 
 /* who made it: in the corner of the home page at the first visit, and at the end of the info panel */
-.ksbody .credit{justify-content:center;margin-top:20px}
+.ksbody .credit{justify-content:center;margin-top:20px}.brandlink{text-underline-offset:3px}
 .credit{display:flex;align-items:center;gap:7px;font:400 12px/1 var(--ui);color:var(--mute);opacity:.75}
 .credit i{font-style:normal}.credit a{position:relative;display:block;color:inherit}.credit a::after{content:'';position:absolute;inset:-14px -7px}.credit a:is(:hover,:focus-visible){color:var(--ink)}.credit svg{display:block;width:15px;height:15px}
 

@@ -214,4 +214,4 @@ What WhatsApp, Facebook, iMessage... show for a shared link: `scripts/share/` (d
 
 `/brand/` on the website (`brand/index.html`, put there by `scripts/build-site.js`; not in the npm package). Asked for by Joris: the logo big, and the three with their wave slider exactly as in the info panel.
 Nothing in it is a copy: it loads `styles.css` (the hex codes shown are read from there), `splash.js`, `gaits.js` and `player/pace.js`, with `song`, `playing` and `noSong` standing in for the player.
-So a change to those files changes the page too. Its theme dots only change the page, not the singer's theme. No link to it from the app yet.
+So a change to those files changes the page too. Its theme dots only change the page, not the singer's theme. The info panel links to it, last on the line that says who made Oompah (Joris, 29 Dec 2026).
