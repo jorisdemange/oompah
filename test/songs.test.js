@@ -241,6 +241,18 @@ test('sharing: one short link that opens the version shared last, until it is st
   assert.deepEqual(errors, []);
 });
 
+test('the brand page: the three walk at the slider\'s pace, and the opening is left alone', opt, async (t) => {
+  const at = await website(t), b = await launch(); t.after(() => b.close());
+  const page = await b.newPage({ locale: 'fr-FR', viewport: { width: 1200, height: 1200 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => { if (r.status() > 399) errors.push(r.url()); });
+  await page.goto(at + 'brand/'); assert.equal(await page.inputValue('#ksPace'), '170'); assert.equal(await page.locator('#splash').count(), 0); assert.equal(await page.evaluate(() => sessionStorage.getItem('splash')), null);
+  const three = () => page.evaluate(() => document.querySelector('#ksTitle g').innerHTML), was = await three(); await page.waitForFunction((x) => document.querySelector('#ksTitle g').innerHTML !== x, was);
+  await page.fill('#ksPace', '0'); await page.waitForFunction(() => document.querySelector('#ksPace').getAttribute('aria-valuetext') === '0 BPM');
+  assert.deepEqual(await page.locator('.theme:first-child .slab:first-child .ten').allTextContents(), ['#FFC71F']);
+  await page.click('[data-pal=plum]'); await page.click('[data-lang=en]'); assert.equal(await page.title(), 'Oompah: the brand'); assert.equal(await page.evaluate(() => localStorage.getItem('palette')), null); // only to look
+  for (const href of await page.locator('a[download]').evaluateAll((l) => l.map((a) => a.href))) assert.equal((await page.request.get(href)).status(), 200, href);
+  assert.deepEqual(errors, []); await page.click('#opening'); await page.locator('#splash').waitFor();
+});
+
 test('the website as an app: opens offline, and a newer version replaces it whole', opt, async (t) => {
   const site = path.join(temp(t), 'site'), at = await website(t, {}, site), b = await launch(); t.after(() => b.close());
   const errors = [], ctx = await b.newContext({ locale: 'en-GB' }), page = await newPage(ctx, errors);

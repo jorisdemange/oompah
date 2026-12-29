@@ -14,6 +14,8 @@ const out = path.resolve(process.argv[2] || path.join(ROOT, 'site')), demo = pat
 fs.rmSync(path.join(out, 'demo'), { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'app'), out, { recursive: true });
 fs.writeFileSync(path.join(out, 'where.js'), whereJs());
+fs.cpSync(path.join(ROOT, 'brand'), path.join(out, 'brand'), { recursive: true }); // the brand page, and the logo files it offers
+for (const f of ['logo-light.svg', 'logo-dark.svg']) fs.copyFileSync(path.join(ROOT, 'docs', 'media', f), path.join(out, 'brand', f));
 fs.mkdirSync(path.join(out, 'vendor'), { recursive: true }); fs.mkdirSync(path.join(out, 'demo'), { recursive: true });
 fs.copyFileSync(createRequire(import.meta.url).resolve('@tonejs/midi/build/Midi.js'), path.join(out, 'vendor', 'Midi.js'));
 const versions = listVersions(demo).map((v) => ({ file: v.file, at: `v${v.version}.mid` })), { file } = versions.at(-1);
@@ -22,7 +24,7 @@ fs.writeFileSync(path.join(out, 'demo', 'song.json'), JSON.stringify({ versions,
 
 // icons: their fingerprint is in their name, because an iPhone keeps an icon by its address and never looks again. The plain
 // names stay too, for pages opened before an update, but are not in the offline list
-const plain = new Set(), icons = path.join(out, 'icons'), pages = ['index.html', 'privacy.html', 'manifest.webmanifest'].map((f) => path.join(out, f));
+const plain = new Set(), icons = path.join(out, 'icons'), pages = ['index.html', 'privacy.html', 'manifest.webmanifest', 'brand/index.html'].map((f) => path.join(out, f));
 for (const f of fs.readdirSync(icons)) if (/\.[0-9a-f]{8}\.\w+$/.test(f)) fs.rmSync(path.join(icons, f)); // from an earlier build
 for (const f of fs.readdirSync(icons)) {
   const { name, ext } = path.parse(f), to = `${name}.${createHash('sha256').update(fs.readFileSync(path.join(icons, f))).digest('hex').slice(0, 8)}${ext}`;

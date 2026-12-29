@@ -209,3 +209,9 @@ What WhatsApp, Facebook, iMessage... show for a shared link: `scripts/share/` (d
   what comes after `#`, so a singer's own song can't have its own.
 - No version on the picture: apps keep previews for a long time. French only: a preview can't follow the reader's language, and most people who get the links are French.
 - The name and the three stay in the middle 630 px, because some apps crop to a square; only the wind and the notes go further.
+
+## Brand page (29 Dec 2026)
+
+`/brand/` on the website (`brand/index.html`, put there by `scripts/build-site.js`; not in the npm package). Asked for by Joris: the logo big, and the three with their wave slider exactly as in the info panel.
+Nothing in it is a copy: it loads `styles.css` (the hex codes shown are read from there), `splash.js`, `gaits.js` and `player/pace.js`, with `song`, `playing` and `noSong` standing in for the player.
+So a change to those files changes the page too. Its theme dots only change the page, not the singer's theme. No link to it from the app yet.

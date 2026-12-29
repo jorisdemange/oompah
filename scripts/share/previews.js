@@ -20,6 +20,7 @@ const DEMO = {
   text: 'La Valse n° 2 de Chostakovitch, a cappella, à six voix. Écoutez-les ensemble ou une par une dans Oompah.',
   alt: 'Trois personnages courent en chantant sur le titre Symphonie en Jean majeur ; dessous, les notes de ses six voix, chacune de sa couleur',
 };
+const BRAND = { ...GENERAL, at: 'brand/', title: 'Oompah : la marque', text: 'Le logo, les trois personnages, les couleurs et les caractères d’Oompah.' };
 
 const tags = (p) => [
   ['property', 'og:type', 'website'], ['property', 'og:site_name', 'Oompah'], ['property', 'og:locale', 'fr_FR'], ['property', 'og:url', site + p.at],
@@ -43,9 +44,11 @@ ${tags(p)}
 
 /* writes them into the website; returns the files only previews need */
 export function previews(out) {
-  const index = path.join(out, 'index.html'), html = fs.readFileSync(index, 'utf8'), end = '</head>';
-  if (!html.includes(end)) throw new Error('index.html has no </head> for the preview tags');
-  fs.writeFileSync(index, html.replace(end, () => `${tags(GENERAL)}\n${end}`));
+  for (const p of [GENERAL, BRAND]) {
+    const index = path.join(out, p.at, 'index.html'), html = fs.readFileSync(index, 'utf8'), end = '</head>';
+    if (!html.includes(end)) throw new Error(`${p.at}index.html has no </head> for the preview tags`);
+    fs.writeFileSync(index, html.replace(end, () => `${tags(p)}\n${end}`));
+  }
   for (const p of [GENERAL, DEMO]) { fs.mkdirSync(path.join(out, 'share'), { recursive: true }); fs.copyFileSync(path.join(here, path.basename(p.image)), path.join(out, p.image)); }
   fs.writeFileSync(path.join(out, 'demo', 'index.html'), page(DEMO, '../#demo'));
   return new Set([GENERAL.image, DEMO.image]); // demo/ itself is a link people open, offline too
